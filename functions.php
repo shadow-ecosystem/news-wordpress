@@ -7,6 +7,7 @@ $theme_modules = array(
 	'/inc/theme-setup.php',
 	'/inc/navigation.php',
 	'/inc/svg-upload.php',
+	'/inc/integrations.php',
 );
 
 foreach ( $theme_modules as $module_path ) {
