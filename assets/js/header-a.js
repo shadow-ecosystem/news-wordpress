@@ -1,31 +1,55 @@
 ( function () {
 	'use strict';
 
+	var wrap = document.querySelector( '.header-headroom-wrap' );
 	var siteHeader = document.querySelector( '.site-header' );
-	var brandRow = document.querySelector( '.header-brand-row' );
-	var navRow = document.querySelector( '.header-nav-row' );
-	var navPlaceholder = document.querySelector( '.header-nav-placeholder' );
+	var spacer = document.querySelector( '.header-headroom-spacer' );
 	var drawer = document.getElementById( 'header-drawer' );
 	var openDrawerButtons = document.querySelectorAll( '[data-drawer-open]' );
 	var closeDrawerButtons = document.querySelectorAll( '[data-drawer-close]' );
 	var accordionToggles = document.querySelectorAll( '[data-accordion-toggle]' );
 	var lastTrigger = null;
+	var lastScrollY = window.scrollY || 0;
+	var currentState = 'unfixed';
 	var ticking = false;
 
-	function updateStickyNav() {
-		ticking = false;
-		if ( ! brandRow || ! navRow || ! navPlaceholder ) return;
+	function setHeadroomState( state ) {
+		if ( ! siteHeader || ! spacer || state === currentState ) return;
+		currentState = state;
+		siteHeader.classList.remove( 'headroom--unfixed', 'headroom--pinned', 'headroom--unpinned' );
+		siteHeader.classList.add( 'headroom--' + state );
+		if ( state === 'unfixed' ) {
+			spacer.style.height = '0px';
+		} else {
+			spacer.style.height = siteHeader.offsetHeight + 'px';
+		}
+	}
 
-		var shouldStick = window.scrollY >= brandRow.offsetHeight;
-		if ( siteHeader ) siteHeader.classList.toggle( 'is-pinned', shouldStick );
-		navRow.classList.toggle( 'is-stuck', shouldStick );
-		navPlaceholder.classList.toggle( 'is-active', shouldStick );
+	function updateHeadroom() {
+		ticking = false;
+		if ( ! siteHeader || ! wrap ) return;
+
+		var y = Math.max( 0, window.scrollY || 0 );
+		var headerHeight = siteHeader.offsetHeight;
+
+		if ( y <= headerHeight ) {
+			setHeadroomState( 'unfixed' );
+		} else if ( y < lastScrollY ) {
+			setHeadroomState( 'pinned' );
+		} else if ( y > lastScrollY ) {
+			setHeadroomState( 'unpinned' );
+		}
+
+		if ( currentState !== 'unfixed' && spacer ) {
+			spacer.style.height = headerHeight + 'px';
+		}
+		lastScrollY = y;
 	}
 
 	function onScrollOrResize() {
 		if ( ticking ) return;
 		ticking = true;
-		window.requestAnimationFrame( updateStickyNav );
+		window.requestAnimationFrame( updateHeadroom );
 	}
 
 	function resetAccordions() {
@@ -90,5 +114,5 @@
 
 	window.addEventListener( 'scroll', onScrollOrResize, { passive: true } );
 	window.addEventListener( 'resize', onScrollOrResize, { passive: true } );
-	updateStickyNav();
+	updateHeadroom();
 }() );
