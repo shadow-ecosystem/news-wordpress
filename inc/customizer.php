@@ -15,6 +15,23 @@ if ( ! function_exists( 'sanitize_checkbox' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sanitize_select_option' ) ) {
+	/**
+	 * Sanitize a Customizer select control value against its registered choices.
+	 *
+	 * @param string               $input   Selected option key.
+	 * @param WP_Customize_Setting $setting Customizer setting instance.
+	 * @return string
+	 */
+	function sanitize_select_option( $input, $setting ) {
+		$key     = sanitize_key( $input );
+		$control = $setting->manager->get_control( $setting->id );
+		$choices = ( $control && is_array( $control->choices ) ) ? $control->choices : array();
+
+		return array_key_exists( $key, $choices ) ? $key : $setting->default;
+	}
+}
+
 if ( ! function_exists( 'register_customizer_settings' ) ) {
 	/**
 	 * Register theme Customizer sections and controls.
@@ -32,6 +49,27 @@ if ( ! function_exists( 'register_customizer_settings' ) ) {
 		);
 
 		$wp_customize->add_setting(
+			'theme_header_variant',
+			array(
+				'default'           => 'variant-a',
+				'sanitize_callback' => 'sanitize_select_option',
+			)
+		);
+
+		$wp_customize->add_control(
+			'theme_header_variant',
+			array(
+				'label'    => __( 'Variant', 'prothom-alo' ),
+				'section'  => 'theme_header',
+				'type'     => 'select',
+				'priority' => 10,
+				'choices'  => array(
+					'variant-a' => __( 'Variant A', 'prothom-alo' ),
+				),
+			)
+		);
+
+		$wp_customize->add_setting(
 			'theme_header_sticky',
 			array(
 				'default'           => false,
@@ -42,9 +80,10 @@ if ( ! function_exists( 'register_customizer_settings' ) ) {
 		$wp_customize->add_control(
 			'theme_header_sticky',
 			array(
-				'label'   => __( 'Enable Sticky Header', 'prothom-alo' ),
-				'section' => 'theme_header',
-				'type'    => 'checkbox',
+				'label'    => __( 'Enable Sticky Header', 'prothom-alo' ),
+				'section'  => 'theme_header',
+				'type'     => 'checkbox',
+				'priority' => 20,
 			)
 		);
 	}
