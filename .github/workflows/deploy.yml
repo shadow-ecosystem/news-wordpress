@@ -14,11 +14,18 @@ jobs:
   deploy:
     name: Sync theme to cPanel
     runs-on: ubuntu-latest
+    env:
+      HAS_FTP_SECRETS: ${{ secrets.FTP_SERVER != '' && secrets.FTP_USERNAME != '' && secrets.FTP_PASSWORD != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Skip deployment if FTP secrets are not configured
+        if: env.HAS_FTP_SECRETS != 'true'
+        run: echo "FTP_SERVER, FTP_USERNAME, or FTP_PASSWORD secret is not set; skipping cPanel FTPS deploy."
+
       - name: Deploy theme files via FTPS
+        if: env.HAS_FTP_SECRETS == 'true'
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_SERVER }}
