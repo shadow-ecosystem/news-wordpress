@@ -12,8 +12,8 @@ if ( ! function_exists( 'theme_setup' ) ) {
 		add_theme_support(
 			'custom-logo',
 			array(
-				'height'      => 100,
-				'width'       => 400,
+				'height'      => 55,
+				'width'       => 230,
 				'flex-height' => true,
 				'flex-width'  => true,
 			)
