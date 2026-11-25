@@ -1,0 +1,23 @@
+<?php
+/**
+ * Core WordPress theme supports and setup.
+ */
+
+if ( ! function_exists( 'setup_theme_supports' ) ) {
+	/**
+	 * Register core WordPress theme supports.
+	 */
+	function setup_theme_supports() {
+		add_theme_support( 'title-tag' );
+		add_theme_support(
+			'custom-logo',
+			array(
+				'height'      => 55,
+				'width'       => 230,
+				'flex-height' => true,
+				'flex-width'  => true,
+			)
+		);
+	}
+}
+add_action( 'after_setup_theme', 'setup_theme_supports' );
