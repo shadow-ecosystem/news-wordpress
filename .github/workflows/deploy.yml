@@ -1,0 +1,36 @@
+name: Deploy Prothom Alo Theme to cPanel
+
+on:
+  push:
+    branches:
+      - prothom-alo
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-prothom-alo
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Sync theme to cPanel
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Deploy theme files via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          security: loose
+          server-dir: ./
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/AGENTS.md
+            **/README.md
