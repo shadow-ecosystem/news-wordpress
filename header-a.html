@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Header A — Static HTML Design</title>
+	<link rel="stylesheet" href="assets/css/header-a.css">
+</head>
+<body>
+	<header class="site-header" role="banner">
+		<!-- Row 1: Logo + Mobile Search/Login -->
+		<div class="header-brand-row">
+			<div class="header-container header-brand-inner">
+				<a class="header-logo-link" href="#top" aria-label="প্রথম আলো হোম">
+					<img class="header-logo-img" src="https://news.wordpress.agency.shadow.com.bd/wp-content/uploads/2026/11/logo.svg" alt="প্রথম আলো" width="266" height="64">
+				</a>
+
+				<div class="header-mobile-utilities">
+					<button type="button" class="header-mobile-search" data-search-toggle aria-label="খুঁজুন" aria-expanded="false" aria-controls="header-search-panel">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="11" cy="11" r="7"></circle>
+							<line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+						</svg>
+					</button>
+					<a class="header-mobile-login" href="#login">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<circle cx="12" cy="8" r="4"></circle>
+							<path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5v1H4v-1z"></path>
+						</svg>
+						<span>Login</span>
+					</a>
+				</div>
+			</div>
+		</div>
+
+		<!-- Row 2: Main Navigation + Boxed Utility Actions -->
+		<div class="header-nav-row">
+			<div class="header-container header-nav-inner">
+				<nav class="header-main-nav" aria-label="Main Menu">
+					<ul class="header-main-nav-list">
+						<li><a class="header-main-nav-link" href="#latest">সর্বশেষ</a></li>
+						<li><a class="header-main-nav-link" href="#bangladesh">বাংলাদেশ</a></li>
+						<li><a class="header-main-nav-link" href="#politics">রাজনীতি</a></li>
+						<li><a class="header-main-nav-link" href="#world">বিশ্ব</a></li>
+						<li><a class="header-main-nav-link" href="#business">বাণিজ্য</a></li>
+						<li><a class="header-main-nav-link" href="#opinion">মতামত</a></li>
+						<li><a class="header-main-nav-link" href="#sports">খেলা</a></li>
+						<li><a class="header-main-nav-link" href="#entertainment">বিনোদন</a></li>
+						<li><a class="header-main-nav-link" href="#jobs">চাকরি</a></li>
+						<li><a class="header-main-nav-link" href="#lifestyle">জীবনযাপন</a></li>
+						<li><a class="header-main-nav-link" href="#video">ভিডিও</a></li>
+					</ul>
+				</nav>
+
+				<div class="header-actions" aria-label="Header Actions">
+					<button type="button" class="header-action-cell header-action-search" data-search-toggle aria-expanded="false" aria-controls="header-search-panel">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="11" cy="11" r="7"></circle>
+							<line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+						</svg>
+						<span>খুঁজুন</span>
+					</button>
+
+					<a class="header-action-cell header-action-epaper" href="#epaper">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 5h12v14H6a2 2 0 0 1-2-2V5z"></path>
+							<path d="M16 8h4v9a2 2 0 0 1-2 2h-2"></path>
+							<line x1="7" y1="9" x2="13" y2="9"></line>
+							<line x1="7" y1="13" x2="13" y2="13"></line>
+							<line x1="7" y1="16" x2="10" y2="16"></line>
+						</svg>
+						<span>ই-পেপার</span>
+					</a>
+
+					<a class="header-action-cell header-action-eng" href="#english">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="12" cy="12" r="9"></circle>
+							<ellipse cx="12" cy="12" rx="4" ry="9"></ellipse>
+							<line x1="3" y1="12" x2="21" y2="12"></line>
+							<path d="M5 7.5h14"></path>
+							<path d="M5 16.5h14"></path>
+						</svg>
+						<span>Eng</span>
+					</a>
+
+					<a class="header-action-cell header-action-login" href="#login">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<circle cx="12" cy="8" r="4"></circle>
+							<path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5v1H4v-1z"></path>
+						</svg>
+						<span>Login</span>
+					</a>
+
+					<button type="button" class="header-action-cell header-action-hamburger" data-drawer-open aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="header-drawer">
+						<svg class="header-icon-hamburger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true">
+							<line x1="3" y1="6" x2="21" y2="6"></line>
+							<line x1="3" y1="12" x2="21" y2="12"></line>
+							<line x1="3" y1="18" x2="21" y2="18"></line>
+						</svg>
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- Expandable Search Bar -->
+		<div id="header-search-panel" class="header-search-panel" aria-hidden="true">
+			<div class="header-container">
+				<form class="header-search-form" action="#search" method="get" role="search">
+					<input id="header-search-input" class="header-search-input" type="search" name="q" placeholder="যা খুঁজতে চান" aria-label="অনুসন্ধান">
+					<button type="submit" class="header-search-submit" aria-label="খুঁজুন">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="11" cy="11" r="7"></circle>
+							<line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+						</svg>
+					</button>
+					<button type="button" class="header-search-close" data-search-close aria-label="অনুসন্ধান বন্ধ করুন">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+							<line x1="6" y1="6" x2="18" y2="18"></line>
+							<line x1="18" y1="6" x2="6" y2="18"></line>
+						</svg>
+					</button>
+				</form>
+			</div>
+		</div>
+	</header>
+
+	<!-- Full-Screen Hamburger Menu Drawer -->
+	<div id="header-drawer" class="header-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="সম্পূর্ণ মেনু">
+		<div class="drawer-topbar">
+			<div class="header-container drawer-topbar-inner">
+				<a class="header-logo-link" href="#top" aria-label="প্রথম আলো হোম">
+					<img class="drawer-logo-img" src="https://news.wordpress.agency.shadow.com.bd/wp-content/uploads/2026/11/logo.svg" alt="প্রথম আলো" width="215" height="51">
+				</a>
+				<button type="button" class="drawer-close-btn" data-drawer-close aria-label="মেনু বন্ধ করুন">
+					<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+						<line x1="5" y1="5" x2="19" y2="19"></line>
+						<line x1="19" y1="5" x2="5" y2="19"></line>
+					</svg>
+				</button>
+			</div>
+		</div>
+
+		<div class="header-container drawer-body">
+			<div class="drawer-directory">
+				<nav class="drawer-quick-links" aria-label="দ্রুত লিংক">
+					<a class="drawer-quick-link" href="#home">প্রচ্ছদ</a>
+					<a class="drawer-quick-link" href="#latest">সর্বশেষ</a>
+					<a class="drawer-quick-link" href="#politics">রাজনীতি</a>
+					<a class="drawer-quick-link" href="#rosh-alo">রস+আলো</a>
+					<a class="drawer-quick-link" href="#photo">ছবি</a>
+					<a class="drawer-quick-link" href="#video">ভিডিও</a>
+					<a class="drawer-quick-link" href="#haalfashion">হালফ্যাশন</a>
+				</nav>
+
+				<ul class="drawer-category-list">
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#bangladesh">
+								<span>বাংলাদেশ</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="বাংলাদেশ উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#capital">রাজধানী</a>
+							<a class="drawer-sublink" href="#district">জেলা</a>
+							<a class="drawer-sublink" href="#coronavirus">করোনাভাইরাস</a>
+							<a class="drawer-sublink" href="#environment">পরিবেশ</a>
+							<a class="drawer-sublink" href="#crime">অপরাধ</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#world">
+								<span>বিশ্ব</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="বিশ্ব উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#india">ভারত</a>
+							<a class="drawer-sublink" href="#pakistan">পাকিস্তান</a>
+							<a class="drawer-sublink" href="#china">চীন</a>
+							<a class="drawer-sublink" href="#middle-east">মধ্যপ্রাচ্য</a>
+							<a class="drawer-sublink" href="#usa">যুক্তরাষ্ট্র</a>
+							<a class="drawer-sublink" href="#asia">এশিয়া</a>
+							<a class="drawer-sublink" href="#europe">ইউরোপ</a>
+							<a class="drawer-sublink" href="#africa">আফ্রিকা</a>
+							<a class="drawer-sublink" href="#latin-america">লাতিন আমেরিকা</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#opinion">
+								<span>মতামত</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="মতামত উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#editorial">সম্পাদকীয়</a>
+							<a class="drawer-sublink" href="#column">কলাম</a>
+							<a class="drawer-sublink" href="#interview">সাক্ষাৎকার</a>
+							<a class="drawer-sublink" href="#memory">স্মরণ</a>
+							<a class="drawer-sublink" href="#reaction">প্রতিক্রিয়া</a>
+							<a class="drawer-sublink" href="#letters">চিঠি</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#business">
+								<span>বাণিজ্য</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="বাণিজ্য উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#stock">শেয়ারবাজার</a>
+							<a class="drawer-sublink" href="#bank">ব্যাংক</a>
+							<a class="drawer-sublink" href="#industry">শিল্প</a>
+							<a class="drawer-sublink" href="#economy">অর্থনীতি</a>
+							<a class="drawer-sublink" href="#global-trade">বিশ্ববাণিজ্য</a>
+							<a class="drawer-sublink" href="#analysis">বিশ্লেষণ</a>
+							<a class="drawer-sublink" href="#your-money">আপনার টাকা</a>
+							<a class="drawer-sublink" href="#entrepreneur">উদ্যোক্তা</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#entertainment">
+								<span>বিনোদন</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="বিনোদন উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#tv">টেলিভিশন</a>
+							<a class="drawer-sublink" href="#ott">ওটিটি</a>
+							<a class="drawer-sublink" href="#dhallywood">ঢালিউড</a>
+							<a class="drawer-sublink" href="#tollywood">টালিউড</a>
+							<a class="drawer-sublink" href="#bollywood">বলিউড</a>
+							<a class="drawer-sublink" href="#hollywood">হলিউড</a>
+							<a class="drawer-sublink" href="#music">গান</a>
+							<a class="drawer-sublink" href="#drama">নাটক</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#lifestyle">
+								<span>জীবনযাপন</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="জীবনযাপন উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#travel">ভ্রমণ</a>
+							<a class="drawer-sublink" href="#relation">সম্পর্ক</a>
+							<a class="drawer-sublink" href="#wellness">সুস্থতা</a>
+							<a class="drawer-sublink" href="#horoscope">রাশি</a>
+							<a class="drawer-sublink" href="#fashion">ফ্যাশন</a>
+							<a class="drawer-sublink" href="#style">স্টাইল</a>
+							<a class="drawer-sublink" href="#beauty">রূপচর্চা</a>
+							<a class="drawer-sublink" href="#home-decor">গৃহসজ্জা</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#jobs">
+								<span>চাকরি</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="চাকরি উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#jobs-news">খবর</a>
+							<a class="drawer-sublink" href="#recruitment">নিয়োগ</a>
+							<a class="drawer-sublink" href="#career-advice">পরামর্শ</a>
+							<a class="drawer-sublink" href="#jobs-interview">সাক্ষাৎকার</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#sports">
+								<span>খেলা</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="খেলা উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#cricket">ক্রিকেট</a>
+							<a class="drawer-sublink" href="#football">ফুটবল</a>
+							<a class="drawer-sublink" href="#tennis">টেনিস</a>
+							<a class="drawer-sublink" href="#other-sports">অন্য খেলা</a>
+							<a class="drawer-sublink" href="#quiz">কুইজ</a>
+							<a class="drawer-sublink" href="#today-match">আজকের খেলা</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#tech">
+								<span>প্রযুক্তি</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="প্রযুক্তি উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#gadgets">গ্যাজেট</a>
+							<a class="drawer-sublink" href="#tips">টিপস</a>
+							<a class="drawer-sublink" href="#science">বিজ্ঞান</a>
+							<a class="drawer-sublink" href="#auto">অটোমোবাইল</a>
+							<a class="drawer-sublink" href="#cyber">সাইবার-জগৎ</a>
+							<a class="drawer-sublink" href="#ai">এআই</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#education">
+								<span>শিক্ষা</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="শিক্ষা উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#admission">ভর্তি</a>
+							<a class="drawer-sublink" href="#exam">পরীক্ষা</a>
+							<a class="drawer-sublink" href="#scholarship">বৃত্তি</a>
+							<a class="drawer-sublink" href="#study">পড়াশোনা</a>
+							<a class="drawer-sublink" href="#campus">ক্যাম্পাস</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#religion">
+								<span>ধর্ম</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="ধর্ম উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#islam">ইসলাম</a>
+							<a class="drawer-sublink" href="#sanatan">সনাতন</a>
+							<a class="drawer-sublink" href="#buddhism">বৌদ্ধ</a>
+							<a class="drawer-sublink" href="#christianity">খ্রিষ্টান</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#onno-alo">
+								<span>অন্য আলো</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="অন্য আলো উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#literature">সাহিত্য</a>
+							<a class="drawer-sublink" href="#culture">সংস্কৃতি</a>
+						</div>
+					</li>
+
+					<li class="drawer-category-row">
+						<div class="drawer-category-head">
+							<a class="drawer-category-title" href="#more">
+								<span>আরও</span>
+								<span class="drawer-category-chevron" aria-hidden="true">›</span>
+							</a>
+							<button type="button" class="drawer-accordion-toggle" data-accordion-toggle aria-expanded="false" aria-label="আরও উপবিভাগ">
+								<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+									<polyline points="6 9 12 15 18 9"></polyline>
+								</svg>
+							</button>
+						</div>
+						<div class="drawer-sublinks">
+							<a class="drawer-sublink" href="#special">বিশেষ সংখ্যা</a>
+							<a class="drawer-sublink" href="#archive">আর্কাইভ</a>
+						</div>
+					</li>
+				</ul>
+
+				<div class="drawer-mobile-footer">
+					<a class="drawer-mobile-footer-link" href="#epaper">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<path d="M4 5h12v14H6a2 2 0 0 1-2-2V5z"></path>
+							<path d="M16 8h4v9a2 2 0 0 1-2 2h-2"></path>
+							<line x1="7" y1="9" x2="13" y2="9"></line>
+							<line x1="7" y1="13" x2="13" y2="13"></line>
+						</svg>
+						<span>ই-পেপার</span>
+					</a>
+					<a class="drawer-mobile-footer-link" href="#english">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="12" cy="12" r="9"></circle>
+							<ellipse cx="12" cy="12" rx="4" ry="9"></ellipse>
+							<line x1="3" y1="12" x2="21" y2="12"></line>
+						</svg>
+						<span>Eng</span>
+					</a>
+				</div>
+			</div>
+
+			<aside class="drawer-sidebar" aria-label="অতিরিক্ত তথ্য">
+				<div class="drawer-cta-pair">
+					<a class="drawer-cta-btn drawer-cta-login" href="#login">
+						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<circle cx="12" cy="8" r="4"></circle>
+							<path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5v1H4v-1z"></path>
+						</svg>
+						<span>Login</span>
+					</a>
+					<button type="button" class="drawer-cta-btn drawer-cta-search" data-search-toggle>
+						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+							<circle cx="11" cy="11" r="7"></circle>
+							<line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+						</svg>
+						<span>খুঁজুন</span>
+					</button>
+				</div>
+
+				<div>
+					<h3 class="drawer-section-label">অনুসরণ করুন</h3>
+					<div class="drawer-social-row">
+						<a class="drawer-social-link" href="#facebook" aria-label="Facebook">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="#1877f2" aria-hidden="true">
+								<path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path>
+							</svg>
+						</a>
+						<a class="drawer-social-link" href="#x" aria-label="X">
+							<svg width="14" height="14" viewBox="0 0 24 24" fill="#121212" aria-hidden="true">
+								<path d="M18.244 2H21.5l-7.11 8.126L22.75 22h-6.54l-5.12-6.697L5.23 22H1.97l7.6-8.69L1.5 2h6.7l4.63 6.12L18.244 2zm-1.14 18h1.8L7.23 3.89H5.3L17.104 20z"></path>
+							</svg>
+						</a>
+						<a class="drawer-social-link" href="#instagram" aria-label="Instagram">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d62976" stroke-width="2" aria-hidden="true">
+								<rect x="3" y="3" width="18" height="18" rx="5"></rect>
+								<circle cx="12" cy="12" r="4"></circle>
+								<circle cx="17.5" cy="6.5" r="1" fill="#d62976"></circle>
+							</svg>
+						</a>
+						<a class="drawer-social-link" href="#youtube" aria-label="YouTube">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="#ff0000" aria-hidden="true">
+								<path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 12a29 29 0 0 0 .46 5.58 2.78 2.78 0 0 0 1.94 2c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2A29 29 0 0 0 23 12a29 29 0 0 0-.46-5.58zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"></path>
+							</svg>
+						</a>
+						<a class="drawer-social-link" href="#google-news" aria-label="Google News">
+							<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1a73e8" stroke-width="2" aria-hidden="true">
+								<rect x="4" y="5" width="16" height="14" rx="2"></rect>
+								<line x1="8" y1="10" x2="16" y2="10"></line>
+								<line x1="8" y1="14" x2="13" y2="14"></line>
+							</svg>
+						</a>
+					</div>
+				</div>
+
+				<div>
+					<h3 class="drawer-section-label">মোবাইল অ্যাপস ডাউনলোড করুন</h3>
+					<div class="drawer-app-badges">
+						<a class="drawer-app-badge" href="#google-play">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="#34a853" aria-hidden="true">
+								<polygon points="5,3 19,12 5,21"></polygon>
+							</svg>
+							<span>GET IT ON <strong>Google Play</strong></span>
+						</a>
+						<a class="drawer-app-badge" href="#app-store">
+							<svg width="18" height="18" viewBox="0 0 24 24" fill="#121212" aria-hidden="true">
+								<path d="M16.5 12.6c0-2 1.6-3 1.7-3.1-1-1.4-2.4-1.6-2.9-1.6-1.2-.1-2.4.7-3 .7-.6 0-1.6-.7-2.6-.7-1.3 0-2.6.8-3.3 2-1.4 2.4-.4 6 1 8 .7 1 1.5 2 2.5 2 1 0 1.4-.6 2.6-.6 1.2 0 1.6.6 2.6.6 1.1 0 1.8-1 2.4-2 .8-1.1 1.1-2.2 1.1-2.3-.1 0-2.1-.8-2.1-3zM14.5 6.3c.6-.7 1-1.7.9-2.7-.8 0-1.8.5-2.4 1.2-.5.6-1 1.6-.9 2.6.9.1 1.9-.4 2.4-1.1z"></path>
+							</svg>
+							<span>Download on the <strong>App Store</strong></span>
+						</a>
+					</div>
+				</div>
+
+				<div>
+					<h3 class="drawer-section-label">প্রথম আলোর অন্যান্য উদ্যোগ</h3>
+					<div class="drawer-initiatives-grid">
+						<a class="drawer-initiative-tile" href="#epaper">প্রথম আলো ই-পেপার</a>
+						<a class="drawer-initiative-tile" href="#trust">প্রথম আলো ট্রাস্ট</a>
+						<a class="drawer-initiative-tile" href="#haalfashion">হালফ্যাশন</a>
+						<a class="drawer-initiative-tile" href="#protichinta">প্রতিচিন্তা</a>
+						<a class="drawer-initiative-tile" href="#kishoralo">কিশোর আলো</a>
+						<a class="drawer-initiative-tile" href="#bigganchinta">বিজ্ঞানচিন্তা</a>
+						<a class="drawer-initiative-tile" href="#nagorik">নাগরিক সংবাদ</a>
+						<a class="drawer-initiative-tile" href="#1971">চিরন্তন ১৯৭১</a>
+						<a class="drawer-initiative-tile" href="#bondhushava">বন্ধুসভা</a>
+						<a class="drawer-initiative-tile" href="#prothoma">প্রথমা</a>
+					</div>
+				</div>
+
+				<div class="drawer-footer-links">
+					<a href="#about">আমাদের সম্পর্কে</a>
+					<a href="#advertise">বিজ্ঞাপন</a>
+					<a href="#circulation">সার্কুলেশন</a>
+					<a href="#terms">নীতি ও শর্ত</a>
+					<a href="#contact">যোগাযোগ</a>
+					<a href="#newsletter">নিউজলেটার</a>
+				</div>
+			</aside>
+		</div>
+	</div>
+
+	<main class="demo-page-body">
+		<p>Static Header A preview (pure HTML, CSS, and vanilla JS).</p>
+	</main>
+
+	<script src="assets/js/header-a.js"></script>
+</body>
+</html>
