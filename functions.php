@@ -5,6 +5,7 @@
 
 $theme_modules = array(
 	'/inc/theme-setup.php',
+	'/inc/navigation.php',
 	'/inc/svg-upload.php',
 );
 
