@@ -4,6 +4,7 @@
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<title>Header A — Static HTML Design</title>
+	<link rel="stylesheet" href="assets/css/fonts.css">
 	<link rel="stylesheet" href="assets/css/header-a.css">
 </head>
 <body>
@@ -34,6 +35,7 @@
 		</div>
 
 		<!-- Row 2: Main Navigation + Boxed Utility Actions -->
+		<div class="header-nav-placeholder" aria-hidden="true"></div>
 		<div class="header-nav-row">
 			<div class="header-container header-nav-inner">
 				<nav class="header-main-nav" aria-label="Main Menu">
@@ -165,12 +167,14 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#capital">রাজধানী</a>
-							<a class="drawer-sublink" href="#district">জেলা</a>
-							<a class="drawer-sublink" href="#coronavirus">করোনাভাইরাস</a>
-							<a class="drawer-sublink" href="#environment">পরিবেশ</a>
-							<a class="drawer-sublink" href="#crime">অপরাধ</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#capital">রাজধানী</a>
+								<a class="drawer-sublink" href="#district">জেলা</a>
+								<a class="drawer-sublink" href="#coronavirus">করোনাভাইরাস</a>
+								<a class="drawer-sublink" href="#environment">পরিবেশ</a>
+								<a class="drawer-sublink" href="#crime">অপরাধ</a>
+							</div>
 						</div>
 					</li>
 
@@ -186,16 +190,18 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#india">ভারত</a>
-							<a class="drawer-sublink" href="#pakistan">পাকিস্তান</a>
-							<a class="drawer-sublink" href="#china">চীন</a>
-							<a class="drawer-sublink" href="#middle-east">মধ্যপ্রাচ্য</a>
-							<a class="drawer-sublink" href="#usa">যুক্তরাষ্ট্র</a>
-							<a class="drawer-sublink" href="#asia">এশিয়া</a>
-							<a class="drawer-sublink" href="#europe">ইউরোপ</a>
-							<a class="drawer-sublink" href="#africa">আফ্রিকা</a>
-							<a class="drawer-sublink" href="#latin-america">লাতিন আমেরিকা</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#india">ভারত</a>
+								<a class="drawer-sublink" href="#pakistan">পাকিস্তান</a>
+								<a class="drawer-sublink" href="#china">চীন</a>
+								<a class="drawer-sublink" href="#middle-east">মধ্যপ্রাচ্য</a>
+								<a class="drawer-sublink" href="#usa">যুক্তরাষ্ট্র</a>
+								<a class="drawer-sublink" href="#asia">এশিয়া</a>
+								<a class="drawer-sublink" href="#europe">ইউরোপ</a>
+								<a class="drawer-sublink" href="#africa">আফ্রিকা</a>
+								<a class="drawer-sublink" href="#latin-america">লাতিন আমেরিকা</a>
+							</div>
 						</div>
 					</li>
 
@@ -211,13 +217,15 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#editorial">সম্পাদকীয়</a>
-							<a class="drawer-sublink" href="#column">কলাম</a>
-							<a class="drawer-sublink" href="#interview">সাক্ষাৎকার</a>
-							<a class="drawer-sublink" href="#memory">স্মরণ</a>
-							<a class="drawer-sublink" href="#reaction">প্রতিক্রিয়া</a>
-							<a class="drawer-sublink" href="#letters">চিঠি</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#editorial">সম্পাদকীয়</a>
+								<a class="drawer-sublink" href="#column">কলাম</a>
+								<a class="drawer-sublink" href="#interview">সাক্ষাৎকার</a>
+								<a class="drawer-sublink" href="#memory">স্মরণ</a>
+								<a class="drawer-sublink" href="#reaction">প্রতিক্রিয়া</a>
+								<a class="drawer-sublink" href="#letters">চিঠি</a>
+							</div>
 						</div>
 					</li>
 
@@ -233,15 +241,17 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#stock">শেয়ারবাজার</a>
-							<a class="drawer-sublink" href="#bank">ব্যাংক</a>
-							<a class="drawer-sublink" href="#industry">শিল্প</a>
-							<a class="drawer-sublink" href="#economy">অর্থনীতি</a>
-							<a class="drawer-sublink" href="#global-trade">বিশ্ববাণিজ্য</a>
-							<a class="drawer-sublink" href="#analysis">বিশ্লেষণ</a>
-							<a class="drawer-sublink" href="#your-money">আপনার টাকা</a>
-							<a class="drawer-sublink" href="#entrepreneur">উদ্যোক্তা</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#stock">শেয়ারবাজার</a>
+								<a class="drawer-sublink" href="#bank">ব্যাংক</a>
+								<a class="drawer-sublink" href="#industry">শিল্প</a>
+								<a class="drawer-sublink" href="#economy">অর্থনীতি</a>
+								<a class="drawer-sublink" href="#global-trade">বিশ্ববাণিজ্য</a>
+								<a class="drawer-sublink" href="#analysis">বিশ্লেষণ</a>
+								<a class="drawer-sublink" href="#your-money">আপনার টাকা</a>
+								<a class="drawer-sublink" href="#entrepreneur">উদ্যোক্তা</a>
+							</div>
 						</div>
 					</li>
 
@@ -257,15 +267,17 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#tv">টেলিভিশন</a>
-							<a class="drawer-sublink" href="#ott">ওটিটি</a>
-							<a class="drawer-sublink" href="#dhallywood">ঢালিউড</a>
-							<a class="drawer-sublink" href="#tollywood">টালিউড</a>
-							<a class="drawer-sublink" href="#bollywood">বলিউড</a>
-							<a class="drawer-sublink" href="#hollywood">হলিউড</a>
-							<a class="drawer-sublink" href="#music">গান</a>
-							<a class="drawer-sublink" href="#drama">নাটক</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#tv">টেলিভিশন</a>
+								<a class="drawer-sublink" href="#ott">ওটিটি</a>
+								<a class="drawer-sublink" href="#dhallywood">ঢালিউড</a>
+								<a class="drawer-sublink" href="#tollywood">টালিউড</a>
+								<a class="drawer-sublink" href="#bollywood">বলিউড</a>
+								<a class="drawer-sublink" href="#hollywood">হলিউড</a>
+								<a class="drawer-sublink" href="#music">গান</a>
+								<a class="drawer-sublink" href="#drama">নাটক</a>
+							</div>
 						</div>
 					</li>
 
@@ -281,15 +293,17 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#travel">ভ্রমণ</a>
-							<a class="drawer-sublink" href="#relation">সম্পর্ক</a>
-							<a class="drawer-sublink" href="#wellness">সুস্থতা</a>
-							<a class="drawer-sublink" href="#horoscope">রাশি</a>
-							<a class="drawer-sublink" href="#fashion">ফ্যাশন</a>
-							<a class="drawer-sublink" href="#style">স্টাইল</a>
-							<a class="drawer-sublink" href="#beauty">রূপচর্চা</a>
-							<a class="drawer-sublink" href="#home-decor">গৃহসজ্জা</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#travel">ভ্রমণ</a>
+								<a class="drawer-sublink" href="#relation">সম্পর্ক</a>
+								<a class="drawer-sublink" href="#wellness">সুস্থতা</a>
+								<a class="drawer-sublink" href="#horoscope">রাশি</a>
+								<a class="drawer-sublink" href="#fashion">ফ্যাশন</a>
+								<a class="drawer-sublink" href="#style">স্টাইল</a>
+								<a class="drawer-sublink" href="#beauty">রূপচর্চা</a>
+								<a class="drawer-sublink" href="#home-decor">গৃহসজ্জা</a>
+							</div>
 						</div>
 					</li>
 
@@ -305,11 +319,13 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#jobs-news">খবর</a>
-							<a class="drawer-sublink" href="#recruitment">নিয়োগ</a>
-							<a class="drawer-sublink" href="#career-advice">পরামর্শ</a>
-							<a class="drawer-sublink" href="#jobs-interview">সাক্ষাৎকার</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#jobs-news">খবর</a>
+								<a class="drawer-sublink" href="#recruitment">নিয়োগ</a>
+								<a class="drawer-sublink" href="#career-advice">পরামর্শ</a>
+								<a class="drawer-sublink" href="#jobs-interview">সাক্ষাৎকার</a>
+							</div>
 						</div>
 					</li>
 
@@ -325,13 +341,15 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#cricket">ক্রিকেট</a>
-							<a class="drawer-sublink" href="#football">ফুটবল</a>
-							<a class="drawer-sublink" href="#tennis">টেনিস</a>
-							<a class="drawer-sublink" href="#other-sports">অন্য খেলা</a>
-							<a class="drawer-sublink" href="#quiz">কুইজ</a>
-							<a class="drawer-sublink" href="#today-match">আজকের খেলা</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#cricket">ক্রিকেট</a>
+								<a class="drawer-sublink" href="#football">ফুটবল</a>
+								<a class="drawer-sublink" href="#tennis">টেনিস</a>
+								<a class="drawer-sublink" href="#other-sports">অন্য খেলা</a>
+								<a class="drawer-sublink" href="#quiz">কুইজ</a>
+								<a class="drawer-sublink" href="#today-match">আজকের খেলা</a>
+							</div>
 						</div>
 					</li>
 
@@ -347,13 +365,15 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#gadgets">গ্যাজেট</a>
-							<a class="drawer-sublink" href="#tips">টিপস</a>
-							<a class="drawer-sublink" href="#science">বিজ্ঞান</a>
-							<a class="drawer-sublink" href="#auto">অটোমোবাইল</a>
-							<a class="drawer-sublink" href="#cyber">সাইবার-জগৎ</a>
-							<a class="drawer-sublink" href="#ai">এআই</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#gadgets">গ্যাজেট</a>
+								<a class="drawer-sublink" href="#tips">টিপস</a>
+								<a class="drawer-sublink" href="#science">বিজ্ঞান</a>
+								<a class="drawer-sublink" href="#auto">অটোমোবাইল</a>
+								<a class="drawer-sublink" href="#cyber">সাইবার-জগৎ</a>
+								<a class="drawer-sublink" href="#ai">এআই</a>
+							</div>
 						</div>
 					</li>
 
@@ -369,12 +389,14 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#admission">ভর্তি</a>
-							<a class="drawer-sublink" href="#exam">পরীক্ষা</a>
-							<a class="drawer-sublink" href="#scholarship">বৃত্তি</a>
-							<a class="drawer-sublink" href="#study">পড়াশোনা</a>
-							<a class="drawer-sublink" href="#campus">ক্যাম্পাস</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#admission">ভর্তি</a>
+								<a class="drawer-sublink" href="#exam">পরীক্ষা</a>
+								<a class="drawer-sublink" href="#scholarship">বৃত্তি</a>
+								<a class="drawer-sublink" href="#study">পড়াশোনা</a>
+								<a class="drawer-sublink" href="#campus">ক্যাম্পাস</a>
+							</div>
 						</div>
 					</li>
 
@@ -390,11 +412,13 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#islam">ইসলাম</a>
-							<a class="drawer-sublink" href="#sanatan">সনাতন</a>
-							<a class="drawer-sublink" href="#buddhism">বৌদ্ধ</a>
-							<a class="drawer-sublink" href="#christianity">খ্রিষ্টান</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#islam">ইসলাম</a>
+								<a class="drawer-sublink" href="#sanatan">সনাতন</a>
+								<a class="drawer-sublink" href="#buddhism">বৌদ্ধ</a>
+								<a class="drawer-sublink" href="#christianity">খ্রিষ্টান</a>
+							</div>
 						</div>
 					</li>
 
@@ -410,9 +434,11 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#literature">সাহিত্য</a>
-							<a class="drawer-sublink" href="#culture">সংস্কৃতি</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#literature">সাহিত্য</a>
+								<a class="drawer-sublink" href="#culture">সংস্কৃতি</a>
+							</div>
 						</div>
 					</li>
 
@@ -428,9 +454,11 @@
 								</svg>
 							</button>
 						</div>
-						<div class="drawer-sublinks">
-							<a class="drawer-sublink" href="#special">বিশেষ সংখ্যা</a>
-							<a class="drawer-sublink" href="#archive">আর্কাইভ</a>
+						<div class="drawer-sublinks-wrap">
+							<div class="drawer-sublinks">
+								<a class="drawer-sublink" href="#special">বিশেষ সংখ্যা</a>
+								<a class="drawer-sublink" href="#archive">আর্কাইভ</a>
+							</div>
 						</div>
 					</li>
 				</ul>
@@ -556,7 +584,8 @@
 	</div>
 
 	<main class="demo-page-body">
-		<p>Static Header A preview (pure HTML, CSS, and vanilla JS).</p>
+		<p>Static Header A preview (self-hosted Open Sans &amp; Noto Sans Bengali fonts, sticky scroll bar, hover &amp; drawer animations).</p>
+		<div class="demo-scroll-strip">Scroll down to verify the sticky navigation bar animation (Row 2 pins cleanly to the top).</div>
 	</main>
 
 	<script src="assets/js/header-a.js"></script>

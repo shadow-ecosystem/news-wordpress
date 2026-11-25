@@ -1,6 +1,9 @@
 ( function () {
 	'use strict';
 
+	var brandRow = document.querySelector( '.header-brand-row' );
+	var navRow = document.querySelector( '.header-nav-row' );
+	var navPlaceholder = document.querySelector( '.header-nav-placeholder' );
 	var drawer = document.getElementById( 'header-drawer' );
 	var openDrawerButtons = document.querySelectorAll( '[data-drawer-open]' );
 	var closeDrawerButtons = document.querySelectorAll( '[data-drawer-close]' );
@@ -10,6 +13,35 @@
 	var searchInput = document.getElementById( 'header-search-input' );
 	var accordionToggles = document.querySelectorAll( '[data-accordion-toggle]' );
 	var lastTrigger = null;
+	var ticking = false;
+
+	function updateStickyNav() {
+		ticking = false;
+		if ( ! brandRow || ! navRow || ! navPlaceholder ) return;
+
+		var threshold = brandRow.offsetHeight;
+		var shouldStick = window.scrollY >= threshold;
+
+		navRow.classList.toggle( 'is-stuck', shouldStick );
+		navPlaceholder.classList.toggle( 'is-active', shouldStick );
+		if ( shouldStick ) {
+			navPlaceholder.style.height = navRow.offsetHeight + 'px';
+		}
+	}
+
+	function onScrollOrResize() {
+		if ( ticking ) return;
+		ticking = true;
+		window.requestAnimationFrame( updateStickyNav );
+	}
+
+	function resetAccordions() {
+		accordionToggles.forEach( function ( btn ) {
+			var row = btn.closest( '.drawer-category-row' );
+			if ( row ) row.classList.remove( 'is-expanded' );
+			btn.setAttribute( 'aria-expanded', 'false' );
+		} );
+	}
 
 	function openDrawer( trigger ) {
 		if ( ! drawer ) return;
@@ -32,6 +64,7 @@
 		openDrawerButtons.forEach( function ( btn ) {
 			btn.setAttribute( 'aria-expanded', 'false' );
 		} );
+		resetAccordions();
 		if ( lastTrigger && typeof lastTrigger.focus === 'function' ) {
 			lastTrigger.focus();
 		}
@@ -51,7 +84,9 @@
 		} );
 
 		if ( shouldOpen && searchInput ) {
-			searchInput.focus();
+			window.setTimeout( function () {
+				searchInput.focus();
+			}, 120 );
 		}
 	}
 
@@ -98,4 +133,8 @@
 			toggleSearch( false );
 		}
 	} );
+
+	window.addEventListener( 'scroll', onScrollOrResize, { passive: true } );
+	window.addEventListener( 'resize', onScrollOrResize, { passive: true } );
+	updateStickyNav();
 }() );
