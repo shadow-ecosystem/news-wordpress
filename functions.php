@@ -6,8 +6,6 @@
 $theme_modules = array(
 	'/inc/theme-setup.php',
 	'/inc/navigation.php',
-	'/inc/post-types.php',
-	'/inc/blocks.php',
 	'/inc/svg-upload.php',
 	'/inc/customizer.php',
 	'/inc/integrations.php',
