@@ -11,25 +11,28 @@
 	<header class="site-header" role="banner">
 		<!-- Row 1: Logo + Mobile Search/Login -->
 		<div class="header-brand-row">
-			<div class="header-container header-brand-inner">
-				<a class="header-logo-link" href="#top" aria-label="প্রথম আলো হোম">
-					<img class="header-logo-img" src="https://news.wordpress.agency.shadow.com.bd/wp-content/uploads/2026/11/logo.svg" alt="প্রথম আলো" width="270" height="64">
+			<div class="header-brand-inner">
+				<a class="header-logo-link" href="#top" aria-label="Prothom alo">
+					<h2 class="header-logo-heading">
+						<img class="header-logo-img" src="https://news.wordpress.agency.shadow.com.bd/wp-content/uploads/2026/11/logo.svg" alt="প্রথম আলো" width="270" height="64">
+					</h2>
 				</a>
 
 				<div class="header-mobile-utilities">
 					<a class="header-mobile-search" href="#search" aria-label="খুঁজুন">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="10.5" cy="10.5" r="6"></circle>
-							<line x1="15" y1="15" x2="20" y2="20"></line>
+						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+							<path fill-opacity="0.68" d="M25.2,27.067L17.733,19.6c-0.667,0.533-1.433,0.956-2.3,1.267c-0.867,0.311-1.789,0.467-2.767,0.467c-2.422,0-4.472-0.839-6.15-2.517C4.839,17.139,4,15.089,4,12.667c0-2.422,0.839-4.472,2.517-6.15C8.194,4.839,10.244,4,12.667,4c2.422,0,4.472,0.839,6.15,2.517c1.678,1.678,2.517,3.728,2.517,6.15c0,0.978-0.156,1.9-0.467,2.767c-0.311,0.867-0.733,1.633-1.267,2.3l7.5,7.5c0.244,0.245,0.367,0.545,0.367,0.9c0,0.356-0.133,0.667-0.4,0.933c-0.244,0.244-0.556,0.367-0.933,0.367C25.756,27.433,25.444,27.311,25.2,27.067z M12.667,18.667c1.667,0,3.083-0.583,4.25-1.75c1.167-1.167,1.75-2.583,1.75-4.25c0-1.667-0.583-3.083-1.75-4.25c-1.167-1.167-2.583-1.75-4.25-1.75c-1.667,0-3.083,0.583-4.25,1.75C7.25,9.583,6.667,11,6.667,12.667c0,1.667,0.583,3.083,1.75,4.25C9.583,18.083,11,18.667,12.667,18.667z"></path>
 						</svg>
 					</a>
-					<a class="header-mobile-login" href="#login">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-							<circle cx="12" cy="8.2" r="3.8"></circle>
-							<path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5v.5H5v-.5z"></path>
-						</svg>
-						<span>Login</span>
-					</a>
+					<div class="header-mobile-divider" aria-hidden="true"></div>
+					<div class="header-mobile-login-wrap">
+						<a class="header-mobile-login" href="#login">
+							<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+								<path fill-opacity="0.68" d="M12,12c0.904,0,1.788-0.264,2.54-0.758c0.752-0.494,1.338-1.197,1.684-2.019 c0.346-0.822,0.437-1.727,0.26-2.6c-0.176-0.873-0.612-1.675-1.251-2.304c-0.639-0.629-1.454-1.058-2.34-1.232 c-0.887-0.174-1.806-0.085-2.641,0.256C9.416,3.683,8.702,4.26,8.199,5C7.697,5.74,7.429,6.61,7.429,7.5 c0,0.591,0.118,1.176,0.348,1.722c0.23,0.546,0.566,1.042,0.991,1.46c0.425,0.418,0.928,0.749,1.483,0.976 C10.805,11.884,11.4,12,12,12z M15.2,13.125h-0.596c-0.816,0.37-1.705,0.562-2.603,0.562c-0.899,0-1.787-0.192-2.604-0.562H8.8 c-1.273,0-2.494,0.498-3.394,1.384C4.506,15.395,4,16.597,4,17.85v1.463c0,0.448,0.181,0.877,0.502,1.193 C4.824,20.822,5.26,21,5.714,21h12.571c0.455,0,0.891-0.178,1.212-0.494C19.819,20.189,20,19.76,20,19.312V17.85 c0-1.253-0.506-2.455-1.406-3.341C17.694,13.623,16.473,13.125,15.2,13.125z"></path>
+							</svg>
+							<span class="header-mobile-login-label">Login</span>
+						</a>
+					</div>
 				</div>
 			</div>
 		</div>
@@ -37,67 +40,61 @@
 		<!-- Row 2: Main Navigation + Boxed Utility Actions -->
 		<div class="header-nav-placeholder" aria-hidden="true"></div>
 		<div class="header-nav-row">
-			<div class="header-container header-nav-inner">
-				<nav class="header-main-nav" aria-label="Main Menu">
-					<ul class="header-main-nav-list">
-						<li><a class="header-main-nav-link" href="#latest">সর্বশেষ</a></li>
-						<li><a class="header-main-nav-link" href="#bangladesh">বাংলাদেশ</a></li>
-						<li><a class="header-main-nav-link" href="#politics">রাজনীতি</a></li>
-						<li><a class="header-main-nav-link" href="#world">বিশ্ব</a></li>
-						<li><a class="header-main-nav-link" href="#business">বাণিজ্য</a></li>
-						<li><a class="header-main-nav-link" href="#opinion">মতামত</a></li>
-						<li><a class="header-main-nav-link" href="#sports">খেলা</a></li>
-						<li><a class="header-main-nav-link" href="#entertainment">বিনোদন</a></li>
-						<li><a class="header-main-nav-link" href="#jobs">চাকরি</a></li>
-						<li><a class="header-main-nav-link" href="#lifestyle">জীবনযাপন</a></li>
-						<li><a class="header-main-nav-link" href="#video">ভিডিও</a></li>
-					</ul>
-				</nav>
+			<div class="header-nav-inner">
+				<div class="header-main-nav-wrap">
+					<nav class="header-main-nav" aria-label="Main Menu">
+						<ul class="header-main-nav-list">
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#latest">সর্বশেষ</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#bangladesh">বাংলাদেশ</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#politics">রাজনীতি</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#world">বিশ্ব</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#business">বাণিজ্য</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#opinion">মতামত</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#sports">খেলা</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#entertainment">বিনোদন</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#jobs">চাকরি</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#lifestyle">জীবনযাপন</a></li>
+							<li class="header-main-nav-item"><a class="header-main-nav-link" href="#video">ভিডিও</a></li>
+						</ul>
+					</nav>
+				</div>
 
 				<div class="header-actions" aria-label="Header Actions">
-					<a class="header-action-cell header-action-search" href="#search">
-						<svg class="header-icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="10.8" cy="10.8" r="5.5"></circle>
-							<line x1="15" y1="15" x2="19.5" y2="19.5"></line>
-						</svg>
-						<span>খুঁজুন</span>
+					<a class="header-action-search" href="#search">
+						<div class="header-action-search-inner">
+							<svg class="header-icon-search" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+								<path fill-opacity="0.68" d="M25.2,27.067L17.733,19.6c-0.667,0.533-1.433,0.956-2.3,1.267c-0.867,0.311-1.789,0.467-2.767,0.467c-2.422,0-4.472-0.839-6.15-2.517C4.839,17.139,4,15.089,4,12.667c0-2.422,0.839-4.472,2.517-6.15C8.194,4.839,10.244,4,12.667,4c2.422,0,4.472,0.839,6.15,2.517c1.678,1.678,2.517,3.728,2.517,6.15c0,0.978-0.156,1.9-0.467,2.767c-0.311,0.867-0.733,1.633-1.267,2.3l7.5,7.5c0.244,0.245,0.367,0.545,0.367,0.9c0,0.356-0.133,0.667-0.4,0.933c-0.244,0.244-0.556,0.367-0.933,0.367C25.756,27.433,25.444,27.311,25.2,27.067z M12.667,18.667c1.667,0,3.083-0.583,4.25-1.75c1.167-1.167,1.75-2.583,1.75-4.25c0-1.667-0.583-3.083-1.75-4.25c-1.167-1.167-2.583-1.75-4.25-1.75c-1.667,0-3.083,0.583-4.25,1.75C7.25,9.583,6.667,11,6.667,12.667c0,1.667,0.583,3.083,1.75,4.25C9.583,18.083,11,18.667,12.667,18.667z"></path>
+							</svg>
+							<span class="header-action-search-label">খুঁজুন</span>
+						</div>
 					</a>
 
-					<a class="header-action-cell header-action-epaper" href="#epaper">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M4 5.5h12.5v13H6a2 2 0 0 1-2-2v-11z"></path>
-							<path d="M16.5 8.5h3.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-2"></path>
-							<line x1="7" y1="9" x2="13.5" y2="9"></line>
-							<line x1="7" y1="12.5" x2="13.5" y2="12.5"></line>
-							<line x1="7" y1="15.5" x2="11" y2="15.5"></line>
+					<a class="header-action-epaper" href="#epaper">
+						<svg class="header-icon-epaper" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.68" d="M4.058,20.75c-0.497,0-0.923-0.177-1.277-0.531s-0.531-0.78-0.531-1.277V4.49c0-0.247,0.06-0.396,0.181-0.447c0.121-0.051,0.268,0.011,0.442,0.185l0.802,0.802l1.017-1.027C4.786,3.91,4.885,3.842,4.99,3.798c0.105-0.044,0.217-0.065,0.337-0.065c0.12,0,0.233,0.019,0.341,0.058c0.108,0.039,0.208,0.105,0.3,0.198L7,5.031l1.033-1.042C8.124,3.895,8.223,3.83,8.33,3.791c0.107-0.039,0.221-0.058,0.343-0.058c0.122,0,0.235,0.022,0.339,0.065C9.115,3.842,9.214,3.91,9.308,4.004l1.017,1.027l1.042-1.042c0.094-0.094,0.193-0.16,0.297-0.198c0.105-0.038,0.217-0.058,0.337-0.058c0.12,0,0.231,0.019,0.335,0.058c0.104,0.038,0.203,0.104,0.296,0.198l1.042,1.042l1.017-1.027c0.094-0.094,0.193-0.162,0.297-0.206c0.105-0.044,0.217-0.065,0.337-0.065c0.12,0,0.233,0.019,0.341,0.058c0.108,0.039,0.208,0.105,0.3,0.198L17,5.031l1.033-1.042c0.091-0.093,0.191-0.159,0.297-0.198c0.107-0.039,0.221-0.058,0.343-0.058c0.122,0,0.235,0.022,0.339,0.065c0.104,0.044,0.203,0.112,0.296,0.206l1.017,1.027l0.802-0.802c0.174-0.174,0.322-0.236,0.442-0.185c0.12,0.051,0.181,0.2,0.181,0.447v14.452c0,0.497-0.177,0.923-0.531,1.277s-0.78,0.531-1.277,0.531H4.058z M4.058,19.25h7.192v-6.5h-7.5v6.192c0,0.09,0.029,0.163,0.087,0.221C3.894,19.221,3.968,19.25,4.058,19.25z M12.75,19.25h7.192c0.09,0,0.163-0.029,0.221-0.087c0.058-0.058,0.087-0.131,0.087-0.221V16.75h-7.5V19.25z M12.75,15.25h7.5v-2.5h-7.5V15.25z M3.75,11.25h16.5V7.654H3.75V11.25z"></path>
 						</svg>
-						<span>ই-পেপার</span>
+						<h4 class="header-action-epaper-label">ই-পেপার</h4>
 					</a>
 
-					<a class="header-action-cell header-action-eng" href="#english">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="12" cy="12" r="8.5"></circle>
-							<ellipse cx="12" cy="12" rx="3.8" ry="8.5"></ellipse>
-							<line x1="3.5" y1="12" x2="20.5" y2="12"></line>
-							<path d="M5.2 7.8h13.6"></path>
-							<path d="M5.2 16.2h13.6"></path>
+					<a class="header-action-eng" href="#english">
+						<svg class="header-icon-globe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.68" d="M12,22c-1.367,0-2.658-0.263-3.875-0.788s-2.279-1.242-3.188-2.15s-1.625-1.971-2.15-3.188S2,13.367,2,12c0-1.383,0.263-2.679,0.787-3.887s1.242-2.267,2.15-3.175s1.971-1.625,3.188-2.15S10.633,2,12,2c1.383,0,2.679,0.263,3.887,0.787s2.267,1.242,3.175,2.15s1.625,1.967,2.15,3.175S22,10.617,22,12c0,1.367-0.263,2.658-0.788,3.875s-1.242,2.279-2.15,3.188s-1.967,1.625-3.175,2.15S13.383,22,12,22z M12,19.95c0.433-0.6,0.808-1.225,1.125-1.875C13.442,17.425,13.7,16.733,13.9,16h-3.8c0.2,0.733,0.458,1.425,0.775,2.075C11.192,18.725,11.567,19.35,12,19.95z M9.4,19.55C9.1,19,8.837,18.429,8.613,17.838C8.387,17.246,8.2,16.633,8.05,16H5.1c0.483,0.833,1.088,1.558,1.812,2.175C7.637,18.792,8.467,19.25,9.4,19.55z M14.6,19.55c0.933-0.3,1.762-0.758,2.487-1.375c0.725-0.617,1.329-1.342,1.812-2.175h-2.95c-0.15,0.633-0.337,1.246-0.562,1.837C15.163,18.429,14.9,19,14.6,19.55z M4.25,14h3.4c-0.05-0.333-0.088-0.663-0.113-0.988S7.5,12.35,7.5,12s0.012-0.688,0.037-1.012S7.6,10.333,7.65,10h-3.4c-0.083,0.333-0.146,0.663-0.188,0.988S4,11.65,4,12s0.021,0.688,0.062,1.012S4.167,13.667,4.25,14z M9.65,14h4.7c0.05-0.333,0.087-0.663,0.112-0.988C14.488,12.688,14.5,12.35,14.5,12s-0.012-0.688-0.038-1.012C14.438,10.663,14.4,10.333,14.35,10h-4.7c-0.05,0.333-0.087,0.663-0.112,0.988C9.512,11.313,9.5,11.65,9.5,12s0.012,0.688,0.038,1.012C9.562,13.338,9.6,13.667,9.65,14z M16.35,14h3.4c0.083-0.333,0.146-0.663,0.188-0.988S20,12.35,20,12s-0.021-0.688-0.062-1.012S19.833,10.333,19.75,10h-3.4c0.05,0.333,0.087,0.663,0.112,0.988S16.5,11.65,16.5,12s-0.013,0.688-0.038,1.012S16.4,13.667,16.35,14z M15.95,8h2.95c-0.483-0.833-1.087-1.558-1.812-2.175S15.533,4.75,14.6,4.45c0.3,0.55,0.562,1.121,0.787,1.713C15.613,6.754,15.8,7.367,15.95,8z M10.1,8h3.8c-0.2-0.733-0.458-1.425-0.775-2.075S12.433,4.65,12,4.05c-0.433,0.6-0.808,1.225-1.125,1.875S10.3,7.267,10.1,8z M5.1,8h2.95C8.2,7.367,8.387,6.754,8.613,6.163C8.837,5.571,9.1,5,9.4,4.45c-0.933,0.3-1.762,0.758-2.487,1.375S5.583,7.167,5.1,8z"></path>
 						</svg>
-						<span>Eng</span>
+						<span class="header-action-eng-label">Eng</span>
 					</a>
 
-					<a class="header-action-cell header-action-login" href="#login">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-							<circle cx="12" cy="8.2" r="3.8"></circle>
-							<path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5v.5H5v-.5z"></path>
-						</svg>
-						<span>Login</span>
-					</a>
+					<div class="header-action-login">
+						<a class="header-action-login-link" href="#login">
+							<svg class="header-icon-user" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+								<path fill-opacity="0.68" d="M12,12c0.904,0,1.788-0.264,2.54-0.758c0.752-0.494,1.338-1.197,1.684-2.019 c0.346-0.822,0.437-1.727,0.26-2.6c-0.176-0.873-0.612-1.675-1.251-2.304c-0.639-0.629-1.454-1.058-2.34-1.232 c-0.887-0.174-1.806-0.085-2.641,0.256C9.416,3.683,8.702,4.26,8.199,5C7.697,5.74,7.429,6.61,7.429,7.5 c0,0.591,0.118,1.176,0.348,1.722c0.23,0.546,0.566,1.042,0.991,1.46c0.425,0.418,0.928,0.749,1.483,0.976 C10.805,11.884,11.4,12,12,12z M15.2,13.125h-0.596c-0.816,0.37-1.705,0.562-2.603,0.562c-0.899,0-1.787-0.192-2.604-0.562H8.8 c-1.273,0-2.494,0.498-3.394,1.384C4.506,15.395,4,16.597,4,17.85v1.463c0,0.448,0.181,0.877,0.502,1.193 C4.824,20.822,5.26,21,5.714,21h12.571c0.455,0,0.891-0.178,1.212-0.494C19.819,20.189,20,19.76,20,19.312V17.85 c0-1.253-0.506-2.455-1.406-3.341C17.694,13.623,16.473,13.125,15.2,13.125z"></path>
+							</svg>
+							<span class="header-action-login-label">Login</span>
+						</a>
+					</div>
 
-					<button type="button" class="header-action-cell header-action-hamburger" data-drawer-open aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="header-drawer">
-						<svg class="header-icon-hamburger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-							<line x1="3.5" y1="6.5" x2="20.5" y2="6.5"></line>
-							<line x1="3.5" y1="12" x2="20.5" y2="12"></line>
-							<line x1="3.5" y1="17.5" x2="20.5" y2="17.5"></line>
+					<button type="button" class="header-action-hamburger" data-drawer-open aria-label="মেনু খুলুন" aria-expanded="false" aria-controls="header-drawer">
+						<svg class="header-icon-hamburger" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.87" d="M4,18c-0.283,0-0.521-0.096-0.713-0.288C3.096,17.521,3,17.283,3,17s0.096-0.521,0.287-0.712 C3.479,16.096,3.717,16,4,16h16c0.283,0,0.521,0.096,0.712,0.288S21,16.717,21,17s-0.096,0.521-0.288,0.712S20.283,18,20,18H4z M4,13c-0.283,0-0.521-0.096-0.713-0.288C3.096,12.521,3,12.283,3,12s0.096-0.521,0.287-0.712C3.479,11.096,3.717,11,4,11h16 c0.283,0,0.521,0.096,0.712,0.288S21,11.717,21,12s-0.096,0.521-0.288,0.712S20.283,13,20,13H4z M4,8 C3.717,8,3.479,7.904,3.287,7.713C3.096,7.521,3,7.283,3,7s0.096-0.521,0.287-0.713C3.479,6.096,3.717,6,4,6h16 c0.283,0,0.521,0.096,0.712,0.287S21,6.717,21,7s-0.096,0.521-0.288,0.713S20.283,8,20,8H4z"></path>
 						</svg>
 					</button>
 				</div>
@@ -108,7 +105,7 @@
 	<!-- Full-Screen Hamburger Menu Drawer -->
 	<div id="header-drawer" class="header-drawer" role="dialog" aria-modal="true" aria-hidden="true" aria-label="সম্পূর্ণ মেনু">
 		<div class="drawer-topbar">
-			<div class="header-container drawer-topbar-inner">
+			<div class="drawer-container drawer-topbar-inner">
 				<a class="header-logo-link" href="#top" aria-label="প্রথম আলো হোম">
 					<img class="drawer-logo-img" src="https://news.wordpress.agency.shadow.com.bd/wp-content/uploads/2026/11/logo.svg" alt="প্রথম আলো" width="215" height="51">
 				</a>
@@ -121,7 +118,7 @@
 			</div>
 		</div>
 
-		<div class="header-container drawer-body">
+		<div class="drawer-container drawer-body">
 			<div class="drawer-directory">
 				<nav class="drawer-quick-links" aria-label="দ্রুত লিংক">
 					<a class="drawer-quick-link" href="#home">প্রচ্ছদ</a>
@@ -470,19 +467,14 @@
 
 				<div class="drawer-mobile-footer">
 					<a class="drawer-mobile-footer-link" href="#epaper">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<path d="M4 5.5h12.5v13H6a2 2 0 0 1-2-2v-11z"></path>
-							<path d="M16.5 8.5h3.5v8.5a1.5 1.5 0 0 1-1.5 1.5h-2"></path>
-							<line x1="7" y1="9" x2="13.5" y2="9"></line>
-							<line x1="7" y1="12.5" x2="13.5" y2="12.5"></line>
+						<svg class="header-icon-epaper" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.68" d="M4.058,20.75c-0.497,0-0.923-0.177-1.277-0.531s-0.531-0.78-0.531-1.277V4.49c0-0.247,0.06-0.396,0.181-0.447c0.121-0.051,0.268,0.011,0.442,0.185l0.802,0.802l1.017-1.027C4.786,3.91,4.885,3.842,4.99,3.798c0.105-0.044,0.217-0.065,0.337-0.065c0.12,0,0.233,0.019,0.341,0.058c0.108,0.039,0.208,0.105,0.3,0.198L7,5.031l1.033-1.042C8.124,3.895,8.223,3.83,8.33,3.791c0.107-0.039,0.221-0.058,0.343-0.058c0.122,0,0.235,0.022,0.339,0.065C9.115,3.842,9.214,3.91,9.308,4.004l1.017,1.027l1.042-1.042c0.094-0.094,0.193-0.16,0.297-0.198c0.105-0.038,0.217-0.058,0.337-0.058c0.12,0,0.231,0.019,0.335,0.058c0.104,0.038,0.203,0.104,0.296,0.198l1.042,1.042l1.017-1.027c0.094-0.094,0.193-0.162,0.297-0.206c0.105-0.044,0.217-0.065,0.337-0.065c0.12,0,0.233,0.019,0.341,0.058c0.108,0.039,0.208,0.105,0.3,0.198L17,5.031l1.033-1.042c0.091-0.093,0.191-0.159,0.297-0.198c0.107-0.039,0.221-0.058,0.343-0.058c0.122,0,0.235,0.022,0.339,0.065c0.104,0.044,0.203,0.112,0.296,0.206l1.017,1.027l0.802-0.802c0.174-0.174,0.322-0.236,0.442-0.185c0.12,0.051,0.181,0.2,0.181,0.447v14.452c0,0.497-0.177,0.923-0.531,1.277s-0.78,0.531-1.277,0.531H4.058z M4.058,19.25h7.192v-6.5h-7.5v6.192c0,0.09,0.029,0.163,0.087,0.221C3.894,19.221,3.968,19.25,4.058,19.25z M12.75,19.25h7.192c0.09,0,0.163-0.029,0.221-0.087c0.058-0.058,0.087-0.131,0.087-0.221V16.75h-7.5V19.25z M12.75,15.25h7.5v-2.5h-7.5V15.25z M3.75,11.25h16.5V7.654H3.75V11.25z"></path>
 						</svg>
 						<span>ই-পেপার</span>
 					</a>
 					<a class="drawer-mobile-footer-link" href="#english">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="12" cy="12" r="8.5"></circle>
-							<ellipse cx="12" cy="12" rx="3.8" ry="8.5"></ellipse>
-							<line x1="3.5" y1="12" x2="20.5" y2="12"></line>
+						<svg class="header-icon-globe" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.68" d="M12,22c-1.367,0-2.658-0.263-3.875-0.788s-2.279-1.242-3.188-2.15s-1.625-1.971-2.15-3.188S2,13.367,2,12c0-1.383,0.263-2.679,0.787-3.887s1.242-2.267,2.15-3.175s1.971-1.625,3.188-2.15S10.633,2,12,2c1.383,0,2.679,0.263,3.887,0.787s2.267,1.242,3.175,2.15s1.625,1.967,2.15,3.175S22,10.617,22,12c0,1.367-0.263,2.658-0.788,3.875s-1.242,2.279-2.15,3.188s-1.967,1.625-3.175,2.15S13.383,22,12,22z M12,19.95c0.433-0.6,0.808-1.225,1.125-1.875C13.442,17.425,13.7,16.733,13.9,16h-3.8c0.2,0.733,0.458,1.425,0.775,2.075C11.192,18.725,11.567,19.35,12,19.95z M9.4,19.55C9.1,19,8.837,18.429,8.613,17.838C8.387,17.246,8.2,16.633,8.05,16H5.1c0.483,0.833,1.088,1.558,1.812,2.175C7.637,18.792,8.467,19.25,9.4,19.55z M14.6,19.55c0.933-0.3,1.762-0.758,2.487-1.375c0.725-0.617,1.329-1.342,1.812-2.175h-2.95c-0.15,0.633-0.337,1.246-0.562,1.837C15.163,18.429,14.9,19,14.6,19.55z M4.25,14h3.4c-0.05-0.333-0.088-0.663-0.113-0.988S7.5,12.35,7.5,12s0.012-0.688,0.037-1.012S7.6,10.333,7.65,10h-3.4c-0.083,0.333-0.146,0.663-0.188,0.988S4,11.65,4,12s0.021,0.688,0.062,1.012S4.167,13.667,4.25,14z M9.65,14h4.7c0.05-0.333,0.087-0.663,0.112-0.988C14.488,12.688,14.5,12.35,14.5,12s-0.012-0.688-0.038-1.012C14.438,10.663,14.4,10.333,14.35,10h-4.7c-0.05,0.333-0.087,0.663-0.112,0.988C9.512,11.313,9.5,11.65,9.5,12s0.012,0.688,0.038,1.012C9.562,13.338,9.6,13.667,9.65,14z M16.35,14h3.4c0.083-0.333,0.146-0.663,0.188-0.988S20,12.35,20,12s-0.021-0.688-0.062-1.012S19.833,10.333,19.75,10h-3.4c0.05,0.333,0.087,0.663,0.112,0.988S16.5,11.65,16.5,12s-0.013,0.688-0.038,1.012S16.4,13.667,16.35,14z M15.95,8h2.95c-0.483-0.833-1.087-1.558-1.812-2.175S15.533,4.75,14.6,4.45c0.3,0.55,0.562,1.121,0.787,1.713C15.613,6.754,15.8,7.367,15.95,8z M10.1,8h3.8c-0.2-0.733-0.458-1.425-0.775-2.075S12.433,4.65,12,4.05c-0.433,0.6-0.808,1.225-1.125,1.875S10.3,7.267,10.1,8z M5.1,8h2.95C8.2,7.367,8.387,6.754,8.613,6.163C8.837,5.571,9.1,5,9.4,4.45c-0.933,0.3-1.762,0.758-2.487,1.375S5.583,7.167,5.1,8z"></path>
 						</svg>
 						<span>Eng</span>
 					</a>
@@ -492,16 +484,14 @@
 			<aside class="drawer-sidebar" aria-label="অতিরিক্ত তথ্য">
 				<div class="drawer-cta-pair">
 					<a class="drawer-cta-btn drawer-cta-login" href="#login">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-							<circle cx="12" cy="8.2" r="3.8"></circle>
-							<path d="M5 19.5c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5v.5H5v-.5z"></path>
+						<svg class="header-icon-user" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">
+							<path fill-opacity="0.68" d="M12,12c0.904,0,1.788-0.264,2.54-0.758c0.752-0.494,1.338-1.197,1.684-2.019 c0.346-0.822,0.437-1.727,0.26-2.6c-0.176-0.873-0.612-1.675-1.251-2.304c-0.639-0.629-1.454-1.058-2.34-1.232 c-0.887-0.174-1.806-0.085-2.641,0.256C9.416,3.683,8.702,4.26,8.199,5C7.697,5.74,7.429,6.61,7.429,7.5 c0,0.591,0.118,1.176,0.348,1.722c0.23,0.546,0.566,1.042,0.991,1.46c0.425,0.418,0.928,0.749,1.483,0.976 C10.805,11.884,11.4,12,12,12z M15.2,13.125h-0.596c-0.816,0.37-1.705,0.562-2.603,0.562c-0.899,0-1.787-0.192-2.604-0.562H8.8 c-1.273,0-2.494,0.498-3.394,1.384C4.506,15.395,4,16.597,4,17.85v1.463c0,0.448,0.181,0.877,0.502,1.193 C4.824,20.822,5.26,21,5.714,21h12.571c0.455,0,0.891-0.178,1.212-0.494C19.819,20.189,20,19.76,20,19.312V17.85 c0-1.253-0.506-2.455-1.406-3.341C17.694,13.623,16.473,13.125,15.2,13.125z"></path>
 						</svg>
 						<span>Login</span>
 					</a>
 					<a class="drawer-cta-btn drawer-cta-search" href="#search">
-						<svg class="header-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-							<circle cx="10.8" cy="10.8" r="5.5"></circle>
-							<line x1="15" y1="15" x2="19.5" y2="19.5"></line>
+						<svg width="24" height="24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" aria-hidden="true">
+							<path fill="currentColor" d="M25.2,27.067L17.733,19.6c-0.667,0.533-1.433,0.956-2.3,1.267c-0.867,0.311-1.789,0.467-2.767,0.467c-2.422,0-4.472-0.839-6.15-2.517C4.839,17.139,4,15.089,4,12.667c0-2.422,0.839-4.472,2.517-6.15C8.194,4.839,10.244,4,12.667,4c2.422,0,4.472,0.839,6.15,2.517c1.678,1.678,2.517,3.728,2.517,6.15c0,0.978-0.156,1.9-0.467,2.767c-0.311,0.867-0.733,1.633-1.267,2.3l7.5,7.5c0.244,0.245,0.367,0.545,0.367,0.9c0,0.356-0.133,0.667-0.4,0.933c-0.244,0.244-0.556,0.367-0.933,0.367C25.756,27.433,25.444,27.311,25.2,27.067z M12.667,18.667c1.667,0,3.083-0.583,4.25-1.75c1.167-1.167,1.75-2.583,1.75-4.25c0-1.667-0.583-3.083-1.75-4.25c-1.167-1.167-2.583-1.75-4.25-1.75c-1.667,0-3.083,0.583-4.25,1.75C7.25,9.583,6.667,11,6.667,12.667c0,1.667,0.583,3.083,1.75,4.25C9.583,18.083,11,18.667,12.667,18.667z"></path>
 						</svg>
 						<span>খুঁজুন</span>
 					</a>
@@ -589,8 +579,8 @@
 	</div>
 
 	<main class="demo-page-body">
-		<p>Static Header A preview matching reference sizing, spacing, padding, icons, and transitions.</p>
-		<div class="demo-scroll-strip">Scroll down to verify immediate sticky pinning of Row 2.</div>
+		<p>Static Header A exact replica (Shurjo + Roboto fonts, exact icons, spacing, and transitions).</p>
+		<div class="demo-scroll-strip">Scroll down to verify sticky Row 2 border/shadow transition.</div>
 	</main>
 
 	<script src="assets/js/header-a.js"></script>

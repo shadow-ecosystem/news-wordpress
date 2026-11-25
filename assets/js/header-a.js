@@ -1,6 +1,7 @@
 ( function () {
 	'use strict';
 
+	var siteHeader = document.querySelector( '.site-header' );
 	var brandRow = document.querySelector( '.header-brand-row' );
 	var navRow = document.querySelector( '.header-nav-row' );
 	var navPlaceholder = document.querySelector( '.header-nav-placeholder' );
@@ -16,6 +17,7 @@
 		if ( ! brandRow || ! navRow || ! navPlaceholder ) return;
 
 		var shouldStick = window.scrollY >= brandRow.offsetHeight;
+		if ( siteHeader ) siteHeader.classList.toggle( 'is-pinned', shouldStick );
 		navRow.classList.toggle( 'is-stuck', shouldStick );
 		navPlaceholder.classList.toggle( 'is-active', shouldStick );
 	}
