@@ -24,13 +24,7 @@ if ( ! function_exists( 'register_collections_post_type' ) ) {
 			'parent_item_colon'     => __( 'Parent Collections:', 'prothom-alo' ),
 			'not_found'             => __( 'No collections found.', 'prothom-alo' ),
 			'not_found_in_trash'    => __( 'No collections found in Trash.', 'prothom-alo' ),
-			'featured_image'        => _x( 'Collection Cover Image', 'Overrides the Featured Image phrase', 'prothom-alo' ),
-			'set_featured_image'    => _x( 'Set cover image', 'Overrides the Set featured image phrase', 'prothom-alo' ),
-			'remove_featured_image' => _x( 'Remove cover image', 'Overrides the Remove featured image phrase', 'prothom-alo' ),
-			'use_featured_image'    => _x( 'Use as cover image', 'Overrides the Use as featured image phrase', 'prothom-alo' ),
 			'archives'              => _x( 'Collection archives', 'The post type archive label', 'prothom-alo' ),
-			'insert_into_item'      => _x( 'Insert into collection', 'Overrides the Insert into post phrase', 'prothom-alo' ),
-			'uploaded_to_this_item' => _x( 'Uploaded to this collection', 'Overrides the Uploaded to this post phrase', 'prothom-alo' ),
 			'filter_items_list'     => _x( 'Filter collections list', 'Screen reader text for the filter links heading', 'prothom-alo' ),
 			'items_list_navigation' => _x( 'Collections list navigation', 'Screen reader text for the pagination heading', 'prothom-alo' ),
 			'items_list'            => _x( 'Collections list', 'Screen reader text for the items list heading', 'prothom-alo' ),
@@ -55,7 +49,7 @@ if ( ! function_exists( 'register_collections_post_type' ) ) {
 			'hierarchical'       => false,
 			'menu_position'      => 5,
 			'menu_icon'          => 'dashicons-grid-view',
-			'supports'           => array( 'title', 'editor', 'thumbnail', 'excerpt', 'revisions', 'author' ),
+			'supports'           => array( 'title' ),
 		);
 
 		register_post_type( 'collections', $args );
