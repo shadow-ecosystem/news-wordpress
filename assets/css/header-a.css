@@ -27,6 +27,7 @@
 	--space9_4: 5.22rem;
 	--white: #ffffff;
 	--black: #121212;
+	--gray: #929292;
 	--hover-gray: #f7f7f7;
 	--lochmara-blue-hover-bg: #f5fafe;
 	--black12: #0000001f;
@@ -59,7 +60,6 @@
 html {
 	font-size: 112.5%;
 	line-height: 1.3;
-	scrollbar-gutter: stable;
 }
 
 html,
@@ -775,8 +775,7 @@ body.drawer-open {
 }
 
 .drawer-logo-link {
-	display: inline-flex;
-	align-items: center;
+	display: inline;
 }
 
 .drawer-logo-img {
@@ -894,6 +893,12 @@ body.drawer-open {
 
 .drawer-category-title:hover {
 	color: var(--lochmara-blue);
+}
+
+.drawer-category-title.is-placeholder,
+.drawer-category-title.is-placeholder:hover {
+	color: var(--black68);
+	cursor: default;
 }
 
 .drawer-category-cell-arrow {
@@ -1053,72 +1058,19 @@ body.drawer-open {
 .drawer-social-link svg {
 	width: 40px;
 	height: 40px;
+}
+
+.drawer-social-link svg.social-svg-default {
 	display: inline-block;
 }
 
-.drawer-social-link .social-ring {
-	transition: fill var(--trans-duration), stroke var(--trans-duration), stroke-opacity var(--trans-duration);
+.drawer-social-link svg.social-svg-hover,
+.drawer-social-link:hover svg.social-svg-default {
+	display: none;
 }
 
-.drawer-social-link .social-glyph {
-	transition: fill var(--trans-duration);
-}
-
-.drawer-social-fb:hover .social-ring {
-	fill: #1877f2;
-	stroke: #1877f2;
-	stroke-opacity: 1;
-}
-
-.drawer-social-fb:hover .social-glyph {
-	fill: #ffffff;
-}
-
-.drawer-social-x:hover .social-ring {
-	fill: #0f1419;
-	stroke: #0f1419;
-	stroke-opacity: 1;
-}
-
-.drawer-social-x:hover .social-glyph {
-	fill: #ffffff;
-}
-
-.drawer-social-ig .social-ig-fill {
-	opacity: 0;
-	transition: opacity var(--trans-duration);
-}
-
-.drawer-social-ig .social-ig-color {
-	transition: opacity var(--trans-duration);
-}
-
-.drawer-social-ig:hover .social-ring {
-	stroke-opacity: 0;
-}
-
-.drawer-social-ig:hover .social-ig-fill {
-	opacity: 1;
-}
-
-.drawer-social-ig:hover .social-ig-color {
-	opacity: 0;
-}
-
-.drawer-social-yt:hover .social-ring {
-	fill: #ff0000;
-	stroke: #ff0000;
-	stroke-opacity: 1;
-}
-
-.drawer-social-yt:hover .social-glyph {
-	fill: #ffffff;
-}
-
-.drawer-social-gn:hover .social-ring {
-	fill: #f5fafe;
-	stroke: #0573e6;
-	stroke-opacity: 1;
+.drawer-social-link:hover svg.social-svg-hover {
+	display: inline-block;
 }
 
 .drawer-app-badges,
@@ -1149,6 +1101,23 @@ body.drawer-open {
 	max-width: 100%;
 	object-fit: contain;
 	transition: all var(--trans-duration-300) ease-in;
+}
+
+.drawer-app-badge img:first-child,
+.drawer-initiative-tile img:first-child {
+	display: inline-flex;
+}
+
+.drawer-app-badge img:last-child,
+.drawer-initiative-tile img:last-child,
+.drawer-app-badge:hover img:first-child,
+.drawer-initiative-tile:hover img:first-child {
+	display: none;
+}
+
+.drawer-app-badge:hover img:last-child,
+.drawer-initiative-tile:hover img:last-child {
+	display: inline-flex;
 }
 
 .drawer-app-badge:hover,
@@ -1233,6 +1202,10 @@ body.drawer-open {
 
 	.drawer-category-chevron path {
 		fill: var(--guardsman-red);
+	}
+
+	.drawer-category-chevron.is-placeholder path {
+		fill: var(--gray);
 	}
 
 	.drawer-sublinks-wrap {
