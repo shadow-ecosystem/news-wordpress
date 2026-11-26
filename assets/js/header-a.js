@@ -3,6 +3,7 @@
 
 	var wrap = document.querySelector( '.header-headroom-wrap' );
 	var siteHeader = document.querySelector( '.site-header' );
+	var brandRow = document.querySelector( '.header-brand-row' );
 	var spacer = document.querySelector( '.header-headroom-spacer' );
 	var drawer = document.getElementById( 'header-drawer' );
 	var openDrawerButtons = document.querySelectorAll( '[data-drawer-open]' );
@@ -31,12 +32,15 @@
 
 		var y = Math.max( 0, window.scrollY || 0 );
 		var headerHeight = siteHeader.offsetHeight;
+		var pinThreshold = ( window.innerWidth >= 834 && brandRow ) ? brandRow.offsetHeight : headerHeight;
 
-		if ( y <= headerHeight ) {
+		if ( y <= pinThreshold && currentState === 'unfixed' ) {
+			setHeadroomState( 'unfixed' );
+		} else if ( y <= 0 ) {
 			setHeadroomState( 'unfixed' );
 		} else if ( y < lastScrollY ) {
 			setHeadroomState( 'pinned' );
-		} else if ( y > lastScrollY ) {
+		} else if ( y > lastScrollY && y > pinThreshold ) {
 			setHeadroomState( 'unpinned' );
 		}
 

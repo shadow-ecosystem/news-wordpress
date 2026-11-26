@@ -130,6 +130,7 @@ ol {
 	transform: translate3d(0, 0, 0);
 	border-bottom: var(--border2-0_12);
 	box-shadow: 0 var(--space0_6) var(--space0_6) 0 var(--black25);
+	transition: transform 0.4s ease-in-out, border-bottom 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
 }
 
 .site-header.headroom--unpinned {
@@ -141,6 +142,19 @@ ol {
 	transform: translate3d(0, -100%, 0);
 	border-bottom: var(--border2-0_12);
 	box-shadow: 0 var(--space0_6) var(--space0_6) 0 var(--black25);
+	transition: transform 0.25s ease-in-out, border-bottom 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
+}
+
+@media (min-width: 834px) {
+	.site-header.headroom--unpinned {
+		transform: translate3d(0, -96px, 0);
+	}
+}
+
+@media (min-width: 1280px) {
+	.site-header.headroom--unpinned {
+		transform: translate3d(0, -116px, 0);
+	}
 }
 
 /* Row 1: Logo + Mobile Search/Login */
