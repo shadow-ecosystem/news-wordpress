@@ -142,7 +142,7 @@ body.drawer-open {
 .drawer-sublink.is-unlinked,
 .drawer-sublink.is-unlinked:hover {
 	color: var(--black68);
-	cursor: default;
+	cursor: text;
 }
 
 .drawer-quick-link.has-menu-bg > span {
@@ -208,6 +208,13 @@ body.drawer-open {
 
 .drawer-category-title:hover {
 	color: var(--lochmara-blue);
+}
+
+.drawer-category-title.is-placeholder,
+.drawer-category-title.is-placeholder:hover {
+	width: fit-content;
+	color: var(--black68);
+	cursor: text;
 }
 
 .drawer-category-cell-arrow {
@@ -557,12 +564,6 @@ body.drawer-open {
 
 	.drawer-category-title {
 		font-size: var(--fs-16);
-	}
-
-	.drawer-category-title.is-placeholder,
-	.drawer-category-title.is-placeholder:hover {
-		color: var(--black68);
-		cursor: default;
 	}
 
 	.drawer-category-cell-arrow {

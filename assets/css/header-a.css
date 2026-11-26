@@ -480,7 +480,7 @@ body.admin-bar .site-header.headroom--unpinned {
 }
 
 .header-main-nav-link.is-unlinked {
-	cursor: default;
+	cursor: text;
 }
 
 .header-main-nav-link.is-unlinked:hover {
