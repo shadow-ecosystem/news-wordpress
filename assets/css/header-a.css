@@ -779,7 +779,7 @@ body.drawer-open {
 }
 
 .drawer-logo-img {
-	display: block;
+	display: inline;
 	width: 136px;
 	height: 32px;
 }
