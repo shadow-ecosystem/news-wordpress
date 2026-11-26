@@ -86,6 +86,27 @@ if ( ! function_exists( 'register_customizer_settings' ) ) {
 				'priority' => 20,
 			)
 		);
+
+		$wp_customize->add_setting(
+			'theme_action_highlight_bg',
+			array(
+				'default'           => '#fbe9e7',
+				'sanitize_callback' => 'sanitize_hex_color',
+			)
+		);
+
+		$wp_customize->add_control(
+			new WP_Customize_Color_Control(
+				$wp_customize,
+				'theme_action_highlight_bg',
+				array(
+					'label'           => __( 'Default Language Action Background', 'prothom-alo' ),
+					'section'         => 'theme_header',
+					'priority'        => 30,
+					'active_callback' => 'is_header_variant_a',
+				)
+			)
+		);
 	}
 }
 add_action( 'customize_register', 'register_customizer_settings' );

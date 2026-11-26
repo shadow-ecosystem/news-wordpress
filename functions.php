@@ -5,7 +5,11 @@
 
 $theme_modules = array(
 	'/inc/theme-setup.php',
+	'/inc/icons.php',
+	'/inc/assets.php',
 	'/inc/navigation.php',
+	'/inc/header-navigation.php',
+	'/inc/menu-item-fields.php',
 	'/inc/widgets.php',
 	'/inc/svg-upload.php',
 	'/inc/customizer.php',

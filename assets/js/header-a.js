@@ -41,9 +41,33 @@
 		}
 	}
 
+	function syncAdminBarOffset() {
+		if ( ! document.body.classList.contains( 'admin-bar' ) ) {
+			document.documentElement.style.removeProperty( '--admin-bar-offset' );
+			return;
+		}
+		var adminBar = document.getElementById( 'wpadminbar' );
+		var offset = 0;
+		if ( adminBar ) {
+			var rect = adminBar.getBoundingClientRect();
+			if ( rect.height > 0 && rect.bottom > 0 ) {
+				offset = Math.max( 0, Math.round( Math.min( rect.height, rect.bottom ) ) );
+			}
+		} else {
+			offset = window.innerWidth <= 782 ? 46 : 32;
+		}
+		document.documentElement.style.setProperty( '--admin-bar-offset', offset + 'px' );
+	}
+
 	function updateHeadroom() {
 		ticking = false;
+		syncAdminBarOffset();
 		if ( ! siteHeader || ! wrap ) return;
+
+		if ( wrap.getAttribute( 'data-sticky-header' ) === '0' ) {
+			setHeadroomState( 'unfixed' );
+			return;
+		}
 
 		var y = Math.max( 0, window.scrollY || 0 );
 		var headerHeight = siteHeader.offsetHeight;
@@ -108,6 +132,7 @@
 
 	function openDrawer( trigger ) {
 		if ( ! drawer ) return;
+		syncAdminBarOffset();
 		lastTrigger = trigger || null;
 		drawer.classList.add( 'is-open' );
 		drawer.setAttribute( 'aria-hidden', 'false' );
