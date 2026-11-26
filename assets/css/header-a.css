@@ -102,6 +102,11 @@ ol {
 	display: block;
 	margin: 0 auto;
 	width: 100%;
+	overflow-anchor: none;
+}
+
+.header-headroom-spacer {
+	overflow-anchor: none;
 }
 
 .site-header {
@@ -113,6 +118,10 @@ ol {
 	transition-duration: 0.3s;
 	transition-property: border-bottom, box-shadow, transform;
 	transition-timing-function: ease-in-out;
+}
+
+.site-header.headroom--no-transition {
+	transition: none !important;
 }
 
 .site-header.headroom--unfixed {
@@ -140,7 +149,7 @@ ol {
 	right: 0;
 	z-index: 200;
 	transform: translate3d(0, -100%, 0);
-	border-bottom: 0;
+	border-bottom: 2px solid transparent;
 	box-shadow: none;
 	transition: transform 0.25s ease-in-out, border-bottom 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
 }

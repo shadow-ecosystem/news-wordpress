@@ -16,13 +16,28 @@
 
 	function setHeadroomState( state ) {
 		if ( ! siteHeader || ! spacer || state === currentState ) return;
+		var prevState = currentState;
+		var headerHeight = siteHeader.offsetHeight;
+		var skipTransition = ( prevState === 'unfixed' );
+
 		currentState = state;
-		siteHeader.classList.remove( 'headroom--unfixed', 'headroom--pinned', 'headroom--unpinned' );
-		siteHeader.classList.add( 'headroom--' + state );
+
 		if ( state === 'unfixed' ) {
 			spacer.style.height = '0px';
 		} else {
-			spacer.style.height = siteHeader.offsetHeight + 'px';
+			spacer.style.height = headerHeight + 'px';
+		}
+
+		if ( skipTransition ) {
+			siteHeader.classList.add( 'headroom--no-transition' );
+		}
+
+		siteHeader.classList.remove( 'headroom--unfixed', 'headroom--pinned', 'headroom--unpinned' );
+		siteHeader.classList.add( 'headroom--' + state );
+
+		if ( skipTransition ) {
+			void siteHeader.offsetHeight;
+			siteHeader.classList.remove( 'headroom--no-transition' );
 		}
 	}
 
@@ -34,13 +49,15 @@
 		var headerHeight = siteHeader.offsetHeight;
 		var pinThreshold = ( window.innerWidth >= 834 && brandRow ) ? brandRow.offsetHeight : headerHeight;
 
-		if ( y <= pinThreshold && currentState === 'unfixed' ) {
+		if ( y <= 0 ) {
 			setHeadroomState( 'unfixed' );
-		} else if ( y <= 0 ) {
+		} else if ( y <= pinThreshold && currentState === 'unfixed' ) {
 			setHeadroomState( 'unfixed' );
 		} else if ( y < lastScrollY ) {
 			setHeadroomState( 'pinned' );
 		} else if ( y > lastScrollY && y > pinThreshold ) {
+			setHeadroomState( 'unpinned' );
+		} else if ( y > pinThreshold && currentState === 'unfixed' ) {
 			setHeadroomState( 'unpinned' );
 		}
 
