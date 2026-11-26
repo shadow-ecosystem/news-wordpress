@@ -18,7 +18,7 @@
 		if ( ! siteHeader || ! spacer || state === currentState ) return;
 		var prevState = currentState;
 		var headerHeight = siteHeader.offsetHeight;
-		var skipTransition = ( prevState === 'unfixed' );
+		var skipTransition = ( prevState === 'unfixed' || state === 'unfixed' );
 
 		currentState = state;
 
@@ -29,7 +29,7 @@
 		}
 
 		if ( skipTransition ) {
-			siteHeader.classList.add( 'headroom--no-transition' );
+			siteHeader.classList.add( 'headroom--no-transform-transition' );
 		}
 
 		siteHeader.classList.remove( 'headroom--unfixed', 'headroom--pinned', 'headroom--unpinned' );
@@ -37,7 +37,7 @@
 
 		if ( skipTransition ) {
 			void siteHeader.offsetHeight;
-			siteHeader.classList.remove( 'headroom--no-transition' );
+			siteHeader.classList.remove( 'headroom--no-transform-transition' );
 		}
 	}
 
@@ -81,12 +81,38 @@
 		} );
 	}
 
+	function syncQuickLinksRowDividers() {
+		if ( ! drawer || ! drawer.classList.contains( 'is-open' ) ) return;
+		var container = drawer.querySelector( '.drawer-quick-links' );
+		if ( ! container ) return;
+		var links = container.querySelectorAll( '.drawer-quick-link' );
+		if ( ! links.length ) return;
+
+		container.style.setProperty( '--quick-links-width', container.getBoundingClientRect().width + 'px' );
+
+		var rows = [];
+		var currentTop = null;
+		links.forEach( function ( link ) {
+			link.classList.remove( 'is-row-divider' );
+			var top = link.offsetTop;
+			if ( currentTop === null || Math.abs( top - currentTop ) > 2 ) {
+				rows.push( link );
+				currentTop = top;
+			}
+		} );
+
+		for ( var i = 0; i < rows.length - 1; i++ ) {
+			rows[ i ].classList.add( 'is-row-divider' );
+		}
+	}
+
 	function openDrawer( trigger ) {
 		if ( ! drawer ) return;
 		lastTrigger = trigger || null;
 		drawer.classList.add( 'is-open' );
 		drawer.setAttribute( 'aria-hidden', 'false' );
 		document.body.classList.add( 'drawer-open' );
+		syncQuickLinksRowDividers();
 		openDrawerButtons.forEach( function ( btn ) {
 			btn.setAttribute( 'aria-expanded', 'true' );
 		} );
@@ -134,6 +160,11 @@
 	} );
 
 	window.addEventListener( 'scroll', onScrollOrResize, { passive: true } );
-	window.addEventListener( 'resize', onScrollOrResize, { passive: true } );
+	window.addEventListener( 'resize', function () {
+		onScrollOrResize();
+		if ( drawer && drawer.classList.contains( 'is-open' ) ) {
+			window.requestAnimationFrame( syncQuickLinksRowDividers );
+		}
+	}, { passive: true } );
 	updateHeadroom();
 }() );
