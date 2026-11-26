@@ -1,22 +1,36 @@
 ( function () {
 	'use strict';
 
+	function normalizeHex( raw ) {
+		var trimmed = ( raw || '' ).trim();
+		if ( /^#[0-9a-fA-F]{6}$/.test( trimmed ) ) {
+			return trimmed.toLowerCase();
+		}
+		if ( /^#[0-9a-fA-F]{3}$/.test( trimmed ) ) {
+			return '#' + (
+				trimmed[ 1 ] + trimmed[ 1 ] +
+				trimmed[ 2 ] + trimmed[ 2 ] +
+				trimmed[ 3 ] + trimmed[ 3 ]
+			).toLowerCase();
+		}
+		return '';
+	}
+
 	document.addEventListener( 'input', function ( event ) {
 		var target = event.target;
 		if ( ! target ) return;
 
-		if ( target.hasAttribute( 'data-action-color-picker' ) ) {
-			var box = target.closest( '.theme-action-fields' );
-			var hexInput = box && box.querySelector( '[data-action-color-hex]' );
+		var row = target.closest( '[data-menu-color-row]' );
+		if ( ! row ) return;
+
+		if ( target.hasAttribute( 'data-color-picker' ) ) {
+			var hexInput = row.querySelector( '[data-color-hex]' );
 			if ( hexInput ) hexInput.value = target.value;
-		} else if ( target.hasAttribute( 'data-action-color-hex' ) ) {
-			var wrap = target.closest( '.theme-action-fields' );
-			var picker = wrap && wrap.querySelector( '[data-action-color-picker]' );
-			var raw = target.value.trim();
-			if ( picker && /^#[0-9a-fA-F]{6}$/.test( raw ) ) {
-				picker.value = raw.toLowerCase();
-			} else if ( picker && /^#[0-9a-fA-F]{3}$/.test( raw ) ) {
-				picker.value = '#' + ( raw[ 1 ] + raw[ 1 ] + raw[ 2 ] + raw[ 2 ] + raw[ 3 ] + raw[ 3 ] ).toLowerCase();
+		} else if ( target.hasAttribute( 'data-color-hex' ) ) {
+			var picker = row.querySelector( '[data-color-picker]' );
+			var normalized = normalizeHex( target.value );
+			if ( picker && normalized ) {
+				picker.value = normalized;
 			}
 		}
 	} );
@@ -36,21 +50,30 @@
 		var target = event.target;
 		if ( ! target ) return;
 
+		var colorRow = target.closest( '[data-menu-color-row]' );
+		if ( colorRow ) {
+			if ( target.hasAttribute( 'data-color-preset' ) ) {
+				var preset = normalizeHex( target.getAttribute( 'data-color-preset' ) );
+				var hex = colorRow.querySelector( '[data-color-hex]' );
+				var picker = colorRow.querySelector( '[data-color-picker]' );
+				if ( hex ) hex.value = preset;
+				if ( picker && preset ) picker.value = preset;
+				return;
+			}
+			if ( target.hasAttribute( 'data-color-clear' ) ) {
+				var hexEl = colorRow.querySelector( '[data-color-hex]' );
+				var pickerEl = colorRow.querySelector( '[data-color-picker]' );
+				var emptyVal = ( pickerEl && pickerEl.getAttribute( 'data-color-empty' ) ) || '#ffffff';
+				if ( hexEl ) hexEl.value = '';
+				if ( pickerEl ) pickerEl.value = emptyVal;
+				return;
+			}
+		}
+
 		var box = target.closest( '.theme-action-fields' );
 		if ( ! box ) return;
 
-		if ( target.hasAttribute( 'data-action-color-preset' ) ) {
-			var color = target.getAttribute( 'data-action-color-preset' );
-			var hex = box.querySelector( '[data-action-color-hex]' );
-			var picker = box.querySelector( '[data-action-color-picker]' );
-			if ( hex ) hex.value = color;
-			if ( picker ) picker.value = color;
-		} else if ( target.hasAttribute( 'data-action-color-clear' ) ) {
-			var hexEl = box.querySelector( '[data-action-color-hex]' );
-			var pickerEl = box.querySelector( '[data-action-color-picker]' );
-			if ( hexEl ) hexEl.value = '';
-			if ( pickerEl ) pickerEl.value = '#ffffff';
-		} else if ( target.hasAttribute( 'data-action-custom-icon-clear' ) ) {
+		if ( target.hasAttribute( 'data-action-custom-icon-clear' ) ) {
 			var idInput = box.querySelector( '[data-action-custom-icon-id]' );
 			var preview = box.querySelector( '[data-action-custom-icon-preview]' );
 			if ( idInput ) idInput.value = '';

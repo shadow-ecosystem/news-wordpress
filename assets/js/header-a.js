@@ -64,7 +64,8 @@
 		syncAdminBarOffset();
 		if ( ! siteHeader || ! wrap ) return;
 
-		if ( wrap.getAttribute( 'data-sticky-header' ) === '0' ) {
+		var stickyAttr = wrap.getAttribute( 'data-sticky-header' );
+		if ( stickyAttr !== null && stickyAttr !== '1' ) {
 			setHeadroomState( 'unfixed' );
 			return;
 		}

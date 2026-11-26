@@ -1,15 +1,15 @@
 <?php
 /**
- * Header Variant A navigation walkers, menu section builders, and action bar rendering.
+ * Site header navigation walkers, menu section builders, and action bar rendering.
  */
 
 if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) ) {
 	/**
-	 * Custom nav walker matching the flat horizontal Variant A main menu bar.
+	 * Custom nav walker matching the flat horizontal main menu bar.
 	 */
 	class Main_Menu_Walker extends Walker_Nav_Menu {
 		/**
-		 * Render a top-level horizontal navigation link wrapped in the Variant A list markup.
+		 * Render a top-level horizontal navigation link wrapped in the theme list markup.
 		 *
 		 * @param string   $output     Passed by reference. Used to append additional content.
 		 * @param WP_Post  $data_object Menu item data object.
@@ -36,15 +36,23 @@ if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) )
 			$title = apply_filters( 'the_title', $menu_item->title, $menu_item->ID );
 			$title = apply_filters( 'nav_menu_item_title', $title, $menu_item, $args, $depth );
 
-			$is_unlinked = function_exists( 'is_menu_item_unlinked' ) && is_menu_item_unlinked( (string) $menu_item->url );
+			$is_unlinked   = function_exists( 'is_menu_item_unlinked' ) && is_menu_item_unlinked( (string) $menu_item->url );
+			$item_settings = function_exists( 'get_menu_item_action_settings' )
+				? get_menu_item_action_settings( $menu_item->ID )
+				: array( 'bg_color' => '', 'text_color' => '' );
+			$color_attrs   = function_exists( 'build_menu_color_attributes' )
+				? build_menu_color_attributes( $item_settings['bg_color'], $item_settings['text_color'] )
+				: array( 'classes' => array(), 'style' => '' );
+			$link_classes  = array_merge( array( 'header-main-nav-link' ), $color_attrs['classes'] );
 
 			$output .= '<li class="' . esc_attr( $class_names ) . '"><div>';
 
 			if ( $is_unlinked ) {
-				$output .= '<span class="header-main-nav-link is-unlinked">' . esc_html( $title ) . '</span>';
+				$link_classes[] = 'is-unlinked';
+				$output        .= '<span class="' . esc_attr( implode( ' ', $link_classes ) ) . '"' . $color_attrs['style'] . '>' . esc_html( $title ) . '</span>';
 			} else {
 				$atts = array(
-					'class'  => 'header-main-nav-link',
+					'class'  => implode( ' ', $link_classes ),
 					'title'  => ! empty( $menu_item->attr_title ) ? $menu_item->attr_title : '',
 					'target' => ! empty( $menu_item->target ) ? $menu_item->target : '',
 					'rel'    => '_blank' === $menu_item->target && empty( $menu_item->xfn ) ? 'noopener noreferrer' : (string) $menu_item->xfn,
@@ -53,12 +61,12 @@ if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) )
 				$atts = apply_filters( 'nav_menu_link_attributes', $atts, $menu_item, $args, $depth );
 
 				$attr_str = function_exists( 'format_link_attributes' ) ? format_link_attributes( $atts ) : '';
-				$output  .= '<a' . $attr_str . '>' . esc_html( $title ) . '</a>';
+				$output  .= '<a' . $attr_str . $color_attrs['style'] . '>' . esc_html( $title ) . '</a>';
 			}
 		}
 
 		/**
-		 * Close the Variant A list item wrapper.
+		 * Close the theme list item wrapper.
 		 *
 		 * @param string   $output      Passed by reference.
 		 * @param WP_Post  $data_object Menu item data object.
@@ -96,7 +104,7 @@ if ( ! function_exists( 'get_default_primary_menu_items' ) ) {
 
 if ( ! function_exists( 'render_primary_menu' ) ) {
 	/**
-	 * Render the horizontal Main Menu inside Header Variant A.
+	 * Render the horizontal Main Menu inside the site header.
 	 */
 	function render_primary_menu() {
 		if ( has_nav_menu( 'primary' ) && class_exists( 'Main_Menu_Walker' ) ) {
@@ -132,9 +140,13 @@ if ( ! function_exists( 'normalize_drawer_menu_entry' ) ) {
 	 * @return array{title:string,url:string,target:string,rel:string,attr_title:string,is_unlinked:bool}
 	 */
 	function normalize_drawer_menu_entry( $item ) {
-		$url    = isset( $item->url ) ? (string) $item->url : '';
-		$target = isset( $item->target ) ? (string) $item->target : '';
-		$rel    = isset( $item->xfn ) ? (string) $item->xfn : '';
+		$url      = isset( $item->url ) ? (string) $item->url : '';
+		$target   = isset( $item->target ) ? (string) $item->target : '';
+		$rel      = isset( $item->xfn ) ? (string) $item->xfn : '';
+		$settings = ( isset( $item->ID ) && function_exists( 'get_menu_item_action_settings' ) )
+			? get_menu_item_action_settings( $item->ID )
+			: array( 'bg_color' => '', 'text_color' => '' );
+
 		if ( '_blank' === $target && '' === $rel ) {
 			$rel = 'noopener noreferrer';
 		}
@@ -145,6 +157,8 @@ if ( ! function_exists( 'normalize_drawer_menu_entry' ) ) {
 			'target'      => $target,
 			'rel'         => $rel,
 			'attr_title'  => isset( $item->attr_title ) ? (string) $item->attr_title : '',
+			'bg_color'    => $settings['bg_color'],
+			'text_color'  => $settings['text_color'],
 			'is_unlinked' => is_menu_item_unlinked( $url ),
 		);
 	}
@@ -175,6 +189,8 @@ if ( ! function_exists( 'get_default_hamburger_sections' ) ) {
 				'target'      => '',
 				'rel'         => '',
 				'attr_title'  => '',
+				'bg_color'    => '',
+				'text_color'  => '',
 				'is_unlinked' => false,
 			);
 		}
@@ -372,6 +388,8 @@ if ( ! function_exists( 'get_default_hamburger_sections' ) ) {
 					'target'      => '',
 					'rel'         => '',
 					'attr_title'  => '',
+					'bg_color'    => '',
+					'text_color'  => '',
 					'is_unlinked' => false,
 				);
 			}
@@ -382,6 +400,8 @@ if ( ! function_exists( 'get_default_hamburger_sections' ) ) {
 				'target'         => '',
 				'rel'            => '',
 				'attr_title'     => '',
+				'bg_color'       => '',
+				'text_color'     => '',
 				'is_placeholder' => '' === $cat['url'],
 				'children'       => $sublinks,
 			);
@@ -442,6 +462,8 @@ if ( ! function_exists( 'get_hamburger_menu_sections' ) ) {
 				'target'         => $entry['target'],
 				'rel'            => $entry['rel'],
 				'attr_title'     => $entry['attr_title'],
+				'bg_color'       => $entry['bg_color'],
+				'text_color'     => $entry['text_color'],
 				'is_placeholder' => $entry['is_unlinked'],
 				'children'       => $sublinks,
 			);
@@ -509,7 +531,7 @@ if ( ! function_exists( 'detect_action_icon_from_item' ) ) {
 
 if ( ! function_exists( 'get_default_header_action_items' ) ) {
 	/**
-	 * Fallback action bar items matching Header Variant A before Header Actions menu assignment.
+	 * Fallback action bar items before a Header Actions menu is assigned.
 	 *
 	 * @return array<int, array>
 	 */
@@ -527,6 +549,7 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 				'icon_key'       => 'search',
 				'custom_icon_id' => 0,
 				'bg_color'       => '',
+				'text_color'     => '',
 				'mobile_visible' => false,
 				'role'           => 'search',
 				'utility_type'   => 'search',
@@ -541,6 +564,7 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 				'icon_key'       => 'epaper',
 				'custom_icon_id' => 0,
 				'bg_color'       => '',
+				'text_color'     => '',
 				'mobile_visible' => false,
 				'role'           => 'epaper',
 				'utility_type'   => 'epaper',
@@ -554,10 +578,12 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 				'classes'        => array(),
 				'icon_key'       => 'globe',
 				'custom_icon_id' => 0,
-				'bg_color'       => '',
-				'mobile_visible' => true,
-				'role'           => 'globe',
-				'utility_type'   => 'globe',
+				'bg_color'       => '#fbe9e7',
+				'text_color'     => '',
+				'mobile_visible'        => true,
+				'role'                  => 'globe',
+				'utility_type'          => 'globe',
+				'fallback_footer_plain' => true,
 			),
 			array(
 				'title'          => 'Login',
@@ -569,6 +595,7 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 				'icon_key'       => 'user',
 				'custom_icon_id' => 0,
 				'bg_color'       => '',
+				'text_color'     => '',
 				'mobile_visible' => false,
 				'role'           => 'user',
 				'utility_type'   => 'user',
@@ -610,6 +637,7 @@ if ( ! function_exists( 'get_header_action_items' ) ) {
 					'icon'              => 'auto',
 					'custom_icon_id'    => 0,
 					'bg_color'          => '',
+					'text_color'        => '',
 					'mobile_visibility' => 'auto',
 				);
 			$raw_classes = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
@@ -626,13 +654,13 @@ if ( ! function_exists( 'get_header_action_items' ) ) {
 			} elseif ( 'custom' === $settings['icon'] ) {
 				$icon_key     = 'custom';
 				$role         = 'custom';
-				$utility_type = ( ! empty( $settings['custom_icon_id'] ) && in_array( $detected, array( 'search', 'user' ), true ) )
+				$utility_type = ( ! empty( $settings['custom_icon_id'] ) && 'none' !== $detected )
 					? $detected
 					: 'custom';
 			} else {
 				$icon_key     = 'none';
 				$role         = 'custom';
-				$utility_type = ( 'user' === $detected ) ? 'user' : 'custom';
+				$utility_type = in_array( $detected, array( 'epaper', 'globe', 'user' ), true ) ? $detected : 'custom';
 			}
 
 			if ( 'show' === $settings['mobile_visibility'] ) {
@@ -667,6 +695,7 @@ if ( ! function_exists( 'get_header_action_items' ) ) {
 				'icon_key'       => $icon_key,
 				'custom_icon_id' => absint( $settings['custom_icon_id'] ),
 				'bg_color'       => $settings['bg_color'],
+				'text_color'     => $settings['text_color'],
 				'mobile_visible' => $mobile_visible,
 				'role'           => $role,
 				'utility_type'   => $utility_type,
@@ -727,11 +756,14 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 			$classes[] = 'is-mobile-visible';
 		}
 
-		$style_attr = '';
-		if ( ! empty( $action['bg_color'] ) ) {
-			$classes[]  = 'has-action-bg';
-			$style_attr = ' style="--action-item-bg: ' . esc_attr( $action['bg_color'] ) . ';"';
+		$color_attrs = function_exists( 'build_menu_color_attributes' )
+			? build_menu_color_attributes( $action['bg_color'], isset( $action['text_color'] ) ? $action['text_color'] : '' )
+			: array( 'classes' => array(), 'style' => '' );
+
+		if ( ! empty( $color_attrs['classes'] ) ) {
+			$classes = array_merge( $classes, $color_attrs['classes'] );
 		}
+		$style_attr = $color_attrs['style'];
 
 		if ( ! empty( $action['classes'] ) ) {
 			$classes = array_merge( $classes, $action['classes'] );

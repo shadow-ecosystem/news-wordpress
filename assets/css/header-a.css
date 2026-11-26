@@ -228,16 +228,25 @@ body.admin-bar .site-header.headroom--unpinned {
 }
 
 .header-mobile-search img,
+.header-mobile-login svg,
 .header-mobile-login img {
 	width: 24px;
 	height: 24px;
 	object-fit: contain;
+	flex-shrink: 0;
+}
+
+.header-mobile-search.has-menu-bg,
+.header-mobile-login.has-menu-bg {
+	padding: 4px 8px;
+	border-radius: 4px;
+	background-color: var(--menu-item-bg);
 }
 
 /* Mobile Utilities (Search + Divider + Login) */
 .header-mobile-utilities {
 	display: grid;
-	grid-template-columns: 24px 1px auto;
+	grid-template-columns: minmax(24px, auto) 1px auto;
 	grid-gap: var(--space1_2);
 	gap: var(--space1_2);
 	align-items: center;
@@ -248,19 +257,26 @@ body.admin-bar .site-header.headroom--unpinned {
 }
 
 .header-mobile-search {
+	color: var(--black87);
 	display: flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
+	transition: color var(--trans-duration);
 }
 
 .header-mobile-search svg {
 	width: 24px;
 	height: 24px;
+	flex-shrink: 0;
 }
 
 .header-mobile-search path {
 	transition: all var(--trans-duration);
+}
+
+.header-mobile-search:hover {
+	color: var(--lochmara-blue);
 }
 
 .header-mobile-search:hover path {
@@ -280,6 +296,7 @@ body.admin-bar .site-header.headroom--unpinned {
 }
 
 .header-mobile-login {
+	color: var(--black87);
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -327,6 +344,10 @@ body.admin-bar .site-header.headroom--unpinned {
 	transition: color var(--trans-duration);
 }
 
+.header-mobile-login:hover {
+	color: var(--lochmara-blue);
+}
+
 .header-mobile-login:hover path {
 	fill: var(--lochmara-blue);
 	fill-opacity: 1;
@@ -334,6 +355,53 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-mobile-login:hover .header-mobile-login-label {
 	color: var(--lochmara-blue);
+}
+
+.header-mobile-search.has-menu-color,
+.header-mobile-login.has-menu-color,
+.header-mobile-login.has-menu-color .header-mobile-login-label {
+	color: var(--menu-item-color);
+}
+
+.header-mobile-search.has-menu-color svg path,
+.header-mobile-login.has-menu-color svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
+}
+
+.header-mobile-search.has-menu-color:hover,
+.header-mobile-login.has-menu-color:hover,
+.header-mobile-login.has-menu-color:hover .header-mobile-login-label {
+	color: var(--lochmara-blue);
+}
+
+.header-mobile-search.has-menu-color:hover svg path,
+.header-mobile-login.has-menu-color:hover svg path {
+	fill: var(--lochmara-blue);
+	fill-opacity: 1;
+}
+
+.header-mobile-search.has-menu-bg.has-menu-color:hover,
+.header-mobile-login.has-menu-bg.has-menu-color:hover {
+	color: var(--menu-item-color);
+}
+
+.header-mobile-login.has-menu-bg.has-menu-color:hover .header-mobile-login-label {
+	color: var(--menu-item-color);
+	opacity: 0.85;
+}
+
+.header-mobile-search.has-menu-bg.has-menu-color:hover svg,
+.header-mobile-search.has-menu-bg.has-menu-color:hover img,
+.header-mobile-login.has-menu-bg.has-menu-color:hover svg,
+.header-mobile-login.has-menu-bg.has-menu-color:hover img {
+	opacity: 0.85;
+}
+
+.header-mobile-search.has-menu-bg.has-menu-color:hover svg path,
+.header-mobile-login.has-menu-bg.has-menu-color:hover svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
 }
 
 /* Row 2: Navbar + Right Actions */
@@ -417,6 +485,31 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-main-nav-link.is-unlinked:hover {
 	color: var(--black87);
+}
+
+.header-main-nav-link.has-menu-bg {
+	display: inline-flex;
+	align-items: center;
+	padding: 2px var(--space1_0);
+	border-radius: 3px;
+	background-color: var(--menu-item-bg);
+}
+
+.header-main-nav-link.has-menu-color,
+.header-main-nav-link.is-unlinked.has-menu-color,
+.header-main-nav-link.is-unlinked.has-menu-color:hover {
+	color: var(--menu-item-color);
+}
+
+.header-main-nav-link.has-menu-color:not(.is-unlinked):hover,
+.header-main-nav-link.has-menu-color:not(.is-unlinked):focus-visible {
+	color: var(--lochmara-blue);
+}
+
+.header-main-nav-link.has-menu-bg.has-menu-color:not(.is-unlinked):hover,
+.header-main-nav-link.has-menu-bg.has-menu-color:not(.is-unlinked):focus-visible {
+	color: var(--menu-item-color);
+	opacity: 0.85;
 }
 
 /* Right Actions Container */
@@ -611,8 +704,54 @@ body.admin-bar .site-header.headroom--unpinned {
 	fill-opacity: 1;
 }
 
-.header-action-item.has-action-bg {
-	background-color: var(--action-item-bg);
+.header-action-item.header-action-eng:not(.has-menu-bg) {
+	background: transparent;
+}
+
+.header-action-item.has-menu-bg {
+	background-color: var(--menu-item-bg);
+}
+
+.header-action-item.has-menu-color,
+.header-action-item.has-menu-color .header-action-login-link,
+.header-action-item.has-menu-color [class$="-label"] {
+	color: var(--menu-item-color);
+}
+
+.header-action-item.has-menu-color svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
+}
+
+.header-action-item.has-menu-color:hover,
+.header-action-item.has-menu-color:hover .header-action-login-link,
+.header-action-item.has-menu-color:hover [class$="-label"] {
+	color: var(--lochmara-blue);
+}
+
+.header-action-item.has-menu-color:hover svg path {
+	fill: var(--lochmara-blue);
+	fill-opacity: 1;
+}
+
+.header-action-item.has-menu-bg.has-menu-color:hover,
+.header-action-item.has-menu-bg.has-menu-color:hover .header-action-login-link {
+	color: var(--menu-item-color);
+}
+
+.header-action-item.has-menu-bg.has-menu-color:hover [class$="-label"] {
+	color: var(--menu-item-color);
+	opacity: 0.85;
+}
+
+.header-action-item.has-menu-bg.has-menu-color:hover svg,
+.header-action-item.has-menu-bg.has-menu-color:hover img {
+	opacity: 0.85;
+}
+
+.header-action-item.has-menu-bg.has-menu-color:hover svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
 }
 
 .header-action-custom {
@@ -879,6 +1018,10 @@ body.admin-bar .site-header.headroom--unpinned {
 
 	.header-main-nav-item:first-child a {
 		padding-left: 1px;
+	}
+
+	.header-main-nav-item:first-child .header-main-nav-link.has-menu-bg {
+		padding-left: var(--space1_0);
 	}
 
 	.header-action-search,

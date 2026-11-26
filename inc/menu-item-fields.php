@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom appearance and background controls for Header Action menu items.
+ * Custom color and Header Action controls for any WordPress menu item in Appearance -> Menus.
  */
 
 if ( ! function_exists( 'get_action_icon_choices' ) ) {
@@ -60,32 +60,89 @@ if ( ! function_exists( 'normalize_action_hex_color' ) ) {
 
 if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 	/**
-	 * Retrieve sanitized Header Action meta settings for a menu item.
+	 * Retrieve sanitized color and Header Action meta settings for any menu item.
 	 *
 	 * @param int $item_id Navigation menu item ID.
-	 * @return array{icon:string,custom_icon_id:int,bg_color:string,mobile_visibility:string}
+	 * @return array{bg_color:string,text_color:string,icon:string,custom_icon_id:int,mobile_visibility:string}
 	 */
 	function get_menu_item_action_settings( $item_id ) {
 		$item_id      = absint( $item_id );
 		$icon_choices = get_action_icon_choices();
 		$vis_choices  = get_action_mobile_visibility_choices();
-		$icon         = (string) get_post_meta( $item_id, '_theme_action_icon', true );
-		$custom_id    = absint( get_post_meta( $item_id, '_theme_action_custom_icon_id', true ) );
-		$bg_color     = normalize_action_hex_color( (string) get_post_meta( $item_id, '_theme_action_bg_color', true ) );
-		$mobile_vis   = (string) get_post_meta( $item_id, '_theme_action_mobile_visibility', true );
+
+		$raw_bg = (string) get_post_meta( $item_id, '_theme_menu_bg_color', true );
+		if ( '' === $raw_bg ) {
+			$raw_bg = (string) get_post_meta( $item_id, '_theme_action_bg_color', true );
+		}
+
+		$bg_color   = normalize_action_hex_color( $raw_bg );
+		$text_color = normalize_action_hex_color( (string) get_post_meta( $item_id, '_theme_menu_text_color', true ) );
+		$icon       = (string) get_post_meta( $item_id, '_theme_action_icon', true );
+		$custom_id  = absint( get_post_meta( $item_id, '_theme_action_custom_icon_id', true ) );
+		$mobile_vis = (string) get_post_meta( $item_id, '_theme_action_mobile_visibility', true );
 
 		return array(
+			'bg_color'          => $bg_color ? $bg_color : '',
+			'text_color'        => $text_color ? $text_color : '',
 			'icon'              => array_key_exists( $icon, $icon_choices ) ? $icon : 'auto',
 			'custom_icon_id'    => $custom_id,
-			'bg_color'          => $bg_color ? $bg_color : '',
 			'mobile_visibility' => array_key_exists( $mobile_vis, $vis_choices ) ? $mobile_vis : 'auto',
 		);
 	}
 }
 
+if ( ! function_exists( 'render_menu_color_picker_row' ) ) {
+	/**
+	 * Render a reusable color picker + hex field row for menu item editing.
+	 *
+	 * @param int    $item_id      Menu item ID.
+	 * @param string $field_key    Unique field slug ('bg' or 'text').
+	 * @param string $input_name   POST array base name.
+	 * @param string $label        Field label.
+	 * @param string $value        Current normalized hex color or empty.
+	 * @param string $picker_empty Default swatch hex when cleared.
+	 * @param string $preset_hex   Optional quick-preset hex color.
+	 * @param string $preset_label Optional quick-preset button text.
+	 */
+	function render_menu_color_picker_row( $item_id, $field_key, $input_name, $label, $value, $picker_empty = '#ffffff', $preset_hex = '', $preset_label = '' ) {
+		$input_id     = 'edit-menu-item-' . $field_key . '-' . $item_id;
+		$picker_color = $value ? $value : $picker_empty;
+		?>
+		<p class="description description-wide" data-menu-color-row style="margin: 6px 0;">
+			<label for="<?php echo esc_attr( $input_id ); ?>">
+				<?php echo esc_html( $label ); ?>
+			</label>
+			<span style="display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
+				<input
+					type="color"
+					value="<?php echo esc_attr( $picker_color ); ?>"
+					data-color-picker
+					data-color-empty="<?php echo esc_attr( $picker_empty ); ?>"
+					aria-label="<?php echo esc_attr( $label ); ?>"
+				>
+				<input
+					type="text"
+					id="<?php echo esc_attr( $input_id ); ?>"
+					class="code"
+					style="width: 96px;"
+					name="<?php echo esc_attr( $input_name ); ?>[<?php echo esc_attr( $item_id ); ?>]"
+					value="<?php echo esc_attr( $value ); ?>"
+					placeholder="<?php esc_attr_e( 'Default', 'prothom-alo' ); ?>"
+					data-color-hex
+				>
+				<?php if ( $preset_hex && $preset_label ) : ?>
+					<button type="button" class="button button-small" data-color-preset="<?php echo esc_attr( $preset_hex ); ?>"><?php echo esc_html( $preset_label ); ?></button>
+				<?php endif; ?>
+				<button type="button" class="button button-small" data-color-clear><?php esc_html_e( 'Clear', 'prothom-alo' ); ?></button>
+			</span>
+		</p>
+		<?php
+	}
+}
+
 if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 	/**
-	 * Output Header Action background color, icon, and mobile controls on nav menu items.
+	 * Output menu item color customization and Header Action controls in Appearance -> Menus.
 	 *
 	 * @param int     $item_id Menu item ID.
 	 * @param WP_Post $item    Menu item post object.
@@ -94,41 +151,36 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 		$settings     = get_menu_item_action_settings( $item_id );
 		$icon_choices = get_action_icon_choices();
 		$vis_choices  = get_action_mobile_visibility_choices();
-		$picker_color = $settings['bg_color'] ? $settings['bg_color'] : '#ffffff';
 		$preview_url  = $settings['custom_icon_id'] ? wp_get_attachment_image_url( $settings['custom_icon_id'], 'thumbnail' ) : '';
 		?>
 		<div class="theme-action-fields description description-wide" style="margin: 10px 0; padding: 10px; border: 1px solid #dcdcde; background: #f9f9f9;">
-			<strong style="display: block; margin-bottom: 6px;"><?php esc_html_e( 'Header Actions Settings', 'prothom-alo' ); ?></strong>
+			<strong style="display: block; margin-bottom: 6px;"><?php esc_html_e( 'Menu Item Colors & Actions', 'prothom-alo' ); ?></strong>
 
-			<p class="description description-wide" style="margin: 6px 0;">
-				<label for="edit-menu-item-action-bg-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Background Color (e.g. Eng pill tint)', 'prothom-alo' ); ?>
-				</label>
-				<span style="display: flex; align-items: center; gap: 6px; margin-top: 4px; flex-wrap: wrap;">
-					<input
-						type="color"
-						value="<?php echo esc_attr( $picker_color ); ?>"
-						data-action-color-picker
-						aria-label="<?php esc_attr_e( 'Select background color', 'prothom-alo' ); ?>"
-					>
-					<input
-						type="text"
-						id="edit-menu-item-action-bg-<?php echo esc_attr( $item_id ); ?>"
-						class="code"
-						style="width: 96px;"
-						name="menu_item_action_bg[<?php echo esc_attr( $item_id ); ?>]"
-						value="<?php echo esc_attr( $settings['bg_color'] ); ?>"
-						placeholder="<?php esc_attr_e( 'Default', 'prothom-alo' ); ?>"
-						data-action-color-hex
-					>
-					<button type="button" class="button button-small" data-action-color-preset="#fbe9e7"><?php esc_html_e( 'Eng Tint', 'prothom-alo' ); ?></button>
-					<button type="button" class="button button-small" data-action-color-clear><?php esc_html_e( 'Clear', 'prothom-alo' ); ?></button>
-				</span>
-			</p>
+			<?php
+			render_menu_color_picker_row(
+				$item_id,
+				'menu-bg',
+				'menu_item_bg_color',
+				__( 'Background Color (works in any menu)', 'prothom-alo' ),
+				$settings['bg_color'],
+				'#ffffff',
+				'#fbe9e7',
+				__( 'Eng Tint', 'prothom-alo' )
+			);
 
-			<p class="description description-wide" style="margin: 8px 0 6px;">
+			render_menu_color_picker_row(
+				$item_id,
+				'menu-text',
+				'menu_item_text_color',
+				__( 'Text / Icon Color (optional)', 'prothom-alo' ),
+				$settings['text_color'],
+				'#121212'
+			);
+			?>
+
+			<p class="description description-wide" style="margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #dcdcde;">
 				<label for="edit-menu-item-action-icon-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Action Icon', 'prothom-alo' ); ?>
+					<?php esc_html_e( 'Header Action Icon (used in Header Actions menu)', 'prothom-alo' ); ?>
 					<select
 						id="edit-menu-item-action-icon-<?php echo esc_attr( $item_id ); ?>"
 						class="widefat"
@@ -162,7 +214,7 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 
 			<p class="description description-wide" style="margin: 8px 0 2px;">
 				<label for="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Mobile Header Bar Visibility', 'prothom-alo' ); ?>
+					<?php esc_html_e( 'Mobile Header Bar Visibility (used in Header Actions menu)', 'prothom-alo' ); ?>
 					<select
 						id="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>"
 						class="widefat"
@@ -180,9 +232,31 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 }
 add_action( 'wp_nav_menu_item_custom_fields', 'render_action_menu_item_fields', 10, 2 );
 
+if ( ! function_exists( 'save_menu_color_meta' ) ) {
+	/**
+	 * Persist or remove a single menu item hex color meta key.
+	 *
+	 * @param int    $item_id    Menu item ID.
+	 * @param string $post_field POST field array name.
+	 * @param string $meta_key   Post meta key to write.
+	 */
+	function save_menu_color_meta( $item_id, $post_field, $meta_key ) {
+		if ( ! isset( $_POST[ $post_field ][ $item_id ] ) ) {
+			return;
+		}
+
+		$color = normalize_action_hex_color( wp_unslash( $_POST[ $post_field ][ $item_id ] ) );
+		if ( $color ) {
+			update_post_meta( $item_id, $meta_key, $color );
+		} else {
+			delete_post_meta( $item_id, $meta_key );
+		}
+	}
+}
+
 if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 	/**
-	 * Persist Header Action menu item metadata when saving Appearance -> Menus.
+	 * Persist color and Header Action metadata when saving Appearance -> Menus.
 	 *
 	 * @param int $menu_id         Nav menu term ID.
 	 * @param int $menu_item_db_id Nav menu item ID.
@@ -192,6 +266,13 @@ if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 			return;
 		}
 
+		if ( isset( $_POST['menu_item_bg_color'][ $menu_item_db_id ] ) ) {
+			save_menu_color_meta( $menu_item_db_id, 'menu_item_bg_color', '_theme_menu_bg_color' );
+			delete_post_meta( $menu_item_db_id, '_theme_action_bg_color' );
+		}
+
+		save_menu_color_meta( $menu_item_db_id, 'menu_item_text_color', '_theme_menu_text_color' );
+
 		$icon_choices = get_action_icon_choices();
 		if ( isset( $_POST['menu_item_action_icon'][ $menu_item_db_id ] ) ) {
 			$icon = sanitize_key( wp_unslash( $_POST['menu_item_action_icon'][ $menu_item_db_id ] ) );
@@ -199,15 +280,6 @@ if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 				update_post_meta( $menu_item_db_id, '_theme_action_icon', $icon );
 			} else {
 				delete_post_meta( $menu_item_db_id, '_theme_action_icon' );
-			}
-		}
-
-		if ( isset( $_POST['menu_item_action_bg'][ $menu_item_db_id ] ) ) {
-			$color = normalize_action_hex_color( wp_unslash( $_POST['menu_item_action_bg'][ $menu_item_db_id ] ) );
-			if ( $color ) {
-				update_post_meta( $menu_item_db_id, '_theme_action_bg_color', $color );
-			} else {
-				delete_post_meta( $menu_item_db_id, '_theme_action_bg_color' );
 			}
 		}
 

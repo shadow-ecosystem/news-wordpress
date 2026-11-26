@@ -11,24 +11,18 @@ if ( ! function_exists( 'sanitize_checkbox' ) ) {
 	 * @return bool
 	 */
 	function sanitize_checkbox( $checked ) {
-		return isset( $checked ) && true === (bool) $checked;
+		return isset( $checked ) && (bool) filter_var( $checked, FILTER_VALIDATE_BOOLEAN );
 	}
 }
 
-if ( ! function_exists( 'sanitize_select_option' ) ) {
+if ( ! function_exists( 'is_sticky_header_enabled' ) ) {
 	/**
-	 * Sanitize a Customizer select control value against its registered choices.
+	 * Check whether the Customizer "Enable Sticky Header" checkbox is enabled.
 	 *
-	 * @param string               $input   Selected option key.
-	 * @param WP_Customize_Setting $setting Customizer setting instance.
-	 * @return string
+	 * @return bool
 	 */
-	function sanitize_select_option( $input, $setting ) {
-		$key     = sanitize_key( $input );
-		$control = $setting->manager->get_control( $setting->id );
-		$choices = ( $control && is_array( $control->choices ) ) ? $control->choices : array();
-
-		return array_key_exists( $key, $choices ) ? $key : $setting->default;
+	function is_sticky_header_enabled() {
+		return (bool) filter_var( get_theme_mod( 'theme_header_sticky', false ), FILTER_VALIDATE_BOOLEAN );
 	}
 }
 
@@ -43,29 +37,8 @@ if ( ! function_exists( 'register_customizer_settings' ) ) {
 			'theme_header',
 			array(
 				'title'       => __( 'Header', 'prothom-alo' ),
-				'description' => __( 'Configure site header appearance and behavior.', 'prothom-alo' ),
+				'description' => __( 'Configure site header behavior.', 'prothom-alo' ),
 				'priority'    => 30,
-			)
-		);
-
-		$wp_customize->add_setting(
-			'theme_header_variant',
-			array(
-				'default'           => 'variant-a',
-				'sanitize_callback' => 'sanitize_select_option',
-			)
-		);
-
-		$wp_customize->add_control(
-			'theme_header_variant',
-			array(
-				'label'    => __( 'Variant', 'prothom-alo' ),
-				'section'  => 'theme_header',
-				'type'     => 'select',
-				'priority' => 10,
-				'choices'  => array(
-					'variant-a' => __( 'Variant A', 'prothom-alo' ),
-				),
 			)
 		);
 
@@ -83,28 +56,7 @@ if ( ! function_exists( 'register_customizer_settings' ) ) {
 				'label'    => __( 'Enable Sticky Header', 'prothom-alo' ),
 				'section'  => 'theme_header',
 				'type'     => 'checkbox',
-				'priority' => 20,
-			)
-		);
-
-		$wp_customize->add_setting(
-			'theme_action_highlight_bg',
-			array(
-				'default'           => '#fbe9e7',
-				'sanitize_callback' => 'sanitize_hex_color',
-			)
-		);
-
-		$wp_customize->add_control(
-			new WP_Customize_Color_Control(
-				$wp_customize,
-				'theme_action_highlight_bg',
-				array(
-					'label'           => __( 'Default Language Action Background', 'prothom-alo' ),
-					'section'         => 'theme_header',
-					'priority'        => 30,
-					'active_callback' => 'is_header_variant_a',
-				)
+				'priority' => 10,
 			)
 		);
 	}

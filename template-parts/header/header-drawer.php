@@ -1,6 +1,6 @@
 <?php
 /**
- * Full-screen Hamburger Menu Drawer for Header Variant A.
+ * Full-screen Hamburger Menu Drawer template partial.
  *
  * Left column reflects the WordPress Hamburger Menu location:
  * - Childless top-level items render horizontally in `.drawer-quick-links`.
@@ -44,10 +44,20 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 				<?php if ( ! empty( $quick_links ) ) : ?>
 					<nav class="drawer-quick-links" aria-label="<?php esc_attr_e( 'Quick Links', 'prothom-alo' ); ?>">
 						<?php foreach ( $quick_links as $quick_link ) : ?>
+							<?php
+							$ql_color = function_exists( 'build_menu_color_attributes' )
+								? build_menu_color_attributes(
+									isset( $quick_link['bg_color'] ) ? $quick_link['bg_color'] : '',
+									isset( $quick_link['text_color'] ) ? $quick_link['text_color'] : ''
+								)
+								: array( 'classes' => array(), 'style' => '' );
+							$ql_classes = array_merge( array( 'drawer-quick-link' ), $ql_color['classes'] );
+							?>
 							<?php if ( ! empty( $quick_link['is_unlinked'] ) ) : ?>
-								<span class="drawer-quick-link is-unlinked"><span><?php echo esc_html( $quick_link['title'] ); ?></span></span>
+								<?php $ql_classes[] = 'is-unlinked'; ?>
+								<span class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo $ql_color['style']; ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></span>
 							<?php else : ?>
-								<a class="drawer-quick-link"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></a>
+								<a class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?><?php echo $ql_color['style']; ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></a>
 							<?php endif; ?>
 						<?php endforeach; ?>
 					</nav>
@@ -57,12 +67,22 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 					<div class="drawer-category-table-wrap">
 						<table class="drawer-category-table">
 							<?php foreach ( $category_rows as $row ) : ?>
+								<?php
+								$row_color = function_exists( 'build_menu_color_attributes' )
+									? build_menu_color_attributes(
+										isset( $row['bg_color'] ) ? $row['bg_color'] : '',
+										isset( $row['text_color'] ) ? $row['text_color'] : ''
+									)
+									: array( 'classes' => array(), 'style' => '' );
+								$title_classes = array_merge( array( 'drawer-category-title' ), $row_color['classes'] );
+								?>
 								<tr class="drawer-category-row">
 									<td class="drawer-category-cell-title">
 										<?php if ( ! empty( $row['is_placeholder'] ) ) : ?>
-											<span class="drawer-category-title is-placeholder"><span><?php echo esc_html( $row['title'] ); ?></span></span>
+											<?php $title_classes[] = 'is-placeholder'; ?>
+											<span class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo $row_color['style']; ?>><span><?php echo esc_html( $row['title'] ); ?></span></span>
 										<?php else : ?>
-											<a class="drawer-category-title"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?>><span><?php echo esc_html( $row['title'] ); ?></span></a>
+											<a class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?><?php echo $row_color['style']; ?>><span><?php echo esc_html( $row['title'] ); ?></span></a>
 										<?php endif; ?>
 									</td>
 									<td class="drawer-category-cell-arrow">
@@ -78,10 +98,20 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 									<td class="drawer-sublinks-wrap">
 										<div class="drawer-sublinks">
 											<?php foreach ( $row['children'] as $sublink ) : ?>
+												<?php
+												$sub_color = function_exists( 'build_menu_color_attributes' )
+													? build_menu_color_attributes(
+														isset( $sublink['bg_color'] ) ? $sublink['bg_color'] : '',
+														isset( $sublink['text_color'] ) ? $sublink['text_color'] : ''
+													)
+													: array( 'classes' => array(), 'style' => '' );
+												$sub_classes = array_merge( array( 'drawer-sublink' ), $sub_color['classes'] );
+												?>
 												<?php if ( ! empty( $sublink['is_unlinked'] ) ) : ?>
-													<span class="drawer-sublink is-unlinked"><span><?php echo esc_html( $sublink['title'] ); ?></span></span>
+													<?php $sub_classes[] = 'is-unlinked'; ?>
+													<span class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo $sub_color['style']; ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></span>
 												<?php else : ?>
-													<a class="drawer-sublink"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></a>
+													<a class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?><?php echo $sub_color['style']; ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></a>
 												<?php endif; ?>
 											<?php endforeach; ?>
 										</div>
@@ -95,15 +125,42 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 				<?php if ( $mobile_epaper || $mobile_globe ) : ?>
 					<div class="drawer-mobile-footer">
 						<?php if ( $mobile_epaper ) : ?>
-							<?php $epaper_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_epaper, 'header-icon-epaper' ) : ''; ?>
-							<a class="drawer-mobile-footer-link drawer-mobile-footer-epaper<?php echo '' === $epaper_icon_html ? ' no-icon' : ''; ?>"<?php echo format_link_attributes( array( 'href' => $mobile_epaper['url'], 'target' => $mobile_epaper['target'], 'rel' => $mobile_epaper['rel'] ) ); ?>>
+							<?php
+							$epaper_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_epaper, 'header-icon-epaper' ) : '';
+							$epaper_color     = function_exists( 'build_menu_color_attributes' )
+								? build_menu_color_attributes(
+									isset( $mobile_epaper['bg_color'] ) ? $mobile_epaper['bg_color'] : '',
+									isset( $mobile_epaper['text_color'] ) ? $mobile_epaper['text_color'] : ''
+								)
+								: array( 'classes' => array(), 'style' => '' );
+							$epaper_cls       = array_merge(
+								array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-epaper' ),
+								'' === $epaper_icon_html ? array( 'no-icon' ) : array(),
+								$epaper_color['classes']
+							);
+							?>
+							<a class="<?php echo esc_attr( implode( ' ', $epaper_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_epaper['url'], 'target' => $mobile_epaper['target'], 'rel' => $mobile_epaper['rel'] ) ); ?><?php echo $epaper_color['style']; ?>>
 								<?php echo $epaper_icon_html; ?>
 								<span><?php echo esc_html( $mobile_epaper['title'] ); ?></span>
 							</a>
 						<?php endif; ?>
 						<?php if ( $mobile_globe ) : ?>
-							<?php $globe_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_globe, 'header-icon-globe' ) : ''; ?>
-							<a class="drawer-mobile-footer-link drawer-mobile-footer-eng<?php echo '' === $globe_icon_html ? ' no-icon' : ''; ?>"<?php echo format_link_attributes( array( 'href' => $mobile_globe['url'], 'target' => $mobile_globe['target'], 'rel' => $mobile_globe['rel'] ) ); ?>>
+							<?php
+							$globe_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_globe, 'header-icon-globe' ) : '';
+							$globe_bg        = ( empty( $mobile_globe['fallback_footer_plain'] ) && isset( $mobile_globe['bg_color'] ) ) ? $mobile_globe['bg_color'] : '';
+							$globe_color     = function_exists( 'build_menu_color_attributes' )
+								? build_menu_color_attributes(
+									$globe_bg,
+									isset( $mobile_globe['text_color'] ) ? $mobile_globe['text_color'] : ''
+								)
+								: array( 'classes' => array(), 'style' => '' );
+							$globe_cls       = array_merge(
+								array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-eng' ),
+								'' === $globe_icon_html ? array( 'no-icon' ) : array(),
+								$globe_color['classes']
+							);
+							?>
+							<a class="<?php echo esc_attr( implode( ' ', $globe_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_globe['url'], 'target' => $mobile_globe['target'], 'rel' => $mobile_globe['rel'] ) ); ?><?php echo $globe_color['style']; ?>>
 								<?php echo $globe_icon_html; ?>
 								<span><?php echo esc_html( $mobile_globe['title'] ); ?></span>
 							</a>

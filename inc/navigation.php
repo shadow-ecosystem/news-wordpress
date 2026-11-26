@@ -1,52 +1,23 @@
 <?php
 /**
- * Navigation menu registration, tree builders, and shared logo helpers.
+ * Navigation menu registration, tree builders, and shared rendering helpers.
  */
-
-if ( ! function_exists( 'is_header_variant_a' ) ) {
-	/**
-	 * Check whether Header Variant A is currently selected.
-	 *
-	 * @return bool
-	 */
-	function is_header_variant_a() {
-		return 'variant-a' === get_theme_mod( 'theme_header_variant', 'variant-a' );
-	}
-}
 
 if ( ! function_exists( 'register_navigation_menus' ) ) {
 	/**
 	 * Register theme navigation menu locations.
 	 */
 	function register_navigation_menus() {
-		$locations = array(
-			'primary'   => __( 'Main Menu', 'prothom-alo' ),
-			'hamburger' => __( 'Hamburger Menu', 'prothom-alo' ),
+		register_nav_menus(
+			array(
+				'primary'        => __( 'Main Menu', 'prothom-alo' ),
+				'hamburger'      => __( 'Hamburger Menu', 'prothom-alo' ),
+				'header-actions' => __( 'Header Actions', 'prothom-alo' ),
+			)
 		);
-
-		if ( is_header_variant_a() ) {
-			$locations['header-actions'] = __( 'Header Actions', 'prothom-alo' );
-		}
-
-		register_nav_menus( $locations );
 	}
 }
 add_action( 'after_setup_theme', 'register_navigation_menus' );
-
-if ( ! function_exists( 'sync_navigation_customizer_visibility' ) ) {
-	/**
-	 * Keep the Header Actions menu location active in Customizer only for Variant A.
-	 *
-	 * @param WP_Customize_Manager $wp_customize Customizer manager instance.
-	 */
-	function sync_navigation_customizer_visibility( $wp_customize ) {
-		$control = $wp_customize->get_control( 'nav_menu_locations[header-actions]' );
-		if ( $control ) {
-			$control->active_callback = 'is_header_variant_a';
-		}
-	}
-}
-add_action( 'customize_register', 'sync_navigation_customizer_visibility', 20 );
 
 if ( ! function_exists( 'is_menu_item_unlinked' ) ) {
 	/**
@@ -155,6 +126,35 @@ if ( ! function_exists( 'format_link_attributes' ) ) {
 		}
 
 		return $output;
+	}
+}
+
+if ( ! function_exists( 'build_menu_color_attributes' ) ) {
+	/**
+	 * Build shared CSS classes and inline custom properties for colored menu items.
+	 *
+	 * @param string $bg_color   Optional background hex color.
+	 * @param string $text_color Optional text/icon hex color.
+	 * @return array{classes:array<string>,style:string}
+	 */
+	function build_menu_color_attributes( $bg_color = '', $text_color = '' ) {
+		$classes = array();
+		$styles  = array();
+
+		if ( '' !== (string) $bg_color ) {
+			$classes[] = 'has-menu-bg';
+			$styles[]  = '--menu-item-bg: ' . esc_attr( $bg_color );
+		}
+
+		if ( '' !== (string) $text_color ) {
+			$classes[] = 'has-menu-color';
+			$styles[]  = '--menu-item-color: ' . esc_attr( $text_color );
+		}
+
+		return array(
+			'classes' => $classes,
+			'style'   => ! empty( $styles ) ? ' style="' . implode( '; ', $styles ) . ';"' : '',
+		);
 	}
 }
 

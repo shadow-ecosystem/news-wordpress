@@ -11,8 +11,4 @@
 </head>
 <body <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<?php
-if ( function_exists( 'is_header_variant_a' ) && is_header_variant_a() ) {
-	get_template_part( 'template-parts/header/header', 'variant-a' );
-}
-?>
+<?php get_template_part( 'template-parts/header/site', 'header' ); ?>

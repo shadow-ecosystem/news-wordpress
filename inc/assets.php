@@ -41,37 +41,27 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			get_theme_asset_version( '/style.css' )
 		);
 
-		if ( function_exists( 'is_header_variant_a' ) && is_header_variant_a() ) {
-			wp_enqueue_style(
-				'theme-header-a',
-				$theme_uri . '/assets/css/header-a.css',
-				array( 'theme-fonts', 'theme-style' ),
-				get_theme_asset_version( '/assets/css/header-a.css' )
-			);
+		wp_enqueue_style(
+			'theme-header',
+			$theme_uri . '/assets/css/header-a.css',
+			array( 'theme-fonts', 'theme-style' ),
+			get_theme_asset_version( '/assets/css/header-a.css' )
+		);
 
-			wp_enqueue_style(
-				'theme-header-drawer',
-				$theme_uri . '/assets/css/header-drawer.css',
-				array( 'theme-header-a' ),
-				get_theme_asset_version( '/assets/css/header-drawer.css' )
-			);
+		wp_enqueue_style(
+			'theme-header-drawer',
+			$theme_uri . '/assets/css/header-drawer.css',
+			array( 'theme-header' ),
+			get_theme_asset_version( '/assets/css/header-drawer.css' )
+		);
 
-			$highlight_bg = sanitize_hex_color( (string) get_theme_mod( 'theme_action_highlight_bg', '#fbe9e7' ) );
-			if ( $highlight_bg && '#fbe9e7' !== strtolower( $highlight_bg ) ) {
-				wp_add_inline_style(
-					'theme-header-a',
-					':root { --version-bg: ' . $highlight_bg . '; }'
-				);
-			}
-
-			wp_enqueue_script(
-				'theme-header-a',
-				$theme_uri . '/assets/js/header-a.js',
-				array(),
-				get_theme_asset_version( '/assets/js/header-a.js' ),
-				true
-			);
-		}
+		wp_enqueue_script(
+			'theme-header',
+			$theme_uri . '/assets/js/header-a.js',
+			array(),
+			get_theme_asset_version( '/assets/js/header-a.js' ),
+			true
+		);
 	}
 }
 add_action( 'wp_enqueue_scripts', 'enqueue_frontend_assets' );

@@ -145,6 +145,21 @@ body.drawer-open {
 	cursor: default;
 }
 
+.drawer-quick-link.has-menu-bg > span {
+	padding: 4px var(--space1_0);
+	border-radius: 3px;
+	background-color: var(--menu-item-bg);
+}
+
+.drawer-category-title.has-menu-bg > span,
+.drawer-sublink.has-menu-bg > span {
+	display: inline-block;
+	padding: 2px var(--space0_8);
+	line-height: 1.5;
+	border-radius: 3px;
+	background-color: var(--menu-item-bg);
+}
+
 .drawer-category-table-wrap {
 	display: flex;
 	flex-direction: column;
@@ -296,7 +311,7 @@ body.drawer-open {
 
 .drawer-mobile-footer {
 	display: flex;
-	align-items: flex-start;
+	align-items: center;
 	gap: var(--space3_2);
 	border-top: var(--border1-0_38);
 	padding: var(--space1_6) 0;
@@ -314,6 +329,12 @@ body.drawer-open {
 	white-space: nowrap;
 }
 
+.drawer-mobile-footer-link.has-menu-bg {
+	padding: 4px var(--space0_8);
+	border-radius: 3px;
+	background-color: var(--menu-item-bg);
+}
+
 .drawer-mobile-footer-epaper {
 	grid-template-columns: 24px auto;
 	gap: var(--space0_8);
@@ -327,6 +348,15 @@ body.drawer-open {
 	padding: 0 var(--space0_8);
 	font-family: Roboto, var(--font-3);
 	font-size: var(--fs-16);
+}
+
+.drawer-mobile-footer-eng .header-action-custom-icon,
+.drawer-mobile-footer-eng .header-action-custom-icon svg,
+.drawer-mobile-footer-eng .header-action-custom-icon img,
+.drawer-mobile-footer-eng .header-action-custom-svg,
+.drawer-mobile-footer-eng .header-action-custom-img {
+	width: 20px;
+	height: 20px;
 }
 
 .drawer-mobile-footer-link:hover {
@@ -748,4 +778,59 @@ body.drawer-open {
 	.drawer-body {
 		grid-template-columns: 852px 300px;
 	}
+}
+
+/* Custom Menu Item Colors & Hover Contrast */
+.drawer-quick-link.has-menu-color,
+.drawer-quick-link.is-unlinked.has-menu-color,
+.drawer-quick-link.is-unlinked.has-menu-color:hover,
+.drawer-category-title.has-menu-color,
+.drawer-category-title.is-placeholder.has-menu-color,
+.drawer-category-title.is-placeholder.has-menu-color:hover,
+.drawer-sublink.has-menu-color,
+.drawer-sublink.is-unlinked.has-menu-color,
+.drawer-sublink.is-unlinked.has-menu-color:hover,
+.drawer-mobile-footer-link.has-menu-color,
+.drawer-mobile-footer-link.has-menu-color span {
+	color: var(--menu-item-color);
+}
+
+.drawer-mobile-footer-link.has-menu-color svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
+}
+
+.drawer-quick-link.has-menu-color:not(.has-menu-bg):not(.is-unlinked):hover,
+.drawer-category-title.has-menu-color:not(.has-menu-bg):not(.is-placeholder):hover,
+.drawer-sublink.has-menu-color:not(.has-menu-bg):not(.is-unlinked):hover,
+.drawer-mobile-footer-link.has-menu-color:not(.has-menu-bg):hover,
+.drawer-mobile-footer-link.has-menu-color:not(.has-menu-bg):hover span {
+	color: var(--lochmara-blue);
+}
+
+.drawer-mobile-footer-link.has-menu-color:not(.has-menu-bg):hover svg path {
+	fill: var(--lochmara-blue);
+	fill-opacity: 1;
+}
+
+.drawer-quick-link.has-menu-bg.has-menu-color:hover,
+.drawer-category-title.has-menu-bg.has-menu-color:hover,
+.drawer-sublink.has-menu-bg.has-menu-color:hover,
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover,
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover span {
+	color: var(--menu-item-color);
+}
+
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover svg path {
+	fill: var(--menu-item-color);
+	fill-opacity: 1;
+}
+
+.drawer-quick-link.has-menu-bg.has-menu-color:not(.is-unlinked):hover > span,
+.drawer-category-title.has-menu-bg.has-menu-color:not(.is-placeholder):hover > span,
+.drawer-sublink.has-menu-bg.has-menu-color:not(.is-unlinked):hover > span,
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover svg,
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover img,
+.drawer-mobile-footer-link.has-menu-bg.has-menu-color:hover span {
+	opacity: 0.85;
 }
