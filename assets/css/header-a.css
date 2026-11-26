@@ -140,14 +140,16 @@ ol {
 	right: 0;
 	z-index: 200;
 	transform: translate3d(0, -100%, 0);
-	border-bottom: var(--border2-0_12);
-	box-shadow: 0 var(--space0_6) var(--space0_6) 0 var(--black25);
+	border-bottom: 0;
+	box-shadow: none;
 	transition: transform 0.25s ease-in-out, border-bottom 0.3s ease-in-out, box-shadow 0.3s ease-in-out;
 }
 
 @media (min-width: 834px) {
 	.site-header.headroom--unpinned {
 		transform: translate3d(0, -96px, 0);
+		border-bottom: var(--border2-0_12);
+		box-shadow: 0 var(--space0_6) var(--space0_6) 0 var(--black25);
 	}
 }
 
