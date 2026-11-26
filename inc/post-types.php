@@ -49,7 +49,9 @@ if ( ! function_exists( 'register_collections_post_type' ) ) {
 			'hierarchical'       => false,
 			'menu_position'      => 5,
 			'menu_icon'          => 'dashicons-grid-view',
-			'supports'           => array( 'title' ),
+			'supports'           => array( 'title', 'editor' ),
+			'template'           => array(),
+			'template_lock'      => 'all',
 		);
 
 		register_post_type( 'collections', $args );
@@ -62,6 +64,85 @@ if ( ! function_exists( 'register_collections_post_type' ) ) {
 	}
 }
 add_action( 'init', 'register_collections_post_type' );
+
+if ( ! function_exists( 'is_collections_editor_screen' ) ) {
+	/**
+	 * Determine whether the current admin request is editing a Collections post.
+	 *
+	 * @return bool
+	 */
+	function is_collections_editor_screen() {
+		if ( ! is_admin() ) {
+			return false;
+		}
+
+		if ( function_exists( 'get_current_screen' ) ) {
+			$screen = get_current_screen();
+			if ( $screen instanceof WP_Screen ) {
+				return 'collections' === $screen->post_type;
+			}
+		}
+
+		global $post;
+		if ( $post instanceof WP_Post ) {
+			return 'collections' === $post->post_type;
+		}
+
+		if ( isset( $_GET['post_type'] ) && 'collections' === sanitize_key( wp_unslash( $_GET['post_type'] ) ) ) {
+			return true;
+		}
+
+		if ( isset( $_GET['post'] ) ) {
+			$post_id = absint( $_GET['post'] );
+			return $post_id > 0 && 'collections' === get_post_type( $post_id );
+		}
+
+		return false;
+	}
+}
+
+if ( ! function_exists( 'restrict_collections_allowed_blocks' ) ) {
+	/**
+	 * Disallow inserting content blocks on the Collections post type until content fields are introduced.
+	 *
+	 * @param bool|string[]           $allowed_block_types  Allowed block type names or true/false.
+	 * @param WP_Block_Editor_Context $block_editor_context Block editor context object.
+	 * @return bool|string[]
+	 */
+	function restrict_collections_allowed_blocks( $allowed_block_types, $block_editor_context ) {
+		if ( ! empty( $block_editor_context->post ) && 'collections' === $block_editor_context->post->post_type ) {
+			return array();
+		}
+
+		return $allowed_block_types;
+	}
+}
+add_filter( 'allowed_block_types_all', 'restrict_collections_allowed_blocks', 10, 2 );
+
+if ( ! function_exists( 'enqueue_collections_editor_assets' ) ) {
+	/**
+	 * Enqueue the lightweight Block Editor stylesheet that hides the body block canvas on Collections.
+	 */
+	function enqueue_collections_editor_assets() {
+		if ( ! is_collections_editor_screen() ) {
+			return;
+		}
+
+		$rel_path = '/assets/css/collections-editor.css';
+		$abs_path = get_template_directory() . $rel_path;
+		if ( ! file_exists( $abs_path ) ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'theme-collections-editor',
+			get_template_directory_uri() . $rel_path,
+			array(),
+			(string) filemtime( $abs_path )
+		);
+	}
+}
+add_action( 'enqueue_block_assets', 'enqueue_collections_editor_assets' );
 
 if ( ! function_exists( 'flush_post_types_rewrite_rules' ) ) {
 	/**

@@ -1,0 +1,12 @@
+/* Keep the Collections Block Editor focused strictly on the title field. */
+.is-root-container.block-editor-block-list__layout,
+.block-editor-default-block-appender,
+.block-editor-writing-flow__click-redirect,
+.block-list-appender,
+.editor-document-tools__inserter-toggle,
+.edit-post-header-toolbar__inserter-toggle,
+.editor-header__inserter-toggle,
+.editor-document-tools__document-overview-toggle,
+.edit-post-header-toolbar__document-overview-toggle {
+	display: none !important;
+}
