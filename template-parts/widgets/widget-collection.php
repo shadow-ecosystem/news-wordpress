@@ -164,8 +164,9 @@ endif;
 					. '<span class="collection-post-photo-label">' . esc_html( 'ছবি' ) . '</span>'
 					. '</span>';
 			}
+			$article_classes = 'collection-widget-item collection-widget-post' . ( $is_photo_post ? ' is-photo-template' : '' );
 			?>
-			<article class="collection-widget-item collection-widget-post">
+			<article class="<?php echo esc_attr( $article_classes ); ?>">
 				<?php if ( '' !== $image_html ) : ?>
 					<?php if ( $permalink ) : ?>
 						<a class="collection-widget-media" href="<?php echo esc_url( $permalink ); ?>">
@@ -180,9 +181,9 @@ endif;
 				<div class="collection-widget-body">
 					<h3 class="collection-widget-title">
 						<?php if ( $permalink ) : ?>
-							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $photo_prefix . esc_html( $item_title ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $photo_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span></a>
 						<?php else : ?>
-							<?php echo $photo_prefix . esc_html( $item_title ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+							<?php echo $photo_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span>
 						<?php endif; ?>
 					</h3>
 					<?php if ( '' !== $excerpt ) : ?>
