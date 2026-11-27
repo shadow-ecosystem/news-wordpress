@@ -1,4 +1,4 @@
-/* Modern WordPress 7.x Block Editor alignment, single-scroll canvas, and Collection Curator UI. */
+/* Modern WordPress 7.x Block Editor alignment, single-scroll canvas, and Collection Items Curator UI. */
 .is-root-container.block-editor-block-list__layout,
 .block-editor-default-block-appender,
 .block-editor-writing-flow__click-redirect,
@@ -12,8 +12,7 @@
 }
 
 /* Remove inner scrollbar inside editor-canvas iframe and match container width */
-html:has(.editor-styles-wrapper),
-body.editor-styles-wrapper {
+html:has(.editor-styles-wrapper) {
 	overflow: hidden !important;
 	height: auto !important;
 	min-height: 0 !important;
@@ -22,6 +21,7 @@ body.editor-styles-wrapper {
 	background-color: #ffffff !important;
 }
 
+body.editor-styles-wrapper,
 .editor-styles-wrapper {
 	min-height: 0 !important;
 	height: auto !important;
@@ -38,7 +38,7 @@ body.editor-styles-wrapper {
 	padding: 0 !important;
 }
 
-/* Single outer scroll container for Title + Curator panels */
+/* Single outer scroll container for Title + Collection workspace */
 .has-metaboxes .interface-interface-skeleton__content,
 .has-metaboxes .interface-interface-skeleton__content:has(.edit-post-meta-boxes-main) {
 	overflow-y: auto !important;
@@ -205,6 +205,55 @@ body.editor-styles-wrapper {
 	font-variant-numeric: tabular-nums;
 }
 
+/* Native Gutenberg TabPanel bar inside Add Items panel */
+.collection-source-tabs {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-top: 12px;
+	border-bottom: 1px solid #f0f0f0;
+}
+
+.collection-source-tab {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 36px;
+	padding: 0 12px;
+	border: 0;
+	background: transparent;
+	color: #757575;
+	font-size: 12px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: color 0.1s linear;
+}
+
+.collection-source-tab:hover {
+	color: #1e1e1e;
+}
+
+.collection-source-tab.is-active {
+	color: #1e1e1e;
+	font-weight: 600;
+}
+
+.collection-source-tab.is-active::after {
+	content: "";
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: -1px;
+	height: 2px;
+	background-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
+.collection-source-tab:focus-visible {
+	box-shadow: inset 0 0 0 1.5px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	outline: none;
+}
+
 /* Gutenberg SearchControl styling */
 .collection-search-wrap {
 	position: relative;
@@ -275,7 +324,7 @@ body.editor-styles-wrapper {
 	background-color: rgba(0, 0, 0, 0.06);
 }
 
-/* Single unified page scroll: no nested scrollbars inside panels */
+/* Single unified page scroll */
 .collection-panel-body {
 	flex: 1 1 auto;
 	padding: 8px;
@@ -400,8 +449,37 @@ body.editor-styles-wrapper {
 	background-color: #f0f0f0;
 }
 
+.collection-type-glyph {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border-radius: 4px;
+	background-color: #f0f0f0;
+	color: #2f2f2f;
+	flex-shrink: 0;
+}
+
+.collection-type-glyph.is-collection {
+	background-color: rgba(122, 0, 223, 0.08);
+	color: var(--wp-block-synced-color, #7a00df);
+}
+
+.collection-type-glyph.is-widget {
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 10%, #ffffff);
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
 .collection-card-info {
 	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.collection-card-heading {
+	display: flex;
+	align-items: center;
+	gap: 6px;
 	min-width: 0;
 }
 
@@ -415,6 +493,31 @@ body.editor-styles-wrapper {
 	-webkit-line-clamp: 2;
 	-webkit-box-orient: vertical;
 	overflow: hidden;
+}
+
+.collection-type-pill {
+	display: inline-flex;
+	align-items: center;
+	flex-shrink: 0;
+	height: 18px;
+	padding: 0 6px;
+	border-radius: 3px;
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+	background-color: #f0f0f0;
+	color: #555555;
+}
+
+.collection-type-pill.is-collection {
+	background-color: rgba(122, 0, 223, 0.1);
+	color: var(--wp-block-synced-color, #7a00df);
+}
+
+.collection-type-pill.is-widget {
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 12%, #ffffff);
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
 .collection-card-meta {

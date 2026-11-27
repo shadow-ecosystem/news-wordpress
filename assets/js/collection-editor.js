@@ -10,7 +10,33 @@
 		lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>',
 		remove: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
 		plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
+		collection: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>',
+		widget: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg>',
 	};
+
+	const SOURCE_TABS = [
+		{ id: 'post', label: 'Posts', placeholder: 'Search latest posts...' },
+		{ id: 'collection', label: 'Collections', placeholder: 'Search collections...' },
+		{ id: 'widget', label: 'Widgets', placeholder: 'Search widgets...' },
+	];
+
+	let widgetCounter = 1;
+
+	function generateWidgetInstance(sourceItem, existingItems) {
+		const usedKeys = new Set(existingItems.map((entry) => entry.key));
+		let candidateId = sourceItem.widgetId + '_' + widgetCounter;
+		while (usedKeys.has('widget:' + candidateId)) {
+			widgetCounter++;
+			candidateId = sourceItem.widgetId + '_' + widgetCounter;
+		}
+		widgetCounter++;
+
+		return Object.assign({}, sourceItem, {
+			instanceId: candidateId,
+			key: 'widget:' + candidateId,
+			pinned: false,
+		});
+	}
 
 	/**
 	 * Rebuild an ordered slot array while preserving pinned items at their exact indices.
@@ -36,15 +62,20 @@
 	}
 
 	/**
-	 * Insert a new post into the collection at targetIndex while keeping every pinned item at its slot.
+	 * Insert a new item (post, collection, or widget instance) at targetIndex while preserving pinned slots.
 	 *
 	 * @param {Array<Object>} items
-	 * @param {Object} postItem
+	 * @param {Object} sourceItem
 	 * @param {number} targetIndex
 	 * @return {Array<Object>}
 	 */
-	function insertPostKeepingPinned(items, postItem, targetIndex) {
-		if (items.some((entry) => entry.id === postItem.id)) {
+	function insertItemKeepingPinned(items, sourceItem, targetIndex) {
+		const itemToInsert =
+			sourceItem.type === 'widget'
+				? generateWidgetInstance(sourceItem, items)
+				: Object.assign({}, sourceItem, { pinned: false });
+
+		if (itemToInsert.type !== 'widget' && items.some((entry) => entry.key === itemToInsert.key)) {
 			return items;
 		}
 
@@ -64,13 +95,13 @@
 		});
 
 		const insertAt = Math.max(0, Math.min(unpinnedBeforeTarget, unpinnedStream.length));
-		unpinnedStream.splice(insertAt, 0, Object.assign({}, postItem, { pinned: false }));
+		unpinnedStream.splice(insertAt, 0, itemToInsert);
 
 		return rebuildWithPinnedSlots(items.length + 1, pinnedMap, unpinnedStream);
 	}
 
 	/**
-	 * Reorder an unpinned story to targetIndex while keeping every pinned story fixed at its slot.
+	 * Reorder an unpinned item to targetIndex while keeping every pinned item fixed at its slot.
 	 *
 	 * @param {Array<Object>} items
 	 * @param {number} fromIndex
@@ -245,44 +276,83 @@
 		const initialQuery = config.initialQuery || {};
 
 		const state = {
+			collectionId: config.collectionId || 0,
 			ajaxUrl: config.ajaxUrl || window.ajaxurl || '',
 			nonce: config.nonce || '',
-			availablePosts: Array.isArray(initialQuery.posts) ? initialQuery.posts.slice() : [],
+			sourceType: 'post',
+			availableItems: Array.isArray(initialQuery.items) ? initialQuery.items.slice() : [],
 			selectedItems: Array.isArray(config.selected) ? config.selected.slice() : [],
 			page: initialQuery.page || 1,
 			maxPages: initialQuery.maxPages || 1,
-			foundPosts: initialQuery.foundPosts || 0,
+			total: initialQuery.total || 0,
 			hasMore: Boolean(initialQuery.hasMore),
 			search: '',
 			loading: false,
 			dragContext: null,
-			highlightedPostId: null,
+			highlightedKey: null,
 			requestSeq: 0,
 			activeController: null,
+			searchTimer: null,
 		};
 
-		const postMap = new Map();
-		state.availablePosts.forEach((p) => postMap.set(p.id, p));
-		state.selectedItems.forEach((p) => postMap.set(p.id, p));
+		function clearPendingSearchDebounce() {
+			if (state.searchTimer) {
+				window.clearTimeout(state.searchTimer);
+				state.searchTimer = null;
+			}
+		}
 
-		// Build Left Panel (Latest Posts)
+		// Build Left Panel (Add Items: Posts, Collections, Widgets)
 		const leftPanel = createEl('section', 'collection-panel collection-panel-source');
-		leftPanel.setAttribute('aria-label', 'Latest Posts');
+		leftPanel.setAttribute('aria-label', 'Add Items');
 
 		const leftHeader = createEl('div', 'collection-panel-header');
 		const leftTitleRow = createEl('div', 'collection-panel-title-row');
-		leftTitleRow.appendChild(createEl('h3', 'collection-panel-title', 'Latest Posts'));
-		const availableBadge = createEl('span', 'collection-count-badge', String(state.foundPosts));
+		leftTitleRow.appendChild(createEl('h3', 'collection-panel-title', 'Add Items'));
+		const availableBadge = createEl('span', 'collection-count-badge', String(state.total));
 		leftTitleRow.appendChild(availableBadge);
 		leftHeader.appendChild(leftTitleRow);
-		leftHeader.appendChild(createEl('p', 'collection-panel-subtitle', 'Search or drag stories into the collection list.'));
+		leftHeader.appendChild(createEl('p', 'collection-panel-subtitle', 'Search or drag posts, collections, or widgets into this collection.'));
+
+		const tabBar = createEl('div', 'collection-source-tabs');
+		tabBar.setAttribute('role', 'tablist');
+		const tabButtons = new Map();
+
+		SOURCE_TABS.forEach((tabDef) => {
+			const tabBtn = createEl('button', 'collection-source-tab' + (tabDef.id === state.sourceType ? ' is-active' : ''), tabDef.label);
+			tabBtn.type = 'button';
+			tabBtn.setAttribute('role', 'tab');
+			tabBtn.setAttribute('aria-selected', tabDef.id === state.sourceType ? 'true' : 'false');
+			tabBtn.addEventListener('click', () => {
+				if (state.sourceType === tabDef.id) {
+					return;
+				}
+				clearPendingSearchDebounce();
+				state.sourceType = tabDef.id;
+				state.search = '';
+				searchInput.value = '';
+				searchInput.placeholder = tabDef.placeholder;
+				clearSearchBtn.hidden = true;
+
+				tabButtons.forEach((btn, id) => {
+					const active = id === state.sourceType;
+					btn.classList.toggle('is-active', active);
+					btn.setAttribute('aria-selected', active ? 'true' : 'false');
+				});
+
+				fetchSourceItems(state.sourceType, '', 1, false);
+			});
+			tabButtons.set(tabDef.id, tabBtn);
+			tabBar.appendChild(tabBtn);
+		});
+		leftHeader.appendChild(tabBar);
 
 		const searchWrap = createEl('div', 'collection-search-wrap');
 		searchWrap.innerHTML = ICONS.search;
 		const searchInput = createEl('input', 'collection-search-input');
 		searchInput.type = 'search';
-		searchInput.placeholder = 'Search latest posts...';
-		searchInput.setAttribute('aria-label', 'Search latest posts');
+		searchInput.placeholder = SOURCE_TABS[0].placeholder;
+		searchInput.setAttribute('aria-label', 'Search available items');
 
 		const clearSearchBtn = createEl('button', 'collection-search-clear');
 		clearSearchBtn.type = 'button';
@@ -307,18 +377,18 @@
 		leftPanel.appendChild(sourceList);
 		leftPanel.appendChild(leftFooter);
 
-		// Build Right Panel (Selected Stories)
+		// Build Right Panel (Collection Items)
 		const rightPanel = createEl('section', 'collection-panel collection-panel-target');
-		rightPanel.setAttribute('aria-label', 'Selected Stories');
+		rightPanel.setAttribute('aria-label', 'Collection Items');
 
 		const rightHeader = createEl('div', 'collection-panel-header');
 		const rightTitleRow = createEl('div', 'collection-panel-title-row');
-		rightTitleRow.appendChild(createEl('h3', 'collection-panel-title', 'Selected Stories'));
+		rightTitleRow.appendChild(createEl('h3', 'collection-panel-title', 'Collection Items'));
 		const selectedBadge = createEl('span', 'collection-count-badge', String(state.selectedItems.length));
 		rightTitleRow.appendChild(selectedBadge);
 		rightHeader.appendChild(rightTitleRow);
 		rightHeader.appendChild(
-			createEl('p', 'collection-panel-subtitle', 'Drag to reorder stories. Pin a story to keep its slot fixed.')
+			createEl('p', 'collection-panel-subtitle', 'Drag items to reorder. Pin an item to keep its slot fixed.')
 		);
 
 		const targetList = createEl('div', 'collection-panel-body');
@@ -329,10 +399,23 @@
 		rootEl.appendChild(rightPanel);
 
 		function syncHiddenField(markDirty) {
-			const payload = state.selectedItems.map((entry) => ({
-				id: entry.id,
-				pinned: Boolean(entry.pinned),
-			}));
+			const payload = state.selectedItems.map((entry) => {
+				if (entry.type === 'widget') {
+					return {
+						type: 'widget',
+						widget_id: entry.widgetId,
+						instance_id: entry.instanceId,
+						pinned: Boolean(entry.pinned),
+					};
+				}
+
+				return {
+					type: entry.type || 'post',
+					id: entry.id,
+					pinned: Boolean(entry.pinned),
+				};
+			});
+
 			stateField.value = JSON.stringify(payload);
 
 			if (markDirty) {
@@ -341,38 +424,57 @@
 			}
 		}
 
-		function highlightSelectedItem(postId) {
-			state.highlightedPostId = postId;
+		function highlightSelectedKey(itemKey) {
+			state.highlightedKey = itemKey;
 			renderTargetList();
 			window.setTimeout(() => {
-				if (state.highlightedPostId === postId) {
-					state.highlightedPostId = null;
+				if (state.highlightedKey === itemKey) {
+					state.highlightedKey = null;
 					renderTargetList();
 				}
 			}, 900);
 		}
 
-		function buildCardMeta(post) {
-			const parts = [];
-			if (post.category) {
-				parts.push(post.category);
+		function createItemVisualEl(item) {
+			if (item.thumbnail) {
+				const img = createEl('img', 'collection-thumb');
+				img.src = item.thumbnail;
+				img.alt = '';
+				img.loading = 'lazy';
+				img.draggable = false;
+				return img;
 			}
-			if (post.date) {
-				parts.push(post.date);
+
+			if (item.type === 'collection') {
+				const glyph = createEl('span', 'collection-type-glyph is-collection');
+				glyph.innerHTML = ICONS.collection;
+				return glyph;
 			}
-			return parts.join(' • ');
+
+			if (item.type === 'widget') {
+				const glyph = createEl('span', 'collection-type-glyph is-widget');
+				glyph.innerHTML = ICONS.widget;
+				return glyph;
+			}
+
+			return null;
 		}
 
-		function createThumbnailEl(post) {
-			if (!post.thumbnail) {
-				return null;
+		function createItemInfoEl(item, showTypePill) {
+			const info = createEl('div', 'collection-card-info');
+			const heading = createEl('div', 'collection-card-heading');
+			heading.appendChild(createEl('p', 'collection-card-title', item.title));
+
+			if (showTypePill && item.badge && (item.type === 'collection' || item.type === 'widget')) {
+				const pillClass = item.type === 'collection' ? 'is-collection' : 'is-widget';
+				heading.appendChild(createEl('span', 'collection-type-pill ' + pillClass, item.badge));
 			}
-			const img = createEl('img', 'collection-thumb');
-			img.src = post.thumbnail;
-			img.alt = '';
-			img.loading = 'lazy';
-			img.draggable = false;
-			return img;
+
+			info.appendChild(heading);
+			if (item.meta) {
+				info.appendChild(createEl('div', 'collection-card-meta', item.meta));
+			}
+			return info;
 		}
 
 		function clearDropIndicators() {
@@ -395,61 +497,73 @@
 			};
 		}
 
+		function getWidgetPlacementCount(widgetId) {
+			return state.selectedItems.filter((entry) => entry.type === 'widget' && entry.widgetId === widgetId).length;
+		}
+
 		function renderSourceList() {
-			const selectedIds = new Set(state.selectedItems.map((entry) => entry.id));
+			const selectedKeys = new Set(state.selectedItems.map((entry) => entry.key));
 			sourceList.innerHTML = '';
 
-			availableBadge.textContent = String(state.foundPosts);
+			availableBadge.textContent = String(state.total);
+			const unitLabel =
+				state.sourceType === 'collection'
+					? 'collections'
+					: state.sourceType === 'widget'
+						? 'widgets'
+						: 'posts';
 			paginationStatus.textContent =
-				state.foundPosts > 0
-					? 'Showing ' + state.availablePosts.length + ' of ' + state.foundPosts
-					: '0 posts';
+				state.total > 0
+					? 'Showing ' + state.availableItems.length + ' of ' + state.total + ' ' + unitLabel
+					: '0 ' + unitLabel;
 
 			loadMoreBtn.hidden = !state.hasMore;
 			loadMoreBtn.disabled = state.loading;
 			loadMoreBtn.textContent = state.loading ? 'Loading...' : 'Load more';
 
-			if (state.availablePosts.length === 0) {
+			if (state.availableItems.length === 0) {
 				const emptyMsg = state.search
-					? 'No posts matched "' + state.search + '".'
-					: 'No published posts found yet.';
+					? 'No ' + unitLabel + ' matched "' + state.search + '".'
+					: 'No ' + unitLabel + ' found yet.';
 				sourceList.appendChild(createEl('div', 'collection-empty-state', emptyMsg));
 				return;
 			}
 
-			state.availablePosts.forEach((post) => {
-				const isAdded = selectedIds.has(post.id);
+			state.availableItems.forEach((item) => {
+				const isWidget = item.type === 'widget';
+				const isAdded = !isWidget && selectedKeys.has(item.key);
 				const card = createEl('div', 'collection-card' + (isAdded ? ' is-added' : ''));
 				card.draggable = !isAdded;
-				card.dataset.postId = String(post.id);
+				card.dataset.itemKey = item.key;
 
 				const grip = createEl('span', 'collection-grip');
 				grip.innerHTML = ICONS.grip;
 				card.appendChild(grip);
 
-				const thumb = createThumbnailEl(post);
-				if (thumb) {
-					card.appendChild(thumb);
+				const visual = createItemVisualEl(item);
+				if (visual) {
+					card.appendChild(visual);
 				}
 
-				const info = createEl('div', 'collection-card-info');
-				info.appendChild(createEl('p', 'collection-card-title', post.title));
-				info.appendChild(createEl('div', 'collection-card-meta', buildCardMeta(post)));
-				card.appendChild(info);
+				card.appendChild(createItemInfoEl(item, isWidget));
 
 				const actions = createEl('div', 'collection-card-actions');
 				const addBtn = createEl('button', 'collection-btn');
 				addBtn.type = 'button';
+
 				if (isAdded) {
 					addBtn.textContent = 'Added';
 					addBtn.disabled = true;
 				} else {
-					addBtn.innerHTML = ICONS.plus + '<span>Add</span>';
-					addBtn.setAttribute('aria-label', 'Add ' + post.title);
+					const countSuffix = isWidget && getWidgetPlacementCount(item.widgetId) > 0
+						? 'Add (' + getWidgetPlacementCount(item.widgetId) + ')'
+						: 'Add';
+					addBtn.innerHTML = ICONS.plus + '<span>' + countSuffix + '</span>';
+					addBtn.setAttribute('aria-label', 'Add ' + item.title);
 					addBtn.addEventListener('click', () => {
-						state.selectedItems = insertPostKeepingPinned(
+						state.selectedItems = insertItemKeepingPinned(
 							state.selectedItems,
-							post,
+							item,
 							state.selectedItems.length
 						);
 						commitSelectionChange();
@@ -462,12 +576,12 @@
 					card.addEventListener('dragstart', (event) => {
 						state.dragContext = {
 							source: 'available',
-							post: post,
+							item: item,
 						};
 						card.classList.add('is-dragging');
 						if (event.dataTransfer) {
 							event.dataTransfer.effectAllowed = 'copy';
-							event.dataTransfer.setData('text/plain', String(post.id));
+							event.dataTransfer.setData('text/plain', item.key);
 						}
 					});
 
@@ -490,7 +604,7 @@
 				const emptyZone = createEl(
 					'div',
 					'collection-empty-state',
-					'Drag stories here from the left list or click Add to curate this collection.'
+					'Drag posts, collections, or widgets here from the left, or click Add.'
 				);
 				targetList.appendChild(emptyZone);
 				return;
@@ -501,13 +615,13 @@
 				if (item.pinned) {
 					classes.push('is-pinned');
 				}
-				if (state.highlightedPostId === item.id) {
+				if (state.highlightedKey === item.key) {
 					classes.push('is-highlighted');
 				}
 
 				const card = createEl('div', classes.join(' '));
 				card.draggable = !item.pinned;
-				card.dataset.postId = String(item.id);
+				card.dataset.itemKey = item.key;
 				card.dataset.index = String(index);
 
 				card.appendChild(createEl('span', 'collection-slot-num', String(index + 1)));
@@ -517,15 +631,12 @@
 				grip.title = item.pinned ? 'Pinned at slot ' + (index + 1) : 'Drag to reorder';
 				card.appendChild(grip);
 
-				const thumb = createThumbnailEl(item);
-				if (thumb) {
-					card.appendChild(thumb);
+				const visual = createItemVisualEl(item);
+				if (visual) {
+					card.appendChild(visual);
 				}
 
-				const info = createEl('div', 'collection-card-info');
-				info.appendChild(createEl('p', 'collection-card-title', item.title));
-				info.appendChild(createEl('div', 'collection-card-meta', buildCardMeta(item)));
-				card.appendChild(info);
+				card.appendChild(createItemInfoEl(item, true));
 
 				const actions = createEl('div', 'collection-card-actions');
 
@@ -566,12 +677,12 @@
 						state.dragContext = {
 							source: 'selected',
 							fromIndex: index,
-							post: item,
+							item: item,
 						};
 						card.classList.add('is-dragging');
 						if (event.dataTransfer) {
 							event.dataTransfer.effectAllowed = 'move';
-							event.dataTransfer.setData('text/plain', String(item.id));
+							event.dataTransfer.setData('text/plain', item.key);
 						}
 					});
 
@@ -619,14 +730,18 @@
 				return;
 			}
 
-			if (drag.source === 'available' && drag.post) {
-				if (state.selectedItems.some((entry) => entry.id === drag.post.id)) {
-					highlightSelectedItem(drag.post.id);
+			if (drag.source === 'available' && drag.item) {
+				if (drag.item.type !== 'widget' && state.selectedItems.some((entry) => entry.key === drag.item.key)) {
+					highlightSelectedKey(drag.item.key);
 					return;
 				}
-				state.selectedItems = insertPostKeepingPinned(state.selectedItems, drag.post, targetIndex);
+				const nextItems = insertItemKeepingPinned(state.selectedItems, drag.item, targetIndex);
+				const inserted = nextItems.find((entry) => !state.selectedItems.some((prev) => prev.key === entry.key));
+				state.selectedItems = nextItems;
 				commitSelectionChange();
-				highlightSelectedItem(drag.post.id);
+				if (inserted) {
+					highlightSelectedKey(inserted.key);
+				}
 			} else if (drag.source === 'selected') {
 				state.selectedItems = reorderKeepingPinned(state.selectedItems, drag.fromIndex, targetIndex);
 				commitSelectionChange();
@@ -666,7 +781,7 @@
 			applyDropAtTargetIndex(state.selectedItems.length);
 		});
 
-		function fetchAvailablePosts(searchTerm, pageNum, append) {
+		function fetchSourceItems(sourceType, searchTerm, pageNum, append) {
 			if (!state.ajaxUrl) {
 				return;
 			}
@@ -682,11 +797,13 @@
 			renderSourceList();
 
 			const params = new URLSearchParams({
-				action: 'search_collection_posts',
+				action: 'query_collection_sources',
 				nonce: state.nonce,
+				source_type: sourceType,
 				search: searchTerm,
 				page: String(pageNum),
 				per_page: '12',
+				exclude_id: String(state.collectionId),
 			});
 
 			const fetchOptions = {
@@ -712,13 +829,12 @@
 					}
 
 					const payload = result.data;
-					const incoming = Array.isArray(payload.posts) ? payload.posts : [];
-					incoming.forEach((p) => postMap.set(p.id, p));
+					const incoming = Array.isArray(payload.items) ? payload.items : [];
 
-					state.availablePosts = append ? state.availablePosts.concat(incoming) : incoming;
+					state.availableItems = append ? state.availableItems.concat(incoming) : incoming;
 					state.page = payload.page || pageNum;
 					state.maxPages = payload.maxPages || 1;
-					state.foundPosts = payload.foundPosts || 0;
+					state.total = payload.total || 0;
 					state.hasMore = Boolean(payload.hasMore);
 					renderSourceList();
 				})
@@ -732,25 +848,24 @@
 				});
 		}
 
-		let searchDebounceTimer = null;
 		searchInput.addEventListener('input', () => {
 			const nextQuery = searchInput.value.trim();
 			clearSearchBtn.hidden = nextQuery.length === 0;
 			state.search = nextQuery;
 
-			if (searchDebounceTimer) {
-				window.clearTimeout(searchDebounceTimer);
-			}
-			searchDebounceTimer = window.setTimeout(() => {
-				fetchAvailablePosts(state.search, 1, false);
+			clearPendingSearchDebounce();
+			state.searchTimer = window.setTimeout(() => {
+				state.searchTimer = null;
+				fetchSourceItems(state.sourceType, state.search, 1, false);
 			}, 260);
 		});
 
 		clearSearchBtn.addEventListener('click', () => {
+			clearPendingSearchDebounce();
 			searchInput.value = '';
 			clearSearchBtn.hidden = true;
 			state.search = '';
-			fetchAvailablePosts('', 1, false);
+			fetchSourceItems(state.sourceType, '', 1, false);
 			searchInput.focus();
 		});
 
@@ -758,7 +873,7 @@
 			if (state.loading || !state.hasMore) {
 				return;
 			}
-			fetchAvailablePosts(state.search, state.page + 1, true);
+			fetchSourceItems(state.sourceType, state.search, state.page + 1, true);
 		});
 
 		syncHiddenField(false);
