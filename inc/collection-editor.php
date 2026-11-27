@@ -503,13 +503,26 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					}
 				}
 
+				$raw_instance_data = isset( $entry['instance'] ) && is_array( $entry['instance'] ) ? $entry['instance'] : array();
+				if ( $apply_global_sync && function_exists( 'find_registered_widget_by_id' ) ) {
+					$found_widget = find_registered_widget_by_id( $widget_id );
+					if ( $found_widget && $found_widget['widget'] instanceof WP_Widget ) {
+						$updated_inst      = $found_widget['widget']->update( $raw_instance_data, array() );
+						$raw_instance_data = is_array( $updated_inst ) ? $updated_inst : array();
+					}
+				}
+
 				$seen_keys[ 'widget:' . $instance_id ] = true;
-				$sanitized[]                           = array(
+				$saved_widget                          = array(
 					'type'        => 'widget',
 					'widget_id'   => $widget_id,
 					'instance_id' => $instance_id,
 					'pinned'      => $pinned,
 				);
+				if ( ! empty( $raw_instance_data ) ) {
+					$saved_widget['instance'] = $raw_instance_data;
+				}
+				$sanitized[] = $saved_widget;
 				continue;
 			}
 
@@ -773,6 +786,7 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 					'badge'      => $widget['isTheme'] ? __( 'Theme Widget', 'prothom-alo' ) : __( 'Widget', 'prothom-alo' ),
 					'thumbnail'  => '',
 					'pinned'     => ! empty( $item['pinned'] ),
+					'instance'   => isset( $item['instance'] ) && is_array( $item['instance'] ) ? $item['instance'] : array(),
 				);
 				continue;
 			}
@@ -823,12 +837,16 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		$stored_value   = array_map(
 			function ( $item ) {
 				if ( 'widget' === $item['type'] ) {
-					return array(
+					$widget_payload = array(
 						'type'        => 'widget',
 						'widget_id'   => $item['widgetId'],
 						'instance_id' => $item['instanceId'],
 						'pinned'      => ! empty( $item['pinned'] ),
 					);
+					if ( ! empty( $item['instance'] ) && is_array( $item['instance'] ) ) {
+						$widget_payload['instance'] = $item['instance'];
+					}
+					return $widget_payload;
 				}
 
 				if ( 'collection' === $item['type'] ) {
@@ -950,9 +968,103 @@ if ( ! function_exists( 'handle_query_collection_sources_ajax' ) ) {
 }
 add_action( 'wp_ajax_query_collection_sources', 'handle_query_collection_sources_ajax' );
 
+if ( ! function_exists( 'handle_collection_widget_form_ajax' ) ) {
+	/**
+	 * Render a registered WordPress widget configuration form inside the Collection Editor drawer.
+	 */
+	function handle_collection_widget_form_ajax() {
+		check_ajax_referer( 'theme_collection_editor_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ),
+				403
+			);
+		}
+
+		$widget_id = isset( $_POST['widget_id'] ) ? sanitize_key( (string) wp_unslash( $_POST['widget_id'] ) ) : '';
+		$found     = function_exists( 'find_registered_widget_by_id' ) ? find_registered_widget_by_id( $widget_id ) : null;
+		if ( ! $found ) {
+			wp_send_json_error( array( 'message' => __( 'Widget not found.', 'prothom-alo' ) ), 404 );
+		}
+
+		$raw_instance = array();
+		if ( isset( $_POST['instance'] ) ) {
+			$decoded = json_decode( (string) wp_unslash( $_POST['instance'] ), true );
+			if ( is_array( $decoded ) ) {
+				$raw_instance = $decoded;
+			}
+		}
+
+		$instance_num = isset( $_POST['number'] ) ? max( 1, absint( wp_unslash( $_POST['number'] ) ) ) : 1;
+		$widget_obj   = $found['widget'];
+		$widget_obj->_set( $instance_num );
+
+		ob_start();
+		$form_return = $widget_obj->form( $raw_instance );
+		$form_html   = ob_get_clean();
+
+		if ( 'noform' === $form_return && '' === trim( $form_html ) ) {
+			$form_html = '<p class="no-options-widget">' . esc_html__( 'There are no options for this widget.', 'prothom-alo' ) . '</p>';
+		}
+
+		wp_send_json_success(
+			array(
+				'idBase'   => $widget_obj->id_base,
+				'widgetId' => $widget_obj->id_base . '-' . $instance_num,
+				'number'   => $instance_num,
+				'html'     => $form_html,
+			)
+		);
+	}
+}
+add_action( 'wp_ajax_render_collection_widget_form', 'handle_collection_widget_form_ajax' );
+
+if ( ! function_exists( 'handle_collection_widget_sanitize_ajax' ) ) {
+	/**
+	 * Sanitize posted WP_Widget form fields inside the Collection Editor through the widget update() method.
+	 */
+	function handle_collection_widget_sanitize_ajax() {
+		check_ajax_referer( 'theme_collection_editor_nonce', 'nonce' );
+
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ),
+				403
+			);
+		}
+
+		$widget_id = isset( $_POST['widget_id'] ) ? sanitize_key( (string) wp_unslash( $_POST['widget_id'] ) ) : '';
+		$found     = function_exists( 'find_registered_widget_by_id' ) ? find_registered_widget_by_id( $widget_id ) : null;
+		if ( ! $found ) {
+			wp_send_json_error( array( 'message' => __( 'Widget not found.', 'prothom-alo' ) ), 404 );
+		}
+
+		$field_key    = 'widget-' . $found['widget']->id_base;
+		$raw_instance = array();
+		if ( isset( $_POST[ $field_key ] ) && is_array( $_POST[ $field_key ] ) ) {
+			$posted_instances = wp_unslash( $_POST[ $field_key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$first_instance   = reset( $posted_instances );
+			if ( is_array( $first_instance ) ) {
+				$raw_instance = $first_instance;
+			}
+		}
+
+		$sanitized = $found['widget']->update( $raw_instance, array() );
+
+		wp_send_json_success(
+			array(
+				'widget_id' => $widget_id,
+				'instance'  => is_array( $sanitized ) ? $sanitized : array(),
+			)
+		);
+	}
+}
+add_action( 'wp_ajax_sanitize_collection_widget_instance', 'handle_collection_widget_sanitize_ajax' );
+
 if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 	/**
-	 * Enqueue the WordPress Media Library and vanilla JS script on Collection edit screens.
+	 * Enqueue the WordPress Media Library, core widget scripts/styles, and curator JS on Collection edit screens.
 	 */
 	function enqueue_collection_curator_script() {
 		if ( ! function_exists( 'is_collection_editor_screen' ) || ! is_collection_editor_screen() ) {
@@ -960,6 +1072,19 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 		}
 
 		wp_enqueue_media();
+		wp_enqueue_editor();
+		if ( function_exists( 'wp_enqueue_code_editor' ) ) {
+			wp_enqueue_code_editor( array( 'type' => 'text/html' ) );
+		}
+
+		if ( ! did_action( 'admin_print_styles-widgets.php' ) ) {
+			wp_enqueue_style( 'widgets' );
+			do_action( 'admin_print_styles-widgets.php' );
+		}
+
+		if ( ! did_action( 'admin_print_scripts-widgets.php' ) ) {
+			do_action( 'admin_print_scripts-widgets.php' );
+		}
 
 		$rel_path = '/assets/js/collection-editor.js';
 		$abs_path = get_template_directory() . $rel_path;
@@ -970,10 +1095,26 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 		wp_enqueue_script(
 			'theme-collection-curator',
 			get_template_directory_uri() . $rel_path,
-			array(),
+			array( 'jquery' ),
 			(string) filemtime( $abs_path ),
 			true
 		);
 	}
 }
 add_action( 'admin_enqueue_scripts', 'enqueue_collection_curator_script' );
+
+if ( ! function_exists( 'print_collection_widget_templates' ) ) {
+	/**
+	 * Output core WordPress widget Underscore templates on Collection edit screens for JS-powered widgets.
+	 */
+	function print_collection_widget_templates() {
+		if ( ! function_exists( 'is_collection_editor_screen' ) || ! is_collection_editor_screen() ) {
+			return;
+		}
+
+		if ( ! did_action( 'admin_footer-widgets.php' ) ) {
+			do_action( 'admin_footer-widgets.php' );
+		}
+	}
+}
+add_action( 'admin_footer', 'print_collection_widget_templates' );

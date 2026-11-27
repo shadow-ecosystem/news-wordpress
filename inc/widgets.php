@@ -64,32 +64,53 @@ if ( ! function_exists( 'get_collection_widget_choices' ) ) {
 	}
 }
 
-if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
+if ( ! function_exists( 'find_registered_widget_by_id' ) ) {
 	/**
-	 * Render a registered WordPress widget placed inside a Collection.
+	 * Locate a registered WP_Widget class name and instance by id_base.
 	 *
-	 * @param string $widget_id Registered widget id_base.
-	 * @return string
+	 * @param string $widget_id Registered widget id_base slug.
+	 * @return array{class:string,widget:WP_Widget}|null
 	 */
-	function render_embedded_collection_widget( $widget_id ) {
+	function find_registered_widget_by_id( $widget_id ) {
 		global $wp_widget_factory;
 
 		$clean_id = sanitize_key( (string) $widget_id );
-		if ( '' === $clean_id || 'theme_collection_widget' === $clean_id ) {
-			return '';
+		if ( '' === $clean_id || 'block' === $clean_id || 'theme_collection_widget' === $clean_id ) {
+			return null;
 		}
 
 		if ( isset( $wp_widget_factory ) && ! empty( $wp_widget_factory->widgets ) && is_array( $wp_widget_factory->widgets ) ) {
 			foreach ( $wp_widget_factory->widgets as $class_name => $widget_obj ) {
 				if ( $widget_obj instanceof WP_Widget && sanitize_key( (string) $widget_obj->id_base ) === $clean_id ) {
-					ob_start();
-					the_widget( $class_name );
-					return ob_get_clean();
+					return array(
+						'class'  => (string) $class_name,
+						'widget' => $widget_obj,
+					);
 				}
 			}
 		}
 
-		return '';
+		return null;
+	}
+}
+
+if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
+	/**
+	 * Render a registered WordPress widget placed inside a Collection with its saved instance settings.
+	 *
+	 * @param string               $widget_id Registered widget id_base.
+	 * @param array<string, mixed> $instance  Optional saved widget configuration array.
+	 * @return string
+	 */
+	function render_embedded_collection_widget( $widget_id, $instance = array() ) {
+		$found = find_registered_widget_by_id( $widget_id );
+		if ( ! $found ) {
+			return '';
+		}
+
+		ob_start();
+		the_widget( $found['class'], is_array( $instance ) ? $instance : array() );
+		return (string) ob_get_clean();
 	}
 }
 

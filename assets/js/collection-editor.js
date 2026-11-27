@@ -93,6 +93,7 @@
 			instanceId: candidateId,
 			key: 'widget:' + candidateId,
 			pinned: false,
+			instance: {},
 		});
 	}
 
@@ -359,7 +360,9 @@
 			dragContext: null,
 			highlightedKey: null,
 			editingKey: null,
+			flushActiveWidgetSync: null,
 			requestSeq: 0,
+			widgetFormSeq: 100,
 			activeController: null,
 			searchTimer: null,
 		};
@@ -474,12 +477,16 @@
 		function syncHiddenField(markDirty) {
 			const payload = state.selectedItems.map((entry) => {
 				if (entry.type === 'widget') {
-					return {
+					const serializedWidget = {
 						type: 'widget',
 						widget_id: entry.widgetId,
 						instance_id: entry.instanceId,
 						pinned: Boolean(entry.pinned),
 					};
+					if (entry.instance && typeof entry.instance === 'object' && Object.keys(entry.instance).length > 0) {
+						serializedWidget.instance = entry.instance;
+					}
+					return serializedWidget;
 				}
 
 				if (entry.type === 'collection') {
@@ -755,6 +762,309 @@
 				});
 				mainRow.replaceChild(newInfo, info);
 			}
+		}
+
+		function cleanupWidgetEditors(containerEl) {
+			if (!containerEl || !window.tinymce || typeof window.tinymce.get !== 'function') {
+				return;
+			}
+			containerEl.querySelectorAll('textarea[id]').forEach((ta) => {
+				const editor = window.tinymce.get(ta.id);
+				if (editor && typeof editor.remove === 'function') {
+					editor.remove();
+				}
+			});
+		}
+
+		function executeInlineScripts(containerEl) {
+			containerEl.querySelectorAll('script').forEach((oldScript) => {
+				if (oldScript.type && oldScript.type !== 'text/javascript' && oldScript.type !== 'application/javascript') {
+					return;
+				}
+				const nextScript = document.createElement('script');
+				Array.from(oldScript.attributes).forEach((attr) => {
+					nextScript.setAttribute(attr.name, attr.value);
+				});
+				nextScript.textContent = oldScript.textContent;
+				oldScript.parentNode.replaceChild(nextScript, oldScript);
+			});
+		}
+
+		function getWidgetDisplayTitle(item) {
+			const customTitle = item && item.instance && typeof item.instance.title === 'string' ? item.instance.title.trim() : '';
+			return customTitle ? item.title + ' — ' + customTitle : item.title;
+		}
+
+		function updateWidgetCardSummary(card, item) {
+			const titleEl = card.querySelector('.collection-card-title');
+			if (titleEl) {
+				titleEl.textContent = getWidgetDisplayTitle(item);
+			}
+		}
+
+		function hasWidgetInstanceValues(instance) {
+			if (!instance || typeof instance !== 'object') {
+				return false;
+			}
+			return Object.keys(instance).some((k) => {
+				const val = instance[k];
+				return val !== '' && val !== false && val !== 0 && val !== null && typeof val !== 'undefined';
+			});
+		}
+
+		function buildWidgetConfigDrawer(item, index, card) {
+			const drawer = createEl('div', 'collection-override-drawer collection-widget-config-drawer');
+			const formHost = createEl('div', 'collection-widget-form-host');
+			formHost.appendChild(createEl('p', 'collection-widget-status', 'Loading widget options...'));
+			drawer.appendChild(formHost);
+
+			const footer = createEl('div', 'collection-override-footer');
+			const leftActions = createEl('div', 'collection-override-footer-left');
+
+			const resetBtn = createEl('button', 'components-button is-tertiary is-destructive', 'Reset');
+			resetBtn.type = 'button';
+			resetBtn.hidden = !hasWidgetInstanceValues(item.instance);
+			leftActions.appendChild(resetBtn);
+
+			const doneBtn = createEl('button', 'components-button is-secondary', 'Done');
+			doneBtn.type = 'button';
+			doneBtn.addEventListener('click', () => {
+				state.editingKey = null;
+				renderTargetList();
+			});
+
+			footer.appendChild(leftActions);
+			footer.appendChild(doneBtn);
+			drawer.appendChild(footer);
+
+			let sanitizeTimer = null;
+			let sanitizeController = null;
+			const formSeq = ++state.widgetFormSeq;
+			const formController = typeof AbortController === 'function' ? new AbortController() : null;
+
+			resetBtn.addEventListener('click', () => {
+				state.flushActiveWidgetSync = null;
+				if (sanitizeTimer) {
+					window.clearTimeout(sanitizeTimer);
+					sanitizeTimer = null;
+				}
+				if (sanitizeController) {
+					sanitizeController.abort();
+					sanitizeController = null;
+				}
+				state.selectedItems = state.selectedItems.map((entry, idx) =>
+					idx === index ? Object.assign({}, entry, { instance: {} }) : entry
+				);
+				syncHiddenField(true);
+				renderTargetList();
+			});
+
+			const body = new URLSearchParams({
+				action: 'render_collection_widget_form',
+				nonce: state.nonce,
+				widget_id: item.widgetId,
+				number: String(formSeq),
+				instance: JSON.stringify(item.instance && typeof item.instance === 'object' ? item.instance : {}),
+			});
+
+			const fetchOpts = {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: body.toString(),
+			};
+			if (formController) {
+				fetchOpts.signal = formController.signal;
+			}
+
+			window
+				.fetch(state.ajaxUrl, fetchOpts)
+				.then((r) => r.json())
+				.then((res) => {
+					if (!drawer.isConnected || state.editingKey !== item.key) {
+						return;
+					}
+					formHost.innerHTML = '';
+					if (!res || !res.success || !res.data) {
+						formHost.appendChild(createEl('p', 'collection-widget-status', 'Could not load widget options.'));
+						return;
+					}
+
+					const resolvedWidgetId = res.data.widgetId || (item.widgetId + '-' + formSeq);
+					const resolvedIdBase = res.data.idBase || item.widgetId;
+					const resolvedNumber = String(res.data.number || formSeq);
+
+					const widgetWrap = createEl('div', 'widget open collection-widget-form-wrap');
+					widgetWrap.id = 'widget-' + resolvedWidgetId;
+
+					const widgetInside = createEl('div', 'widget-inside');
+					widgetInside.style.display = 'block';
+
+					const formEl = createEl('form', 'collection-widget-native-form');
+					const contentEl = createEl('div', 'widget-content');
+					contentEl.innerHTML = res.data.html || '';
+
+					const widgetIdInput = createEl('input', 'widget-id');
+					widgetIdInput.type = 'hidden';
+					widgetIdInput.name = 'widget-id';
+					widgetIdInput.value = resolvedWidgetId;
+
+					const idBaseInput = createEl('input', 'id_base');
+					idBaseInput.type = 'hidden';
+					idBaseInput.name = 'id_base';
+					idBaseInput.value = resolvedIdBase;
+
+					const multiNumInput = createEl('input', 'multi_number');
+					multiNumInput.type = 'hidden';
+					multiNumInput.name = 'multi_number';
+					multiNumInput.value = resolvedNumber;
+
+					const addNewInput = createEl('input', 'add_new');
+					addNewInput.type = 'hidden';
+					addNewInput.name = 'add_new';
+					addNewInput.value = '';
+
+					const hiddenSubmit = createEl('input', 'widget-control-save');
+					hiddenSubmit.type = 'submit';
+					hiddenSubmit.name = 'savewidget';
+					hiddenSubmit.value = 'Save';
+					hiddenSubmit.hidden = true;
+
+					formEl.appendChild(contentEl);
+					formEl.appendChild(widgetIdInput);
+					formEl.appendChild(idBaseInput);
+					formEl.appendChild(multiNumInput);
+					formEl.appendChild(addNewInput);
+					formEl.appendChild(hiddenSubmit);
+					formEl.addEventListener('submit', (e) => e.preventDefault());
+
+					widgetInside.appendChild(formEl);
+					widgetWrap.appendChild(widgetInside);
+					formHost.appendChild(widgetWrap);
+
+					try {
+						executeInlineScripts(contentEl);
+					} catch (e) {}
+
+					if (window.jQuery) {
+						try {
+							window.jQuery(document).trigger('widget-added', [window.jQuery(widgetWrap)]);
+						} catch (e) {}
+					}
+
+					// Fallback for Custom HTML / Text sync-input fields if core script enhancement did not render fields container
+					const enhancedFields = contentEl.querySelector('.custom-html-widget-fields, .text-widget-fields');
+					if (!enhancedFields) {
+						contentEl.querySelectorAll('textarea.sync-input[hidden], textarea.sync-input[style*="display: none"], input.sync-input[type="hidden"]').forEach((field) => {
+							if (field.tagName === 'TEXTAREA') {
+								field.hidden = false;
+								field.style.display = 'block';
+								field.classList.add('widefat');
+							} else if (field.classList.contains('title')) {
+								field.type = 'text';
+								field.classList.add('widefat');
+							}
+						});
+					}
+
+					window.setTimeout(() => {
+						formHost.querySelectorAll('.CodeMirror').forEach((cmEl) => {
+							if (cmEl.CodeMirror && typeof cmEl.CodeMirror.refresh === 'function') {
+								cmEl.CodeMirror.refresh();
+							}
+						});
+					}, 50);
+
+					const syncWidgetFields = (delayMs) => {
+						if (sanitizeTimer) {
+							window.clearTimeout(sanitizeTimer);
+							sanitizeTimer = null;
+						}
+						if (sanitizeController) {
+							sanitizeController.abort();
+						}
+
+						const runSync = () => {
+							if (!formEl.isConnected) {
+								return;
+							}
+							if (window.tinymce && typeof window.tinymce.triggerSave === 'function') {
+								window.tinymce.triggerSave();
+							}
+
+							const formData = new FormData(formEl);
+							formData.set('action', 'sanitize_collection_widget_instance');
+							formData.set('nonce', state.nonce);
+							formData.set('widget_id', item.widgetId);
+
+							const sController = typeof AbortController === 'function' ? new AbortController() : null;
+							sanitizeController = sController;
+
+							const sOpts = {
+								method: 'POST',
+								credentials: 'same-origin',
+								body: formData,
+							};
+							if (sController) {
+								sOpts.signal = sController.signal;
+							}
+
+							window
+								.fetch(state.ajaxUrl, sOpts)
+								.then((r) => r.json())
+								.then((sRes) => {
+									if (!sRes || !sRes.success || !sRes.data) {
+										return;
+									}
+									const targetItem = state.selectedItems.find((entry) => entry.key === item.key);
+									if (!targetItem) {
+										return;
+									}
+									const nextInstance = sRes.data.instance || {};
+									state.selectedItems = state.selectedItems.map((entry) =>
+										entry.key === item.key ? Object.assign({}, entry, { instance: nextInstance }) : entry
+									);
+									syncHiddenField(true);
+									const liveCard = card.isConnected
+										? card
+										: Array.from(targetList.querySelectorAll('.collection-card')).find((el) => el.dataset.itemKey === item.key);
+									if (liveCard) {
+										updateWidgetCardSummary(liveCard, Object.assign({}, targetItem, { instance: nextInstance }));
+									}
+									if (resetBtn.isConnected) {
+										resetBtn.hidden = !hasWidgetInstanceValues(nextInstance);
+									}
+								})
+								.catch(() => {});
+						};
+
+						if (!delayMs) {
+							runSync();
+							return;
+						}
+
+						sanitizeTimer = window.setTimeout(runSync, delayMs);
+					};
+
+					state.flushActiveWidgetSync = () => syncWidgetFields(0);
+
+					if (window.jQuery) {
+						window.jQuery(formEl).on('input', () => syncWidgetFields(220));
+						window.jQuery(formEl).on('change', () => syncWidgetFields(0));
+					} else {
+						formEl.addEventListener('input', () => syncWidgetFields(220));
+						formEl.addEventListener('change', () => syncWidgetFields(0));
+					}
+				})
+				.catch((err) => {
+					if (!drawer.isConnected || (err && err.name === 'AbortError')) {
+						return;
+					}
+					formHost.innerHTML = '';
+					formHost.appendChild(createEl('p', 'collection-widget-status', 'Could not load widget options.'));
+				});
+
+			return drawer;
 		}
 
 		function buildOverrideDrawer(item, index, card) {
@@ -1170,6 +1480,11 @@
 		}
 
 		function renderTargetList() {
+			if (typeof state.flushActiveWidgetSync === 'function') {
+				state.flushActiveWidgetSync();
+				state.flushActiveWidgetSync = null;
+			}
+			cleanupWidgetEditors(targetList);
 			selectedBadge.textContent = String(state.selectedItems.length);
 			targetList.innerHTML = '';
 
@@ -1184,8 +1499,15 @@
 			}
 
 			state.selectedItems.forEach((item, index) => {
-				const isEditing = item.type === 'post' && state.editingKey === item.key;
-				const resolved = item.type === 'post' ? resolvePostDisplay(item) : { title: item.title, thumbnail: item.thumbnail, scope: 'original' };
+				const isEditing = (item.type === 'post' || item.type === 'widget') && state.editingKey === item.key;
+				const resolved =
+					item.type === 'post'
+						? resolvePostDisplay(item)
+						: {
+								title: item.type === 'widget' ? getWidgetDisplayTitle(item) : item.title,
+								thumbnail: item.thumbnail,
+								scope: 'original',
+						  };
 
 				const classes = ['collection-card'];
 				if (item.pinned) {
@@ -1226,14 +1548,18 @@
 
 				const actions = createEl('div', 'collection-card-actions');
 
-				if (item.type === 'post') {
+				if (item.type === 'post' || item.type === 'widget') {
 					const editBtn = createEl(
 						'button',
 						'components-button has-icon collection-btn-edit' + (isEditing ? ' is-pressed' : '')
 					);
 					editBtn.type = 'button';
 					editBtn.innerHTML = ICONS.edit;
-					editBtn.title = isEditing ? 'Close override panel' : 'Customize headline, image, or excerpt';
+					editBtn.title = isEditing
+						? 'Close configuration panel'
+						: item.type === 'widget'
+							? 'Configure widget options'
+							: 'Customize headline, image, or excerpt';
 					editBtn.setAttribute('aria-expanded', isEditing ? 'true' : 'false');
 					editBtn.setAttribute('aria-label', editBtn.title);
 					editBtn.addEventListener('click', () => {
@@ -1280,7 +1606,11 @@
 				card.appendChild(mainRow);
 
 				if (isEditing) {
-					card.appendChild(buildOverrideDrawer(item, index, card));
+					if (item.type === 'widget') {
+						card.appendChild(buildWidgetConfigDrawer(item, index, card));
+					} else {
+						card.appendChild(buildOverrideDrawer(item, index, card));
+					}
 				}
 
 				if (!item.pinned && !isEditing) {

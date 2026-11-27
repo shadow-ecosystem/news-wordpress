@@ -835,3 +835,49 @@ body.editor-styles-wrapper,
 	margin-top: 2px;
 	flex-shrink: 0;
 }
+
+/* Native WordPress widget configuration inside Collection Items drawer */
+.collection-widget-status {
+	margin: 0;
+	font-size: 13px;
+	color: #757575;
+}
+
+.collection-widget-form-wrap.widget {
+	margin: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+}
+
+.collection-widget-form-wrap .widget-inside {
+	display: block;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+}
+
+.collection-widget-form-wrap .widget-content p {
+	margin: 0 0 12px;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.collection-widget-form-wrap .widget-content p:last-child {
+	margin-bottom: 0;
+}
+
+.collection-widget-form-wrap .widget-content label {
+	display: inline-block;
+	margin-bottom: 4px;
+	font-size: 13px;
+	font-weight: 400;
+	color: #1e1e1e;
+}
+
+.collection-widget-form-wrap .CodeMirror {
+	height: 180px;
+	border: 1px solid #949494;
+	border-radius: 2px;
+}
