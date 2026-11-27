@@ -1030,9 +1030,9 @@
 
 			useEffect(() => {
 				if (firstClientId && !selectedId && typeof selectBlock === 'function') {
-					selectBlock(firstClientId);
+					selectBlock(firstClientId, null);
 				}
-			}, [firstClientId]);
+			}, [firstClientId, selectedId]);
 
 			return null;
 		}
@@ -1047,19 +1047,33 @@
 
 			const editorSettings = useSelect((select) => {
 				let base = {};
-				const editPost = select('core/edit-post');
+				const coreEditor = select('core/editor');
 				const blockEditor = select('core/block-editor');
-				if (editPost && typeof editPost.getEditorSettings === 'function') {
-					base = Object.assign({}, editPost.getEditorSettings());
+				if (coreEditor && typeof coreEditor.getEditorSettings === 'function') {
+					base = Object.assign({}, coreEditor.getEditorSettings());
 				} else if (blockEditor && typeof blockEditor.getSettings === 'function') {
 					base = Object.assign({}, blockEditor.getSettings());
 				}
+
+				let resolvedMediaUpload = base.mediaUpload;
+				if (!resolvedMediaUpload && props.canUploadFiles) {
+					if (window.wp.mediaUtils && typeof window.wp.mediaUtils.uploadMedia === 'function') {
+						resolvedMediaUpload = window.wp.mediaUtils.uploadMedia;
+					} else if (window.wp.editor && typeof window.wp.editor.mediaUpload === 'function') {
+						resolvedMediaUpload = window.wp.editor.mediaUpload;
+					}
+				}
+
 				return Object.assign({}, base, {
 					allowedBlockTypes: true,
 					templateLock: false,
 					hasFixedToolbar: false,
+					mediaUpload: resolvedMediaUpload,
+					__experimentalCanUserUseUnfilteredHTML: Boolean(
+						base.__experimentalCanUserUseUnfilteredHTML || props.canUnfilteredHtml
+					),
 				});
-			}, []);
+			}, [props.canUnfilteredHtml, props.canUploadFiles]);
 
 			const handleBlocksUpdate = useMemo(
 				() => (nextBlocks) => {
@@ -1178,6 +1192,8 @@
 
 			const element = window.wp.element.createElement(WidgetBlockEditorApp, {
 				item: item,
+				canUnfilteredHtml: Boolean(config.canUnfilteredHtml),
+				canUploadFiles: Boolean(config.canUploadFiles),
 				onChangeBlocks: onChangeBlocks,
 			});
 

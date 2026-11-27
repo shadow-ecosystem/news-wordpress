@@ -859,6 +859,12 @@ body.editor-styles-wrapper:not(.collection-widget-block-canvas) {
 	border-radius: 2px;
 	background-color: #ffffff;
 	min-height: 72px;
+	user-select: text;
+	overflow-x: auto;
+}
+
+.collection-widget-config-drawer .block-editor-block-contextual-toolbar {
+	display: none !important;
 }
 
 .collection-widget-block-canvas .block-editor-block-list__layout {
@@ -872,10 +878,18 @@ body.editor-styles-wrapper:not(.collection-widget-block-canvas) {
 	max-width: none;
 }
 
+.collection-widget-block-canvas img,
+.collection-widget-block-canvas video,
+.collection-widget-block-canvas audio {
+	max-width: 100%;
+	height: auto;
+}
+
 .collection-widget-block-inspector {
 	border: 1px solid #e0e0e0;
 	border-radius: 2px;
 	background-color: #ffffff;
+	user-select: text;
 }
 
 .collection-widget-block-inspector .block-editor-block-inspector__card {

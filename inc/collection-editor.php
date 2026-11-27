@@ -962,11 +962,13 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		);
 
 		$config = array(
-			'collectionId' => $collection_id,
-			'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
-			'nonce'        => wp_create_nonce( 'theme_collection_editor_nonce' ),
-			'initialQuery' => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
-			'selected'     => $selected_items,
+			'collectionId'      => $collection_id,
+			'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
+			'nonce'             => wp_create_nonce( 'theme_collection_editor_nonce' ),
+			'canUnfilteredHtml' => current_user_can( 'unfiltered_html' ),
+			'canUploadFiles'    => current_user_can( 'upload_files' ),
+			'initialQuery'      => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
+			'selected'          => $selected_items,
 		);
 		?>
 		<div class="collection-curator-wrap">
@@ -1021,7 +1023,7 @@ if ( ! function_exists( 'save_collection_items_meta' ) ) {
 		}
 
 		$sanitized = sanitize_collection_items_payload( $_POST['theme_collection_items'], (int) $post_id, true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		update_post_meta( $post_id, '_theme_collection_items', $sanitized );
+		update_post_meta( $post_id, '_theme_collection_items', wp_slash( $sanitized ) );
 	}
 }
 add_action( 'save_post_collection', 'save_collection_items_meta' );
@@ -1064,7 +1066,23 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 		wp_enqueue_style( 'wp-components' );
 		wp_enqueue_style( 'wp-block-editor' );
 		wp_enqueue_style( 'wp-block-library' );
+		wp_enqueue_style( 'wp-edit-blocks' );
 		wp_enqueue_style( 'wp-widgets' );
+
+		if ( class_exists( 'WP_Block_Type_Registry' ) ) {
+			foreach ( WP_Block_Type_Registry::get_instance()->get_all_registered() as $block_type ) {
+				if ( ! empty( $block_type->editor_style_handles ) && is_array( $block_type->editor_style_handles ) ) {
+					foreach ( $block_type->editor_style_handles as $style_handle ) {
+						wp_enqueue_style( $style_handle );
+					}
+				}
+				if ( ! empty( $block_type->style_handles ) && is_array( $block_type->style_handles ) ) {
+					foreach ( $block_type->style_handles as $style_handle ) {
+						wp_enqueue_style( $style_handle );
+					}
+				}
+			}
+		}
 
 		$rel_path = '/assets/js/collection-editor.js';
 		$abs_path = get_template_directory() . $rel_path;
@@ -1072,17 +1090,24 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 			return;
 		}
 
+		$script_deps = array(
+			'wp-element',
+			'wp-blocks',
+			'wp-block-editor',
+			'wp-components',
+			'wp-data',
+			'wp-widgets',
+		);
+		foreach ( array( 'wp-editor', 'wp-media-utils', 'wp-block-library', 'wp-edit-post' ) as $optional_dep ) {
+			if ( wp_script_is( $optional_dep, 'registered' ) ) {
+				$script_deps[] = $optional_dep;
+			}
+		}
+
 		wp_enqueue_script(
 			'theme-collection-curator',
 			get_template_directory_uri() . $rel_path,
-			array(
-				'wp-element',
-				'wp-blocks',
-				'wp-block-editor',
-				'wp-components',
-				'wp-data',
-				'wp-widgets',
-			),
+			$script_deps,
 			(string) filemtime( $abs_path ),
 			true
 		);
