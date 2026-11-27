@@ -383,12 +383,16 @@
 		leftHeader.appendChild(leftTitleRow);
 		leftHeader.appendChild(createEl('p', 'collection-panel-subtitle', 'Drag items or click Add.'));
 
-		const tabBar = createEl('div', 'collection-source-tabs');
+		const tabBar = createEl('div', 'components-tab-panel__tabs collection-source-tabs');
 		tabBar.setAttribute('role', 'tablist');
 		const tabButtons = new Map();
 
 		SOURCE_TABS.forEach((tabDef) => {
-			const tabBtn = createEl('button', 'collection-source-tab' + (tabDef.id === state.sourceType ? ' is-active' : ''), tabDef.label);
+			const tabBtn = createEl(
+				'button',
+				'components-button components-tab-panel__tabs-item collection-source-tab' + (tabDef.id === state.sourceType ? ' is-active' : ''),
+				tabDef.label
+			);
 			tabBtn.type = 'button';
 			tabBtn.setAttribute('role', 'tab');
 			tabBtn.setAttribute('aria-selected', tabDef.id === state.sourceType ? 'true' : 'false');
@@ -423,7 +427,7 @@
 		searchInput.placeholder = SOURCE_TABS[0].placeholder;
 		searchInput.setAttribute('aria-label', 'Search available items');
 
-		const clearSearchBtn = createEl('button', 'collection-search-clear');
+		const clearSearchBtn = createEl('button', 'components-button has-icon collection-search-clear');
 		clearSearchBtn.type = 'button';
 		clearSearchBtn.setAttribute('aria-label', 'Clear search');
 		clearSearchBtn.innerHTML = ICONS.clear;
@@ -437,7 +441,7 @@
 
 		const leftFooter = createEl('div', 'collection-panel-footer');
 		const paginationStatus = createEl('span', 'collection-pagination-status', '');
-		const loadMoreBtn = createEl('button', 'collection-load-more-btn', 'Load more');
+		const loadMoreBtn = createEl('button', 'components-button is-secondary collection-load-more-btn', 'Load more');
 		loadMoreBtn.type = 'button';
 		leftFooter.appendChild(paginationStatus);
 		leftFooter.appendChild(loadMoreBtn);
@@ -782,7 +786,8 @@
 			let globalSyncGroup = null;
 			let globalCheckbox = null;
 			let prevSwitchRow = null;
-			let toggleBtn = null;
+			let toggleWrap = null;
+			let toggleInput = null;
 			let toggleHelp = null;
 			function syncDrawerChrome(currentItem) {
 				let activeItem = currentItem;
@@ -802,10 +807,11 @@
 				if (globalCheckbox) {
 					globalCheckbox.checked = Boolean(activeItem.saveGlobal);
 				}
-				if (toggleBtn && toggleHelp) {
+				if (toggleWrap && toggleInput && toggleHelp) {
 					const isPrevOn = Boolean(activeItem.updatePrevious);
-					toggleBtn.classList.toggle('is-checked', isPrevOn);
-					toggleBtn.setAttribute('aria-checked', isPrevOn ? 'true' : 'false');
+					toggleWrap.classList.toggle('is-checked', isPrevOn);
+					toggleInput.checked = isPrevOn;
+					toggleInput.setAttribute('aria-checked', isPrevOn ? 'true' : 'false');
 					toggleHelp.textContent = isPrevOn
 						? 'Previous collections without custom edits will update to this override.'
 						: 'Previous collections keep their earlier content; new collections will use this update.';
@@ -972,17 +978,30 @@
 			globalSyncGroup.appendChild(checkRow);
 
 			// Switch asking whether previous collections should also update to this override
-			prevSwitchRow = createEl('div', 'collection-toggle-row');
+			prevSwitchRow = createEl('label', 'collection-toggle-row');
 			prevSwitchRow.hidden = !(hasModified && item.saveGlobal && hasPriorOrOtherCollections);
 
-			toggleBtn = createEl(
-				'button',
-				'collection-toggle-switch' + (item.updatePrevious ? ' is-checked' : '')
+			toggleWrap = createEl(
+				'span',
+				'components-form-toggle' + (item.updatePrevious ? ' is-checked' : '')
 			);
-			toggleBtn.type = 'button';
-			toggleBtn.setAttribute('role', 'switch');
-			toggleBtn.setAttribute('aria-checked', item.updatePrevious ? 'true' : 'false');
-			toggleBtn.setAttribute('aria-label', 'Update previous collections too');
+			toggleInput = createEl('input', 'components-form-toggle__input');
+			toggleInput.type = 'checkbox';
+			toggleInput.setAttribute('role', 'switch');
+			toggleInput.checked = Boolean(item.updatePrevious);
+			toggleInput.setAttribute('aria-checked', item.updatePrevious ? 'true' : 'false');
+			toggleInput.setAttribute('aria-label', 'Update previous collections too');
+			toggleInput.addEventListener('change', () => {
+				updatePostOverrideItem(index, (copy) => {
+					copy.updatePrevious = toggleInput.checked;
+					return copy;
+				});
+				renderTargetList();
+			});
+
+			toggleWrap.appendChild(toggleInput);
+			toggleWrap.appendChild(createEl('span', 'components-form-toggle__track'));
+			toggleWrap.appendChild(createEl('span', 'components-form-toggle__thumb'));
 
 			const toggleTextWrap = createEl('span', 'collection-override-checkbox-text', 'Update previous collections too');
 			toggleHelp = createEl(
@@ -994,21 +1013,7 @@
 			);
 			toggleTextWrap.appendChild(toggleHelp);
 
-			const flipPreviousToggle = () => {
-				updatePostOverrideItem(index, (copy) => {
-					copy.updatePrevious = !copy.updatePrevious;
-					return copy;
-				});
-				renderTargetList();
-			};
-			toggleBtn.addEventListener('click', flipPreviousToggle);
-			prevSwitchRow.addEventListener('click', (event) => {
-				if (event.target !== toggleBtn) {
-					flipPreviousToggle();
-				}
-			});
-
-			prevSwitchRow.appendChild(toggleBtn);
+			prevSwitchRow.appendChild(toggleWrap);
 			prevSwitchRow.appendChild(toggleTextWrap);
 			globalSyncGroup.appendChild(prevSwitchRow);
 			drawer.appendChild(globalSyncGroup);
@@ -1017,7 +1022,7 @@
 			const footer = createEl('div', 'collection-override-footer');
 			const leftActions = createEl('div', 'collection-override-footer-left');
 
-			resetLocalBtn = createEl('button', 'collection-link-btn is-danger', 'Reset');
+			resetLocalBtn = createEl('button', 'components-button is-tertiary is-destructive', 'Reset');
 			resetLocalBtn.type = 'button';
 			resetLocalBtn.hidden = !hasModified;
 			resetLocalBtn.addEventListener('click', () => {
@@ -1032,7 +1037,7 @@
 			leftActions.appendChild(resetLocalBtn);
 
 			if (!item.clearGlobal && hasOverrideValues(globalOv)) {
-				const clearGlobalBtn = createEl('button', 'collection-link-btn is-danger', 'Clear global');
+				const clearGlobalBtn = createEl('button', 'components-button is-tertiary is-destructive', 'Clear global');
 				clearGlobalBtn.type = 'button';
 				clearGlobalBtn.addEventListener('click', () => {
 					updatePostOverrideItem(index, (copy) => {
@@ -1045,7 +1050,7 @@
 				leftActions.appendChild(clearGlobalBtn);
 			}
 
-			const doneBtn = createEl('button', 'collection-btn collection-btn-outline', 'Done');
+			const doneBtn = createEl('button', 'components-button is-secondary', 'Done');
 			doneBtn.type = 'button';
 			doneBtn.addEventListener('click', () => {
 				state.editingKey = null;
@@ -1115,7 +1120,7 @@
 				);
 
 				const actions = createEl('div', 'collection-card-actions');
-				const addBtn = createEl('button', 'collection-btn');
+				const addBtn = createEl('button', 'components-button is-secondary collection-add-btn');
 				addBtn.type = 'button';
 
 				if (isAdded) {
@@ -1224,7 +1229,7 @@
 				if (item.type === 'post') {
 					const editBtn = createEl(
 						'button',
-						'collection-btn collection-btn-icon collection-btn-edit' + (isEditing ? ' is-active' : '')
+						'components-button has-icon collection-btn-edit' + (isEditing ? ' is-pressed' : '')
 					);
 					editBtn.type = 'button';
 					editBtn.innerHTML = ICONS.edit;
@@ -1240,7 +1245,7 @@
 
 				const pinBtn = createEl(
 					'button',
-					'collection-btn collection-btn-icon collection-btn-pin' + (item.pinned ? ' is-active' : '')
+					'components-button has-icon collection-btn-pin' + (item.pinned ? ' is-pressed' : '')
 				);
 				pinBtn.type = 'button';
 				pinBtn.innerHTML = item.pinned ? ICONS.pinFilled : ICONS.pinOutline;
@@ -1257,7 +1262,7 @@
 				});
 				actions.appendChild(pinBtn);
 
-				const removeBtn = createEl('button', 'collection-btn collection-btn-icon collection-btn-remove');
+				const removeBtn = createEl('button', 'components-button has-icon is-destructive collection-btn-remove');
 				removeBtn.type = 'button';
 				removeBtn.innerHTML = ICONS.remove;
 				removeBtn.title = 'Remove from collection';

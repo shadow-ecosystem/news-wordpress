@@ -136,10 +136,12 @@ if ( ! function_exists( 'enqueue_collection_editor_assets' ) ) {
 			return;
 		}
 
+		$deps = wp_style_is( 'wp-components', 'registered' ) ? array( 'wp-components' ) : array();
+
 		wp_enqueue_style(
 			'theme-collection-editor',
 			get_template_directory_uri() . $rel_path,
-			array(),
+			$deps,
 			(string) filemtime( $abs_path )
 		);
 	}
