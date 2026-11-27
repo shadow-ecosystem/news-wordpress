@@ -36,12 +36,7 @@ $mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attrib
 				}
 
 				if ( function_exists( 'render_header_right_widget_slot' ) ) {
-					$desktop_widget = render_header_right_widget_slot( 'desktop' );
-					if ( '' !== $desktop_widget ) {
-						echo $desktop_widget; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-					} elseif ( is_customize_preview() ) {
-						echo '<div class="header-right-widget-area" hidden></div>';
-					}
+					echo render_header_right_widget_slot( 'desktop' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				?>
 
@@ -103,12 +98,7 @@ $mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attrib
 	</header>
 	<?php
 	if ( function_exists( 'render_header_right_widget_slot' ) ) {
-		$mobile_widget = render_header_right_widget_slot( 'mobile' );
-		if ( '' !== $mobile_widget ) {
-			echo $mobile_widget; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		} elseif ( is_customize_preview() ) {
-			echo '<div class="header-mobile-widget-strip" hidden></div>';
-		}
+		echo render_header_right_widget_slot( 'mobile' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 	?>
 </div>

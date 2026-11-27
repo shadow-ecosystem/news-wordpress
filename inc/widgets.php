@@ -310,7 +310,7 @@ if ( ! function_exists( 'handle_search_widget_collections_ajax' ) ) {
 	function handle_search_widget_collections_ajax() {
 		check_ajax_referer( 'theme_collection_widget_search', 'nonce' );
 
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( 'edit_posts' ) && ! current_user_can( 'edit_theme_options' ) ) {
 			wp_send_json_error(
 				array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ),
 				403
