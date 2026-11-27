@@ -144,6 +144,63 @@ if ( ! function_exists( 'enqueue_collection_editor_assets' ) ) {
 }
 add_action( 'enqueue_block_assets', 'enqueue_collection_editor_assets' );
 
+if ( ! function_exists( 'seed_default_collections' ) ) {
+	/**
+	 * Seed default Collection posts once when the collection seed version advances.
+	 */
+	function seed_default_collections() {
+		if ( ! post_type_exists( 'collection' ) ) {
+			return;
+		}
+
+		$seed_version = 'collection-seed-1';
+		if ( get_option( 'theme_collection_seed_version' ) === $seed_version ) {
+			return;
+		}
+
+		$default_collections = array(
+			array(
+				'title' => 'Header Pinned',
+				'slug'  => 'header-pinned',
+			),
+		);
+
+		foreach ( $default_collections as $collection_data ) {
+			$existing = get_posts(
+				array(
+					'post_type'      => 'collection',
+					'name'           => $collection_data['slug'],
+					'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+				)
+			);
+
+			if ( ! empty( $existing ) ) {
+				continue;
+			}
+
+			$inserted_id = wp_insert_post(
+				array(
+					'post_type'    => 'collection',
+					'post_title'   => $collection_data['title'],
+					'post_name'    => $collection_data['slug'],
+					'post_status'  => 'publish',
+					'post_content' => '',
+				),
+				true
+			);
+
+			if ( is_wp_error( $inserted_id ) ) {
+				return;
+			}
+		}
+
+		update_option( 'theme_collection_seed_version', $seed_version );
+	}
+}
+add_action( 'init', 'seed_default_collections', 20 );
+
 if ( ! function_exists( 'flush_post_types_rewrite_rules' ) ) {
 	/**
 	 * Flush rewrite rules when switching to this theme.
