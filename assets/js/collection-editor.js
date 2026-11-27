@@ -173,6 +173,56 @@
 		}
 	}
 
+	function syncTitleCanvasHeight() {
+		const visualEditor = document.querySelector('.editor-visual-editor, .edit-post-visual-editor');
+		const iframe = document.querySelector('iframe[name="editor-canvas"]');
+		if (!visualEditor || !iframe) {
+			return;
+		}
+
+		const applyMeasuredHeight = () => {
+			try {
+				const doc = iframe.contentDocument;
+				if (!doc || !doc.body) {
+					return;
+				}
+				const wrapper = doc.querySelector('.editor-styles-wrapper') || doc.body;
+				const titleBlock = doc.querySelector('.editor-visual-editor__post-title-wrapper, .edit-post-visual-editor__post-title-wrapper');
+				const measured = Math.ceil((wrapper || titleBlock).getBoundingClientRect().height);
+				if (measured > 0) {
+					const targetHeight = Math.max(76, measured + 2);
+					visualEditor.style.setProperty('flex', '0 0 ' + targetHeight + 'px', 'important');
+					visualEditor.style.setProperty('flex-basis', targetHeight + 'px', 'important');
+					visualEditor.style.setProperty('min-height', targetHeight + 'px', 'important');
+					visualEditor.style.setProperty('height', targetHeight + 'px', 'important');
+					visualEditor.style.setProperty('max-height', targetHeight + 'px', 'important');
+				}
+			} catch (e) {}
+		};
+
+		const bindIframeObservers = () => {
+			applyMeasuredHeight();
+			try {
+				const doc = iframe.contentDocument;
+				if (!doc || !doc.body || doc.body.dataset.curatorTitleObserved === '1') {
+					return;
+				}
+				doc.body.dataset.curatorTitleObserved = '1';
+				if (typeof ResizeObserver === 'function') {
+					const ro = new ResizeObserver(applyMeasuredHeight);
+					ro.observe(doc.querySelector('.editor-styles-wrapper') || doc.body);
+				}
+				doc.body.addEventListener('input', applyMeasuredHeight);
+			} catch (e) {}
+		};
+
+		if (iframe.dataset.curatorLoadBound !== '1') {
+			iframe.dataset.curatorLoadBound = '1';
+			iframe.addEventListener('load', bindIframeObservers);
+		}
+		bindIframeObservers();
+	}
+
 	function ensureMetaBoxesPaneOpen() {
 		if (window.wp && window.wp.data && window.wp.data.dispatch) {
 			try {
@@ -183,6 +233,7 @@
 
 	function initCollectionCurator() {
 		ensureMetaBoxesPaneOpen();
+		syncTitleCanvasHeight();
 		const rootEl = document.getElementById('collection-curator-root');
 		const stateField = document.getElementById('collection-items-input');
 		if (!rootEl || !stateField || rootEl.dataset.initialized === '1') {
@@ -721,17 +772,23 @@
 		initCollectionCurator();
 	}
 
-	// Re-check if Gutenberg renders metaboxes asynchronously after DOMContentLoaded
+	// Re-check if Gutenberg renders metaboxes or editor-canvas iframe asynchronously after DOMContentLoaded
 	const observer = new MutationObserver(() => {
 		const rootEl = document.getElementById('collection-curator-root');
+		const iframe = document.querySelector('iframe[name="editor-canvas"]');
 		if (rootEl && rootEl.dataset.initialized !== '1') {
 			initCollectionCurator();
-			if (rootEl.dataset.initialized === '1') {
-				observer.disconnect();
-			}
+		} else if (iframe && iframe.dataset.curatorLoadBound !== '1') {
+			syncTitleCanvasHeight();
+		}
+		if (
+			document.getElementById('collection-curator-root')?.dataset.initialized === '1' &&
+			document.querySelector('iframe[name="editor-canvas"]')?.dataset.curatorLoadBound === '1'
+		) {
+			observer.disconnect();
 		}
 	});
-	if (document.body && !document.getElementById('collection-curator-root')?.dataset.initialized) {
+	if (document.body) {
 		observer.observe(document.body, { childList: true, subtree: true });
 	}
 })();
