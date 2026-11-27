@@ -35,16 +35,33 @@
 		}
 	} );
 
-	document.addEventListener( 'change', function ( event ) {
-		var select = event.target;
-		if ( ! select || ! select.hasAttribute( 'data-action-icon-select' ) ) return;
+	function setCustomIconError( box, message ) {
+		var errEl = box && box.querySelector( '[data-action-custom-icon-error]' );
+		if ( ! errEl ) return;
+		errEl.textContent = message || '';
+		errEl.style.display = message ? '' : 'none';
+	}
 
-		var box = select.closest( '.theme-action-fields' );
-		var customWrap = box && box.querySelector( '[data-action-custom-icon-wrap]' );
-		if ( customWrap ) {
-			customWrap.style.display = ( select.value === 'custom' ) ? '' : 'none';
+	function syncCustomIconButtons( box, hasIcon ) {
+		var pickBtn  = box.querySelector( '[data-action-custom-icon-pick]' );
+		var clearBtn = box.querySelector( '[data-action-custom-icon-clear]' );
+		if ( pickBtn ) {
+			pickBtn.textContent = hasIcon
+				? ( pickBtn.getAttribute( 'data-label-set' ) || 'Change SVG' )
+				: ( pickBtn.getAttribute( 'data-label-empty' ) || 'Upload SVG' );
 		}
-	} );
+		if ( clearBtn ) {
+			clearBtn.style.display = hasIcon ? '' : 'none';
+		}
+	}
+
+	function isSvgMediaItem( data ) {
+		if ( ! data ) return false;
+		var mime    = ( data.mime || '' ).toLowerCase();
+		var subtype = ( data.subtype || '' ).toLowerCase();
+		var url     = ( data.url || data.filename || '' ).toLowerCase();
+		return mime === 'image/svg+xml' || subtype === 'svg' || /\.svg(\?.*)?$/.test( url );
+	}
 
 	document.addEventListener( 'click', function ( event ) {
 		var target = event.target;
@@ -76,33 +93,48 @@
 		if ( target.hasAttribute( 'data-action-custom-icon-clear' ) ) {
 			var idInput = box.querySelector( '[data-action-custom-icon-id]' );
 			var preview = box.querySelector( '[data-action-custom-icon-preview]' );
-			if ( idInput ) idInput.value = '';
+			if ( idInput ) {
+				idInput.value = '';
+				idInput.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			}
 			if ( preview ) preview.innerHTML = '';
+			setCustomIconError( box, '' );
+			syncCustomIconButtons( box, false );
 		} else if ( target.hasAttribute( 'data-action-custom-icon-pick' ) ) {
 			if ( typeof wp === 'undefined' || ! wp.media ) return;
 			event.preventDefault();
 			var frame = wp.media( {
-				title: 'Select Header Action Icon',
-				button: { text: 'Use Icon' },
+				title: 'Upload or Select SVG Icon',
+				button: { text: 'Use SVG Icon' },
 				multiple: false,
-				library: { type: 'image' }
+				library: { type: 'image/svg+xml' }
 			} );
 			frame.on( 'select', function () {
 				var selection = frame.state().get( 'selection' ).first();
 				if ( ! selection ) return;
 				var data = selection.toJSON();
-				var idField = box.querySelector( '[data-action-custom-icon-id]' );
+				if ( ! isSvgMediaItem( data ) ) {
+					setCustomIconError( box, 'Please upload or select a valid .svg file.' );
+					return;
+				}
+				var idField    = box.querySelector( '[data-action-custom-icon-id]' );
 				var previewBox = box.querySelector( '[data-action-custom-icon-preview]' );
-				if ( idField ) idField.value = data.id || '';
+				if ( idField ) {
+					idField.value = data.id || '';
+					idField.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+				}
 				if ( previewBox && data.url ) {
 					var img = document.createElement( 'img' );
 					img.src = data.url;
 					img.alt = '';
 					img.style.maxWidth = '22px';
 					img.style.maxHeight = '22px';
+					img.style.display = 'block';
 					previewBox.innerHTML = '';
 					previewBox.appendChild( img );
 				}
+				setCustomIconError( box, '' );
+				syncCustomIconButtons( box, true );
 			} );
 			frame.open();
 		}

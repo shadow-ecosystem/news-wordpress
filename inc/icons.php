@@ -61,26 +61,96 @@ if ( ! function_exists( 'get_header_svg_icon' ) ) {
 	}
 }
 
-if ( ! function_exists( 'render_uploaded_action_icon' ) ) {
+if ( ! function_exists( 'is_svg_attachment' ) ) {
 	/**
-	 * Render a user-uploaded attachment icon (inline sanitized SVG or img tag).
+	 * Determine whether a Media Library attachment is an SVG file.
 	 *
-	 * @param int $attachment_id Attachment ID from Media Library.
+	 * @param int $attachment_id Attachment ID.
+	 * @return bool
+	 */
+	function is_svg_attachment( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		if ( ! $attachment_id ) {
+			return false;
+		}
+
+		if ( 'image/svg+xml' === get_post_mime_type( $attachment_id ) ) {
+			return true;
+		}
+
+		$file = get_attached_file( $attachment_id );
+		return is_string( $file ) && 'svg' === strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
+	}
+}
+
+if ( ! function_exists( 'inject_svg_icon_attributes' ) ) {
+	/**
+	 * Merge CSS classes and aria-hidden onto a sanitized root <svg> element without duplicate attributes.
+	 *
+	 * @param string $svg_markup Sanitized SVG markup.
+	 * @param string $classes    Space-separated CSS class names.
 	 * @return string
 	 */
-	function render_uploaded_action_icon( $attachment_id ) {
+	function inject_svg_icon_attributes( $svg_markup, $classes ) {
+		$classes = trim( preg_replace( '/\s+/', ' ', (string) $classes ) );
+
+		if ( class_exists( 'DOMDocument' ) ) {
+			$prev_errors = libxml_use_internal_errors( true );
+			$dom         = new DOMDocument();
+			$loaded      = $dom->loadXML( $svg_markup, LIBXML_NONET | LIBXML_NOENT );
+			libxml_clear_errors();
+			libxml_use_internal_errors( $prev_errors );
+
+			if ( $loaded && $dom->documentElement && 'svg' === strtolower( $dom->documentElement->nodeName ) ) {
+				$root     = $dom->documentElement;
+				$existing = trim( (string) $root->getAttribute( 'class' ) );
+				$merged   = implode( ' ', array_unique( array_filter( preg_split( '/\s+/', trim( $existing . ' ' . $classes ) ) ) ) );
+
+				if ( '' !== $merged ) {
+					$root->setAttribute( 'class', $merged );
+				}
+				$root->setAttribute( 'aria-hidden', 'true' );
+				return $dom->saveXML( $root );
+			}
+		}
+
+		$cleaned = preg_replace( '/(<svg\b[^>]*?)\s+aria-hidden\s*=\s*(?:"[^"]*"|\'[^\']*\')/i', '$1', $svg_markup, 1 );
+		if ( preg_match( '/<svg\b[^>]*\bclass\s*=\s*(["\'])(.*?)\1/i', $cleaned ) ) {
+			$cleaned = preg_replace(
+				'/(<svg\b[^>]*\bclass\s*=\s*(["\']))(.*?)(\2)/i',
+				'$1$3 ' . esc_attr( $classes ) . '$4',
+				$cleaned,
+				1
+			);
+			return preg_replace( '/<svg\b/i', '<svg aria-hidden="true"', $cleaned, 1 );
+		}
+
+		return preg_replace( '/<svg\b/i', '<svg aria-hidden="true" class="' . esc_attr( $classes ) . '"', $cleaned, 1 );
+	}
+}
+
+if ( ! function_exists( 'render_uploaded_action_icon' ) ) {
+	/**
+	 * Render a user-uploaded SVG attachment icon (or legacy raster fallback).
+	 *
+	 * @param int    $attachment_id Attachment ID from Media Library.
+	 * @param string $svg_class     Additional CSS class(es) to merge onto the <svg> element.
+	 * @return string
+	 */
+	function render_uploaded_action_icon( $attachment_id, $svg_class = '' ) {
 		$attachment_id = absint( $attachment_id );
 		if ( ! $attachment_id ) {
 			return '';
 		}
 
-		if ( 'image/svg+xml' === get_post_mime_type( $attachment_id ) && function_exists( 'clean_svg_markup' ) ) {
+		if ( is_svg_attachment( $attachment_id ) && function_exists( 'clean_svg_markup' ) ) {
 			$file = get_attached_file( $attachment_id );
 			if ( $file && is_readable( $file ) ) {
 				$raw       = file_get_contents( $file );
 				$sanitized = clean_svg_markup( $raw );
 				if ( is_string( $sanitized ) && false !== stripos( $sanitized, '<svg' ) ) {
-					return preg_replace( '/<svg\b/i', '<svg aria-hidden="true" class="header-action-custom-svg"', $sanitized, 1 );
+					$classes = trim( 'header-action-custom-svg ' . $svg_class );
+					return inject_svg_icon_attributes( $sanitized, $classes );
 				}
 			}
 		}
@@ -90,6 +160,7 @@ if ( ! function_exists( 'render_uploaded_action_icon' ) ) {
 			return '';
 		}
 
-		return '<img class="header-action-custom-img" src="' . esc_url( $src ) . '" alt="" aria-hidden="true" width="24" height="24">';
+		$img_classes = trim( 'header-action-custom-img ' . $svg_class );
+		return '<img class="' . esc_attr( $img_classes ) . '" src="' . esc_url( $src ) . '" alt="" aria-hidden="true" width="24" height="24">';
 	}
 }

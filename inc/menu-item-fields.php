@@ -3,25 +3,6 @@
  * Custom color and Header Action controls for any WordPress menu item in Appearance -> Menus.
  */
 
-if ( ! function_exists( 'get_action_icon_choices' ) ) {
-	/**
-	 * Return allowed Header Actions icon choices.
-	 *
-	 * @return array<string, string>
-	 */
-	function get_action_icon_choices() {
-		return array(
-			'auto'   => __( 'Auto (detect from title/URL)', 'prothom-alo' ),
-			'none'   => __( 'None (Text only)', 'prothom-alo' ),
-			'search' => __( 'Search Icon', 'prothom-alo' ),
-			'epaper' => __( 'E-Paper Icon', 'prothom-alo' ),
-			'globe'  => __( 'Globe / Edition Icon', 'prothom-alo' ),
-			'user'   => __( 'User / Login Icon', 'prothom-alo' ),
-			'custom' => __( 'Custom Image / SVG Icon', 'prothom-alo' ),
-		);
-	}
-}
-
 if ( ! function_exists( 'get_action_mobile_visibility_choices' ) ) {
 	/**
 	 * Return allowed mobile visibility options for Header Action items.
@@ -66,9 +47,9 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 	 * @return array{bg_color:string,text_color:string,icon:string,custom_icon_id:int,mobile_visibility:string}
 	 */
 	function get_menu_item_action_settings( $item_id ) {
-		$item_id      = absint( $item_id );
-		$icon_choices = get_action_icon_choices();
-		$vis_choices  = get_action_mobile_visibility_choices();
+		$item_id       = absint( $item_id );
+		$allowed_icons = array( 'auto', 'none', 'search', 'epaper', 'globe', 'user', 'custom' );
+		$vis_choices   = get_action_mobile_visibility_choices();
 
 		$raw_bg = (string) get_post_meta( $item_id, '_theme_menu_bg_color', true );
 		if ( '' === $raw_bg ) {
@@ -84,7 +65,7 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 		return array(
 			'bg_color'          => $bg_color ? $bg_color : '',
 			'text_color'        => $text_color ? $text_color : '',
-			'icon'              => array_key_exists( $icon, $icon_choices ) ? $icon : 'auto',
+			'icon'              => in_array( $icon, $allowed_icons, true ) ? $icon : 'auto',
 			'custom_icon_id'    => $custom_id,
 			'mobile_visibility' => array_key_exists( $mobile_vis, $vis_choices ) ? $mobile_vis : 'auto',
 		);
@@ -148,13 +129,16 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 	 * @param WP_Post $item    Menu item post object.
 	 */
 	function render_action_menu_item_fields( $item_id, $item ) {
-		$settings     = get_menu_item_action_settings( $item_id );
-		$icon_choices = get_action_icon_choices();
-		$vis_choices  = get_action_mobile_visibility_choices();
-		$preview_url  = $settings['custom_icon_id'] ? wp_get_attachment_image_url( $settings['custom_icon_id'], 'thumbnail' ) : '';
+		$settings    = get_menu_item_action_settings( $item_id );
+		$vis_choices = get_action_mobile_visibility_choices();
+		$custom_id   = $settings['custom_icon_id'];
+		$svg_preview = $custom_id && function_exists( 'render_uploaded_action_icon' )
+			? render_uploaded_action_icon( $custom_id )
+			: '';
+		$has_svg     = ( '' !== $svg_preview );
 		?>
 		<div class="theme-action-fields description description-wide" style="margin: 10px 0; padding: 10px; border: 1px solid #dcdcde; background: #f9f9f9;">
-			<strong style="display: block; margin-bottom: 6px;"><?php esc_html_e( 'Menu Item Colors & Actions', 'prothom-alo' ); ?></strong>
+			<strong style="display: block; margin-bottom: 6px;"><?php esc_html_e( 'Menu Item Colors, SVG Icon & Actions', 'prothom-alo' ); ?></strong>
 
 			<?php
 			render_menu_color_picker_row(
@@ -178,38 +162,37 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 			);
 			?>
 
-			<p class="description description-wide" style="margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #dcdcde;">
-				<label for="edit-menu-item-action-icon-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Header Action Icon (used in Header Actions menu)', 'prothom-alo' ); ?>
-					<select
-						id="edit-menu-item-action-icon-<?php echo esc_attr( $item_id ); ?>"
-						class="widefat"
-						name="menu_item_action_icon[<?php echo esc_attr( $item_id ); ?>]"
-						data-action-icon-select
-					>
-						<?php foreach ( $icon_choices as $value => $label ) : ?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['icon'], $value ); ?>><?php echo esc_html( $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
+			<div class="description description-wide" data-action-custom-icon-wrap style="margin: 10px 0 6px; padding-top: 8px; border-top: 1px solid #dcdcde;">
+				<label style="display: block; margin-bottom: 4px;">
+					<?php esc_html_e( 'SVG Icon (upload or choose .svg)', 'prothom-alo' ); ?>
 				</label>
-			</p>
-
-			<div class="description description-wide" data-action-custom-icon-wrap style="margin: 6px 0; <?php echo 'custom' === $settings['icon'] ? '' : 'display: none;'; ?>">
 				<input
 					type="hidden"
 					name="menu_item_action_custom_icon_id[<?php echo esc_attr( $item_id ); ?>]"
-					value="<?php echo esc_attr( $settings['custom_icon_id'] ); ?>"
+					value="<?php echo esc_attr( $custom_id ); ?>"
 					data-action-custom-icon-id
 				>
-				<div style="display: flex; align-items: center; gap: 8px;">
-					<span data-action-custom-icon-preview style="display: inline-flex; width: 24px; height: 24px; align-items: center; justify-content: center; border: 1px solid #dcdcde; background: #fff;">
-						<?php if ( $preview_url ) : ?>
-							<img src="<?php echo esc_url( $preview_url ); ?>" alt="" style="max-width: 22px; max-height: 22px;">
+				<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+					<span data-action-custom-icon-preview style="display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; border: 1px solid #dcdcde; background: #fff; border-radius: 2px; overflow: hidden;">
+						<?php if ( $has_svg ) : ?>
+							<?php echo $svg_preview; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						<?php endif; ?>
 					</span>
-					<button type="button" class="button button-small" data-action-custom-icon-pick><?php esc_html_e( 'Choose SVG/Image', 'prothom-alo' ); ?></button>
-					<button type="button" class="button button-small" data-action-custom-icon-clear><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
+					<button
+						type="button"
+						class="button button-small"
+						data-action-custom-icon-pick
+						data-label-empty="<?php esc_attr_e( 'Upload SVG', 'prothom-alo' ); ?>"
+						data-label-set="<?php esc_attr_e( 'Change SVG', 'prothom-alo' ); ?>"
+					><?php echo $has_svg ? esc_html__( 'Change SVG', 'prothom-alo' ) : esc_html__( 'Upload SVG', 'prothom-alo' ); ?></button>
+					<button
+						type="button"
+						class="button button-small"
+						data-action-custom-icon-clear
+						style="<?php echo $has_svg ? '' : 'display: none;'; ?>"
+					><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
 				</div>
+				<p class="description" data-action-custom-icon-error style="display: none; color: #d63638; margin: 4px 0 0;"></p>
 			</div>
 
 			<p class="description description-wide" style="margin: 8px 0 2px;">
@@ -273,19 +256,10 @@ if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 
 		save_menu_color_meta( $menu_item_db_id, 'menu_item_text_color', '_theme_menu_text_color' );
 
-		$icon_choices = get_action_icon_choices();
-		if ( isset( $_POST['menu_item_action_icon'][ $menu_item_db_id ] ) ) {
-			$icon = sanitize_key( wp_unslash( $_POST['menu_item_action_icon'][ $menu_item_db_id ] ) );
-			if ( array_key_exists( $icon, $icon_choices ) && 'auto' !== $icon ) {
-				update_post_meta( $menu_item_db_id, '_theme_action_icon', $icon );
-			} else {
-				delete_post_meta( $menu_item_db_id, '_theme_action_icon' );
-			}
-		}
-
 		if ( isset( $_POST['menu_item_action_custom_icon_id'][ $menu_item_db_id ] ) ) {
 			$custom_id = absint( wp_unslash( $_POST['menu_item_action_custom_icon_id'][ $menu_item_db_id ] ) );
-			if ( $custom_id > 0 ) {
+			$is_valid  = $custom_id > 0 && ( ! function_exists( 'is_svg_attachment' ) || is_svg_attachment( $custom_id ) );
+			if ( $is_valid ) {
 				update_post_meta( $menu_item_db_id, '_theme_action_custom_icon_id', $custom_id );
 			} else {
 				delete_post_meta( $menu_item_db_id, '_theme_action_custom_icon_id' );
@@ -317,6 +291,13 @@ if ( ! function_exists( 'enqueue_menu_admin_assets' ) ) {
 		}
 
 		wp_enqueue_media();
+
+		wp_register_style( 'theme-menu-item-fields', false, array(), '1.0.0' );
+		wp_enqueue_style( 'theme-menu-item-fields' );
+		wp_add_inline_style(
+			'theme-menu-item-fields',
+			'[data-action-custom-icon-preview] svg, [data-action-custom-icon-preview] img { width: 22px; height: 22px; max-width: 22px; max-height: 22px; display: block; object-fit: contain; }'
+		);
 
 		$script_rel  = '/assets/js/menu-item-fields.js';
 		$script_path = get_template_directory() . $script_rel;

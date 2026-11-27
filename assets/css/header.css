@@ -754,6 +754,33 @@ body.admin-bar .site-header.headroom--unpinned {
 	color: var(--black87);
 }
 
+.header-main-nav-link.has-menu-icon {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--space0_4);
+}
+
+.header-main-nav-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	flex-shrink: 0;
+}
+
+.header-main-nav-icon svg,
+.header-main-nav-icon img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+}
+
+.header-main-nav-icon svg path {
+	transition: fill var(--trans-duration), stroke var(--trans-duration);
+}
+
 .header-main-nav-link.has-menu-bg {
 	display: inline-flex;
 	align-items: center;
@@ -1047,8 +1074,9 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-action-custom-icon svg,
 .header-action-custom-icon img,
-.header-action-custom-svg,
-.header-action-custom-img {
+.header-action-custom-icon .header-action-custom-svg,
+.header-action-custom-icon .header-action-custom-img {
+	display: block;
 	width: 24px;
 	height: 24px;
 	object-fit: contain;

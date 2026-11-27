@@ -53,11 +53,12 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 								: array( 'classes' => array(), 'style' => '' );
 							$ql_classes = array_merge( array( 'drawer-quick-link' ), $ql_color['classes'] );
 							?>
+							<?php $ql_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $quick_link ) : '<span>' . esc_html( $quick_link['title'] ) . '</span>'; ?>
 							<?php if ( ! empty( $quick_link['is_unlinked'] ) ) : ?>
 								<?php $ql_classes[] = 'is-unlinked'; ?>
-								<span class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo $ql_color['style']; ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></span>
+								<span class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo $ql_color['style']; ?>><?php echo $ql_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 							<?php else : ?>
-								<a class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?><?php echo $ql_color['style']; ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></a>
+								<a class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?><?php echo $ql_color['style']; ?>><?php echo $ql_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 							<?php endif; ?>
 						<?php endforeach; ?>
 					</nav>
@@ -78,11 +79,12 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 								?>
 								<tr class="drawer-category-row">
 									<td class="drawer-category-cell-title">
+										<?php $row_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $row ) : '<span>' . esc_html( $row['title'] ) . '</span>'; ?>
 										<?php if ( ! empty( $row['is_placeholder'] ) ) : ?>
 											<?php $title_classes[] = 'is-placeholder'; ?>
-											<span class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo $row_color['style']; ?>><span><?php echo esc_html( $row['title'] ); ?></span></span>
+											<span class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo $row_color['style']; ?>><?php echo $row_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 										<?php else : ?>
-											<a class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?><?php echo $row_color['style']; ?>><span><?php echo esc_html( $row['title'] ); ?></span></a>
+											<a class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?><?php echo $row_color['style']; ?>><?php echo $row_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 										<?php endif; ?>
 									</td>
 									<td class="drawer-category-cell-arrow">
@@ -107,11 +109,12 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 													: array( 'classes' => array(), 'style' => '' );
 												$sub_classes = array_merge( array( 'drawer-sublink' ), $sub_color['classes'] );
 												?>
+												<?php $sub_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $sublink ) : '<span>' . esc_html( $sublink['title'] ) . '</span>'; ?>
 												<?php if ( ! empty( $sublink['is_unlinked'] ) ) : ?>
 													<?php $sub_classes[] = 'is-unlinked'; ?>
-													<span class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo $sub_color['style']; ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></span>
+													<span class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo $sub_color['style']; ?>><?php echo $sub_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
 												<?php else : ?>
-													<a class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?><?php echo $sub_color['style']; ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></a>
+													<a class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?><?php echo $sub_color['style']; ?>><?php echo $sub_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 												<?php endif; ?>
 											<?php endforeach; ?>
 										</div>
