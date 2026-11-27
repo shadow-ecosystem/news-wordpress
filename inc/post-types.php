@@ -31,32 +31,30 @@ if ( ! function_exists( 'register_collection_post_type' ) ) {
 		);
 
 		$args = array(
-			'labels'             => $labels,
-			'public'             => true,
-			'publicly_queryable' => true,
-			'show_ui'            => true,
-			'show_in_menu'       => true,
-			'show_in_nav_menus'  => true,
-			'show_in_admin_bar'  => true,
-			'show_in_rest'       => true,
-			'query_var'          => true,
-			'rewrite'            => array(
-				'slug'       => 'collection',
-				'with_front' => false,
-			),
-			'capability_type'    => 'post',
-			'has_archive'        => true,
-			'hierarchical'       => false,
-			'menu_position'      => 5,
-			'menu_icon'          => 'dashicons-grid-view',
-			'supports'           => array( 'title', 'editor' ),
-			'template'           => array(),
-			'template_lock'      => 'all',
+			'labels'              => $labels,
+			'public'              => false,
+			'publicly_queryable'  => false,
+			'exclude_from_search' => true,
+			'show_ui'             => true,
+			'show_in_menu'        => true,
+			'show_in_nav_menus'   => false,
+			'show_in_admin_bar'   => true,
+			'show_in_rest'        => true,
+			'query_var'           => false,
+			'rewrite'             => false,
+			'capability_type'     => 'post',
+			'has_archive'         => false,
+			'hierarchical'        => false,
+			'menu_position'       => 5,
+			'menu_icon'           => 'dashicons-grid-view',
+			'supports'            => array( 'title', 'editor' ),
+			'template'            => array(),
+			'template_lock'       => 'all',
 		);
 
 		register_post_type( 'collection', $args );
 
-		$rewrite_version = 'collection-1';
+		$rewrite_version = 'collection-private-1';
 		if ( get_option( 'theme_post_types_rewrite_version' ) !== $rewrite_version ) {
 			flush_rewrite_rules( false );
 			update_option( 'theme_post_types_rewrite_version', $rewrite_version );
