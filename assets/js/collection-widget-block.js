@@ -266,13 +266,13 @@
 								el(
 									ToolbarButton,
 									{
-										label: 'Change collection',
+										label: isPickerOpen ? 'Cancel' : 'Change',
 										isPressed: isPickerOpen,
 										onClick: function () {
 											setPickerOpen( ! isPickerOpen );
 										},
 									},
-									isPickerOpen ? 'Close picker' : 'Change collection'
+									isPickerOpen ? 'Cancel' : 'Change'
 								)
 							)
 					  )
@@ -304,7 +304,7 @@
 									setPickerOpen( ! isPickerOpen );
 								},
 							},
-							isPickerOpen ? 'Hide picker' : collectionId > 0 ? 'Change collection' : 'Choose collection'
+							isPickerOpen ? 'Cancel' : collectionId > 0 ? 'Change' : 'Select'
 						)
 					),
 					el( TextControl, {
