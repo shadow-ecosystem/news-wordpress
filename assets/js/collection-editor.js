@@ -13,12 +13,13 @@
 		edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
 		collection: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>',
 		widget: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg>',
+		externalLink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>',
 	};
 
 	const SOURCE_TABS = [
 		{ id: 'post', label: 'Posts', placeholder: 'Search posts...' },
 		{ id: 'collection', label: 'Collections', placeholder: 'Search collections...' },
-		{ id: 'sidebar', label: 'Sidebars', placeholder: 'Search sidebars...' },
+		{ id: 'sidebar', label: 'Widgets', placeholder: 'Search widgets...' },
 	];
 
 	function emptyOverrideState() {
@@ -407,10 +408,10 @@
 			const creatorRow = createEl('div', 'collection-sidebar-creator-row');
 			const sidebarNameInput = createEl('input', 'collection-sidebar-name-input');
 			sidebarNameInput.type = 'text';
-			sidebarNameInput.placeholder = 'New custom sidebar name...';
-			sidebarNameInput.setAttribute('aria-label', 'New custom sidebar name');
+			sidebarNameInput.placeholder = 'New custom widget name...';
+			sidebarNameInput.setAttribute('aria-label', 'New custom widget name');
 
-			const registerSidebarBtn = createEl('button', 'components-button is-secondary', 'Register Sidebar');
+			const registerSidebarBtn = createEl('button', 'components-button is-secondary', 'Register Widget');
 			registerSidebarBtn.type = 'button';
 
 			const creatorFeedback = createEl('p', 'collection-sidebar-feedback', '');
@@ -419,7 +420,7 @@
 			const submitNewSidebar = () => {
 				const rawName = sidebarNameInput.value.trim();
 				if (!rawName) {
-					creatorFeedback.textContent = 'Please enter a sidebar name.';
+					creatorFeedback.textContent = 'Please enter a widget name.';
 					creatorFeedback.className = 'collection-sidebar-feedback is-error';
 					creatorFeedback.hidden = false;
 					sidebarNameInput.focus();
@@ -445,21 +446,21 @@
 					.then((res) => {
 						registerSidebarBtn.disabled = false;
 						if (!res || !res.success || !res.data || !res.data.sidebar) {
-							const msg = (res && res.data && res.data.message) ? res.data.message : 'Could not register sidebar.';
+							const msg = (res && res.data && res.data.message) ? res.data.message : 'Could not register widget.';
 							creatorFeedback.textContent = msg;
 							creatorFeedback.className = 'collection-sidebar-feedback is-error';
 							creatorFeedback.hidden = false;
 							return;
 						}
 						sidebarNameInput.value = '';
-						creatorFeedback.textContent = 'Registered "' + res.data.sidebar.title + '". Add widgets in Appearance → Widgets.';
+						creatorFeedback.textContent = 'Registered "' + res.data.sidebar.title + '". Add blocks in Appearance → Widgets.';
 						creatorFeedback.className = 'collection-sidebar-feedback';
 						creatorFeedback.hidden = false;
 						fetchSourceItems('sidebar', state.search, 1, false);
 					})
 					.catch(() => {
 						registerSidebarBtn.disabled = false;
-						creatorFeedback.textContent = 'Could not register sidebar.';
+						creatorFeedback.textContent = 'Could not register widget.';
 						creatorFeedback.className = 'collection-sidebar-feedback is-error';
 						creatorFeedback.hidden = false;
 					});
@@ -480,11 +481,13 @@
 		}
 
 		const creatorLinks = createEl('div', 'collection-sidebar-creator-links');
-		creatorLinks.appendChild(createEl('span', '', 'Manage placed widgets inside WordPress Widgets:'));
-		const openWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Open Widgets Editor ↗');
+		creatorLinks.appendChild(createEl('span', '', 'Manage widget contents inside WordPress Widgets:'));
+		const openWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link');
 		openWidgetsLink.href = config.widgetsUrl || 'widgets.php';
 		openWidgetsLink.target = '_blank';
 		openWidgetsLink.rel = 'noopener noreferrer';
+		openWidgetsLink.innerHTML = '<span>Manage</span>' + ICONS.externalLink;
+		openWidgetsLink.setAttribute('aria-label', 'Manage widgets in new tab');
 		creatorLinks.appendChild(openWidgetsLink);
 		sidebarCreator.appendChild(creatorLinks);
 		leftHeader.appendChild(sidebarCreator);
@@ -732,7 +735,7 @@
 			if (item.type === 'collection') {
 				heading.appendChild(createEl('span', 'collection-type-pill is-collection', item.badge || 'Collection'));
 			} else if (item.type === 'sidebar') {
-				heading.appendChild(createEl('span', 'collection-type-pill is-sidebar', item.badge || 'Custom Sidebar'));
+				heading.appendChild(createEl('span', 'collection-type-pill is-sidebar', item.badge || 'Widget'));
 			} else if (item.type === 'widget') {
 				heading.appendChild(createEl('span', 'collection-type-pill is-widget', item.badge || 'Widget'));
 			} else if (opts.overrideScope === 'local') {
@@ -1161,7 +1164,7 @@
 				state.sourceType === 'collection'
 					? 'collections'
 					: state.sourceType === 'sidebar'
-						? 'sidebars'
+						? 'widgets'
 						: 'posts';
 			paginationStatus.textContent =
 				state.total > 0
@@ -1208,11 +1211,14 @@
 
 				const actions = createEl('div', 'collection-card-actions');
 				if (item.type === 'sidebar') {
-					const editWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Widgets ↗');
-					editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
-					editWidgetsLink.target = '_blank';
-					editWidgetsLink.rel = 'noopener noreferrer';
-					actions.appendChild(editWidgetsLink);
+					const manageWidgetsLink = createEl('a', 'components-button is-tertiary collection-manage-widget-link');
+					manageWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
+					manageWidgetsLink.target = '_blank';
+					manageWidgetsLink.rel = 'noopener noreferrer';
+					manageWidgetsLink.innerHTML = '<span>Manage</span>' + ICONS.externalLink;
+					manageWidgetsLink.title = 'Manage widgets in Appearance → Widgets (opens in new tab)';
+					manageWidgetsLink.setAttribute('aria-label', 'Manage ' + resolved.title + ' in new tab');
+					actions.appendChild(manageWidgetsLink);
 				}
 				const addBtn = createEl('button', 'components-button is-secondary collection-add-btn');
 				addBtn.type = 'button';
@@ -1268,7 +1274,7 @@
 				const emptyZone = createEl(
 					'div',
 					'collection-empty-state',
-					'Drag posts, collections, or sidebars here from the left, or click Add.'
+					'Drag posts, collections, or widgets here from the left, or click Add.'
 				);
 				targetList.appendChild(emptyZone);
 				return;
@@ -1318,10 +1324,13 @@
 				const actions = createEl('div', 'collection-card-actions');
 
 				if (item.type === 'sidebar') {
-					const editWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Widgets ↗');
+					const editWidgetsLink = createEl('a', 'components-button has-icon collection-btn-edit');
 					editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
 					editWidgetsLink.target = '_blank';
 					editWidgetsLink.rel = 'noopener noreferrer';
+					editWidgetsLink.innerHTML = ICONS.edit;
+					editWidgetsLink.title = 'Manage widget in Appearance → Widgets (opens in new tab)';
+					editWidgetsLink.setAttribute('aria-label', 'Manage ' + resolved.title + ' in new tab');
 					actions.appendChild(editWidgetsLink);
 				} else if (item.type === 'post') {
 					const editBtn = createEl(

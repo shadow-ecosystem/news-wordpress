@@ -103,11 +103,8 @@ endif;
 					? render_embedded_collection_sidebar( $sidebar_id )
 					: '';
 				if ( '' !== trim( $sidebar_html ) ) :
-					?>
-					<div class="collection-widget-item collection-widget-embedded-sidebar">
-						<?php echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-					</div>
-					<?php
+					// Emit widget area children directly with no outer wrapper so each widget acts as a collection item.
+					echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				endif;
 				continue;
 			endif;

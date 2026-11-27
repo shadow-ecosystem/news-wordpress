@@ -93,9 +93,19 @@
 }
 
 .collection-widget-nested,
-.collection-widget-embedded-widget,
-.collection-widget-embedded-sidebar {
+.collection-widget-embedded-widget {
 	grid-column: 1 / -1;
+}
+
+.collection-sidebar-widget {
+	min-width: 0;
+}
+
+.collection-widget-subheading {
+	margin: 0 0 8px;
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.3;
 }
 
 /* Searchable Latest Collections Picker inside Block Editor */

@@ -862,7 +862,7 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 						'sidebarId'  => $sidebar_id,
 						'title'      => wp_strip_all_tags( (string) ( $sb_args['name'] ?? $sidebar_id ) ),
 						'meta'       => $sidebar_id,
-						'badge'      => __( 'Sidebar', 'prothom-alo' ),
+						'badge'      => __( 'Widget', 'prothom-alo' ),
 						'widgetsUrl' => admin_url( 'widgets.php' ),
 						'thumbnail'  => '',
 					);

@@ -94,6 +94,40 @@ if ( ! function_exists( 'find_registered_widget_by_id' ) ) {
 	}
 }
 
+if ( ! function_exists( 'normalize_embedded_collection_sidebar_widget_params' ) ) {
+	/**
+	 * Ensure child widgets inside an embedded widget area carry the collection-widget-item class.
+	 *
+	 * @param array<int, array<string, mixed>> $params Dynamic sidebar widget parameters.
+	 * @return array<int, array<string, mixed>>
+	 */
+	function normalize_embedded_collection_sidebar_widget_params( $params ) {
+		if ( ! empty( $params[0]['before_widget'] ) ) {
+			$before = (string) $params[0]['before_widget'];
+			if ( false === strpos( $before, 'collection-widget-item' ) ) {
+				if ( preg_match( '/\bclass=(["\'])(.*?)\1/', $before ) ) {
+					$before = (string) preg_replace(
+						'/\bclass=(["\'])(.*?)\1/',
+						'class="$2 collection-widget-item collection-sidebar-widget"',
+						$before,
+						1
+					);
+				} else {
+					$before = (string) preg_replace(
+						'/>$/',
+						' class="collection-widget-item collection-sidebar-widget">',
+						$before,
+						1
+					);
+				}
+				$params[0]['before_widget'] = $before;
+			}
+		}
+
+		return $params;
+	}
+}
+
 if ( ! function_exists( 'render_embedded_collection_sidebar' ) ) {
 	/**
 	 * Render a registered WordPress widget area placed inside a Collection.
@@ -110,10 +144,12 @@ if ( ! function_exists( 'render_embedded_collection_sidebar' ) ) {
 		}
 
 		$active_sidebars[ $clean_id ] = true;
+		add_filter( 'dynamic_sidebar_params', 'normalize_embedded_collection_sidebar_widget_params' );
 		ob_start();
 		try {
 			dynamic_sidebar( $clean_id );
 		} finally {
+			remove_filter( 'dynamic_sidebar_params', 'normalize_embedded_collection_sidebar_widget_params' );
 			unset( $active_sidebars[ $clean_id ] );
 		}
 		return trim( (string) ob_get_clean() );

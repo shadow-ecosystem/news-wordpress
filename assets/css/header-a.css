@@ -1273,6 +1273,23 @@ body.admin-bar .site-header.headroom--unpinned {
 		min-width: 0;
 	}
 
+	.header-right-widget-area .collection-sidebar-widget {
+		display: flex;
+		align-items: center;
+		gap: var(--space0_8);
+		height: 100%;
+	}
+
+	.header-right-widget-area .collection-sidebar-widget .collection-widget-subheading {
+		flex-shrink: 0;
+		margin: 0;
+		font-family: var(--font-1);
+		font-size: var(--fs-14_5);
+		font-weight: 700;
+		line-height: 1.3;
+		color: var(--black87);
+	}
+
 	.header-right-widget-area .collection-widget-post {
 		display: grid;
 		grid-template-columns: 48px minmax(0, 1fr);

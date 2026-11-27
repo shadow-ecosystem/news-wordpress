@@ -887,9 +887,32 @@ body.editor-styles-wrapper,
 }
 
 .collection-sidebar-edit-link.components-button.is-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
 	font-size: 12px;
 	text-decoration: none;
 	white-space: nowrap;
+}
+
+.collection-manage-widget-link.components-button {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	white-space: nowrap;
+	text-decoration: none;
+}
+
+a.collection-btn-edit.components-button.has-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	text-decoration: none;
+	color: #1e1e1e;
+}
+
+a.collection-btn-edit.components-button.has-icon:hover {
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
 .collection-type-pill.is-sidebar {

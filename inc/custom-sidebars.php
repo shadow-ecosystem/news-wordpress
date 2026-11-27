@@ -82,7 +82,7 @@ if ( ! function_exists( 'register_custom_sidebars' ) ) {
 					'description'   => '' !== $sidebar['description']
 						? $sidebar['description']
 						: __( 'Custom widget area usable inside Collections and layouts.', 'prothom-alo' ),
-					'before_widget' => '<div id="%1$s" class="collection-sidebar-widget %2$s">',
+					'before_widget' => '<div id="%1$s" class="collection-widget-item collection-sidebar-widget %2$s">',
 					'after_widget'  => '</div>',
 					'before_title'  => '<h3 class="collection-widget-subheading">',
 					'after_title'   => '</h3>',
@@ -119,7 +119,7 @@ if ( ! function_exists( 'format_registered_sidebar_summary' ) ) {
 				$count,
 				$sidebar_id
 			),
-			'badge'       => $is_custom ? __( 'Custom Sidebar', 'prothom-alo' ) : __( 'Widget Area', 'prothom-alo' ),
+			'badge'       => $is_custom ? __( 'Custom Widget', 'prothom-alo' ) : __( 'Widget', 'prothom-alo' ),
 			'widgetCount' => $count,
 			'isCustom'    => (bool) $is_custom,
 			'widgetsUrl'  => admin_url( 'widgets.php' ),
