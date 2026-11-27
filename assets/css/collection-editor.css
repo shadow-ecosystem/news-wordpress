@@ -11,36 +11,64 @@
 	display: none !important;
 }
 
+.has-metaboxes .interface-interface-skeleton__content,
+.has-metaboxes .interface-interface-skeleton__content:has(.edit-post-meta-boxes-main) {
+	overflow-y: auto !important;
+	background-color: #ffffff;
+}
+
+.has-metaboxes .interface-interface-skeleton__content .editor-visual-editor,
+.has-metaboxes .interface-interface-skeleton__content:has(.edit-post-meta-boxes-main) .editor-visual-editor,
 .edit-post-visual-editor,
-.editor-visual-editor,
-.components-resizable-box__container.editor-resizable-editor {
-	flex: 0 0 auto !important;
-	min-height: 0 !important;
-	height: auto !important;
+.editor-visual-editor {
+	flex: 0 0 132px !important;
+	flex-basis: 132px !important;
+	min-height: 132px !important;
+	height: 132px !important;
+	max-height: 160px !important;
+	overflow: hidden !important;
 	background-color: #ffffff;
 }
 
 .edit-post-visual-editor .editor-styles-wrapper,
-.editor-visual-editor .editor-styles-wrapper {
+.editor-visual-editor .editor-styles-wrapper,
+.editor-styles-wrapper {
 	min-height: 0 !important;
 	height: auto !important;
-	padding-bottom: 12px !important;
+	padding-bottom: 8px !important;
 }
 
-.edit-post-layout__metaboxes,
-.edit-post-meta-boxes-area,
 .edit-post-meta-boxes-main,
 .edit-post-meta-boxes-main.is-resizable {
-	flex: 1 1 auto !important;
+	flex: 1 0 auto !important;
 	height: auto !important;
+	min-height: 540px !important;
 	max-height: none !important;
 	overflow: visible !important;
+	filter: none !important;
+	box-shadow: none !important;
 	border-top: none !important;
 	background-color: #ffffff;
 }
 
 .edit-post-meta-boxes-main__presenter {
 	display: none !important;
+}
+
+.edit-post-layout__metaboxes,
+.edit-post-meta-boxes-area,
+.edit-post-meta-boxes-main__liner,
+.edit-post-meta-boxes-main__liner[hidden] {
+	display: block !important;
+	flex: 1 1 auto !important;
+	height: auto !important;
+	overflow: visible !important;
+	border-top: none !important;
+	background-color: #ffffff;
+}
+
+#collection-curator-metabox.closed .inside {
+	display: block !important;
 }
 
 .edit-post-meta-boxes-area .metabox-location-normal .postbox#collection-curator-metabox {

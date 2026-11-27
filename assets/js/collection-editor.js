@@ -173,7 +173,16 @@
 		}
 	}
 
+	function ensureMetaBoxesPaneOpen() {
+		if (window.wp && window.wp.data && window.wp.data.dispatch) {
+			try {
+				window.wp.data.dispatch('core/preferences').set('core/edit-post', 'metaBoxesMainIsOpen', true);
+			} catch (e) {}
+		}
+	}
+
 	function initCollectionCurator() {
+		ensureMetaBoxesPaneOpen();
 		const rootEl = document.getElementById('collection-curator-root');
 		const stateField = document.getElementById('collection-items-input');
 		if (!rootEl || !stateField || rootEl.dataset.initialized === '1') {

@@ -107,7 +107,9 @@ if ( ! function_exists( 'is_collection_editor_screen' ) ) {
 
 if ( ! function_exists( 'restrict_collection_allowed_blocks' ) ) {
 	/**
-	 * Disallow inserting content blocks on the Collection post type until content fields are introduced.
+	 * Restrict Collection editor to the core default paragraph block while keeping template_lock => 'all'.
+	 *
+	 * Keeping core/paragraph registered avoids Gutenberg default-block lookup errors on empty templates.
 	 *
 	 * @param bool|string[]           $allowed_block_types  Allowed block type names or true/false.
 	 * @param WP_Block_Editor_Context $block_editor_context Block editor context object.
@@ -115,7 +117,7 @@ if ( ! function_exists( 'restrict_collection_allowed_blocks' ) ) {
 	 */
 	function restrict_collection_allowed_blocks( $allowed_block_types, $block_editor_context ) {
 		if ( ! empty( $block_editor_context->post ) && 'collection' === $block_editor_context->post->post_type ) {
-			return array();
+			return array( 'core/paragraph' );
 		}
 
 		return $allowed_block_types;
@@ -147,6 +149,7 @@ if ( ! function_exists( 'enqueue_collection_editor_assets' ) ) {
 	}
 }
 add_action( 'enqueue_block_assets', 'enqueue_collection_editor_assets' );
+add_action( 'admin_enqueue_scripts', 'enqueue_collection_editor_assets' );
 
 if ( ! function_exists( 'seed_default_collections' ) ) {
 	/**
