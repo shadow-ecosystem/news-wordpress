@@ -10,9 +10,10 @@ if ( ! function_exists( 'register_navigation_menus' ) ) {
 	function register_navigation_menus() {
 		register_nav_menus(
 			array(
-				'primary'        => __( 'Main Menu', 'prothom-alo' ),
-				'hamburger'      => __( 'Hamburger Menu', 'prothom-alo' ),
-				'header-actions' => __( 'Header Actions', 'prothom-alo' ),
+				'primary'               => __( 'Main Menu', 'prothom-alo' ),
+				'hamburger'             => __( 'Hamburger Menu', 'prothom-alo' ),
+				'header-actions'        => __( 'Header Actions', 'prothom-alo' ),
+				'mobile-header-actions' => __( 'Mobile Header Actions', 'prothom-alo' ),
 			)
 		);
 	}

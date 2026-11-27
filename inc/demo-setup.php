@@ -376,7 +376,7 @@ if ( ! function_exists( 'recreate_demo_nav_menu' ) ) {
 
 if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 	/**
-	 * Create and assign Main Menu, Hamburger Menu, and Header Actions from seeded terms and pages.
+	 * Create and assign Main Menu, Hamburger Menu, Header Actions, and Mobile Header Actions from seeded terms and pages.
 	 *
 	 * @param array<string, int> $category_ids Slug => term ID map.
 	 * @param array<string, int> $page_ids     Slug => page ID map.
@@ -532,6 +532,22 @@ if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 			$assigned_locations['header-actions'] = $actions_menu_id;
 		}
 
+		// 4. Mobile Header Actions ('mobile-header-actions')
+		$mobile_actions_menu_id = recreate_demo_nav_menu( 'Mobile Header Actions' );
+		if ( $mobile_actions_menu_id > 0 ) {
+			$mobile_search_id = create_demo_menu_item( $mobile_actions_menu_id, 'খুঁজুন', 'custom', 0, '', home_url( '/?s=' ) );
+			if ( $mobile_search_id > 0 ) {
+				update_post_meta( $mobile_search_id, '_theme_action_icon', 'search' );
+			}
+
+			$mobile_login_id = create_demo_menu_item( $mobile_actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );
+			if ( $mobile_login_id > 0 ) {
+				update_post_meta( $mobile_login_id, '_theme_action_icon', 'user' );
+			}
+
+			$assigned_locations['mobile-header-actions'] = $mobile_actions_menu_id;
+		}
+
 		set_theme_mod( 'nav_menu_locations', $assigned_locations );
 		return $assigned_locations;
 	}
@@ -624,7 +640,7 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 						<?php
 						echo esc_html(
 							sprintf(
-								__( 'Demo populated successfully: %1$d categories, %2$d pages, and 3 navigation menus assigned (Main Menu, Hamburger Menu, Header Actions).', 'prothom-alo' ),
+								__( 'Demo populated successfully: %1$d categories, %2$d pages, and 4 navigation menus assigned (Main Menu, Hamburger Menu, Header Actions, Mobile Header Actions).', 'prothom-alo' ),
 								$cat_count,
 								$pg_count
 							)
@@ -633,7 +649,7 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					</p>
 				</div>
 			<?php endif; ?>
-			<p><?php esc_html_e( 'Populate Prothom Alo demo categories, subcategories, pages (such as সর্বশেষ), and assign Main Menu, Hamburger Menu, and Header Actions.', 'prothom-alo' ); ?></p>
+			<p><?php esc_html_e( 'Populate Prothom Alo demo categories, subcategories, pages (such as সর্বশেষ), and assign Main Menu, Hamburger Menu, Header Actions, and Mobile Header Actions.', 'prothom-alo' ); ?></p>
 			<?php if ( $last_run ) : ?>
 				<p><strong><?php esc_html_e( 'Last populated:', 'prothom-alo' ); ?></strong> <?php echo esc_html( $last_run ); ?></p>
 			<?php endif; ?>
@@ -665,7 +681,7 @@ if ( ! function_exists( 'render_demo_admin_notice' ) ) {
 		?>
 		<div class="notice notice-info is-dismissible">
 			<p>
-				<?php esc_html_e( 'Prothom Alo demo content is ready to install (categories, pages including সর্বশেষ, and Main / Hamburger / Header Actions menus).', 'prothom-alo' ); ?>
+				<?php esc_html_e( 'Prothom Alo demo content is ready to install (categories, pages including সর্বশেষ, and Main / Hamburger / Header Actions / Mobile Header Actions menus).', 'prothom-alo' ); ?>
 				<a href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Go to Appearance -> Demo Setup', 'prothom-alo' ); ?></a>
 			</p>
 		</div>

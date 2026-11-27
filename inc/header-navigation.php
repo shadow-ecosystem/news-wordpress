@@ -615,20 +615,100 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 	}
 }
 
-if ( ! function_exists( 'get_header_action_items' ) ) {
+if ( ! function_exists( 'normalize_header_action_item' ) ) {
 	/**
-	 * Build configured Header Actions menu items (with background color, icon, and mobile settings).
+	 * Normalize a single WordPress nav menu item into a header action configuration array.
 	 *
-	 * @return array<int, array>
+	 * @param WP_Post $item Raw menu item post object.
+	 * @return array<string, mixed>
 	 */
-	function get_header_action_items() {
+	function normalize_header_action_item( $item ) {
+		$settings    = function_exists( 'get_menu_item_action_settings' )
+			? get_menu_item_action_settings( $item->ID )
+			: array(
+				'icon'              => 'auto',
+				'custom_icon_id'    => 0,
+				'bg_color'          => '',
+				'text_color'        => '',
+				'mobile_visibility' => 'auto',
+			);
+		$raw_classes = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
+		$detected    = detect_action_icon_from_item( (string) $item->title, (string) $item->url, $raw_classes );
+
+		$has_custom_icon = ( $settings['custom_icon_id'] > 0 );
+		if ( $has_custom_icon ) {
+			$icon_key     = 'custom';
+			$role         = ( 'none' !== $detected ) ? $detected : 'custom';
+			$utility_type = $role;
+		} elseif ( in_array( $settings['icon'], array( 'search', 'epaper', 'globe', 'user' ), true ) ) {
+			$icon_key     = $settings['icon'];
+			$role         = $settings['icon'];
+			$utility_type = $settings['icon'];
+		} elseif ( 'none' === $settings['icon'] ) {
+			$icon_key     = 'none';
+			$role         = 'custom';
+			$utility_type = in_array( $detected, array( 'epaper', 'globe', 'user' ), true ) ? $detected : 'custom';
+		} else {
+			$icon_key     = $detected;
+			$role         = ( 'none' !== $detected ) ? $detected : 'custom';
+			$utility_type = $role;
+		}
+
+		if ( 'show' === $settings['mobile_visibility'] ) {
+			$mobile_visible = true;
+		} elseif ( 'hide' === $settings['mobile_visibility'] ) {
+			$mobile_visible = false;
+		} else {
+			$mobile_visible = ( 'globe' === $role );
+		}
+
+		$target = ! empty( $item->target ) ? (string) $item->target : '';
+		$rel    = ! empty( $item->xfn ) ? (string) $item->xfn : '';
+		if ( '_blank' === $target && '' === $rel ) {
+			$rel = 'noopener noreferrer';
+		}
+
+		$clean_classes = array();
+		foreach ( $raw_classes as $class_name ) {
+			$sanitized = sanitize_html_class( $class_name );
+			if ( $sanitized && 0 !== strpos( $sanitized, 'menu-item' ) ) {
+				$clean_classes[] = $sanitized;
+			}
+		}
+
+		return array(
+			'title'          => (string) $item->title,
+			'url'            => (string) $item->url,
+			'target'         => $target,
+			'rel'            => $rel,
+			'attr_title'     => ! empty( $item->attr_title ) ? (string) $item->attr_title : '',
+			'classes'        => $clean_classes,
+			'icon_key'       => $icon_key,
+			'custom_icon_id' => absint( $settings['custom_icon_id'] ),
+			'bg_color'       => $settings['bg_color'],
+			'text_color'     => $settings['text_color'],
+			'mobile_visible' => $mobile_visible,
+			'role'           => $role,
+			'utility_type'   => $utility_type,
+		);
+	}
+}
+
+if ( ! function_exists( 'get_action_menu_items_by_location' ) ) {
+	/**
+	 * Fetch and normalize top-level action menu items for a registered nav menu location.
+	 *
+	 * @param string $location Registered menu location slug.
+	 * @return array<int, array>|null Normalized items, or null if the location has no assigned menu.
+	 */
+	function get_action_menu_items_by_location( $location ) {
 		$locations = get_nav_menu_locations();
-		if ( empty( $locations['header-actions'] ) ) {
-			return get_default_header_action_items();
+		if ( empty( $locations[ $location ] ) ) {
+			return null;
 		}
 
 		$raw_items = wp_get_nav_menu_items(
-			$locations['header-actions'],
+			$locations[ $location ],
 			array( 'update_post_term_cache' => false )
 		);
 
@@ -641,78 +721,54 @@ if ( ! function_exists( 'get_header_action_items' ) ) {
 			if ( ! empty( $item->menu_item_parent ) ) {
 				continue;
 			}
-
-			$settings    = function_exists( 'get_menu_item_action_settings' )
-				? get_menu_item_action_settings( $item->ID )
-				: array(
-					'icon'              => 'auto',
-					'custom_icon_id'    => 0,
-					'bg_color'          => '',
-					'text_color'        => '',
-					'mobile_visibility' => 'auto',
-				);
-			$raw_classes = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
-			$detected    = detect_action_icon_from_item( (string) $item->title, (string) $item->url, $raw_classes );
-
-			$has_custom_icon = ( $settings['custom_icon_id'] > 0 );
-			if ( $has_custom_icon ) {
-				$icon_key     = 'custom';
-				$role         = ( 'none' !== $detected ) ? $detected : 'custom';
-				$utility_type = $role;
-			} elseif ( in_array( $settings['icon'], array( 'search', 'epaper', 'globe', 'user' ), true ) ) {
-				$icon_key     = $settings['icon'];
-				$role         = $settings['icon'];
-				$utility_type = $settings['icon'];
-			} elseif ( 'none' === $settings['icon'] ) {
-				$icon_key     = 'none';
-				$role         = 'custom';
-				$utility_type = in_array( $detected, array( 'epaper', 'globe', 'user' ), true ) ? $detected : 'custom';
-			} else {
-				$icon_key     = $detected;
-				$role         = ( 'none' !== $detected ) ? $detected : 'custom';
-				$utility_type = $role;
-			}
-
-			if ( 'show' === $settings['mobile_visibility'] ) {
-				$mobile_visible = true;
-			} elseif ( 'hide' === $settings['mobile_visibility'] ) {
-				$mobile_visible = false;
-			} else {
-				$mobile_visible = ( 'globe' === $role );
-			}
-
-			$target = ! empty( $item->target ) ? (string) $item->target : '';
-			$rel    = ! empty( $item->xfn ) ? (string) $item->xfn : '';
-			if ( '_blank' === $target && '' === $rel ) {
-				$rel = 'noopener noreferrer';
-			}
-
-			$clean_classes = array();
-			foreach ( $raw_classes as $class_name ) {
-				$sanitized = sanitize_html_class( $class_name );
-				if ( $sanitized && 0 !== strpos( $sanitized, 'menu-item' ) ) {
-					$clean_classes[] = $sanitized;
-				}
-			}
-
-			$actions[] = array(
-				'title'          => (string) $item->title,
-				'url'            => (string) $item->url,
-				'target'         => $target,
-				'rel'            => $rel,
-				'attr_title'     => ! empty( $item->attr_title ) ? (string) $item->attr_title : '',
-				'classes'        => $clean_classes,
-				'icon_key'       => $icon_key,
-				'custom_icon_id' => absint( $settings['custom_icon_id'] ),
-				'bg_color'       => $settings['bg_color'],
-				'text_color'     => $settings['text_color'],
-				'mobile_visible' => $mobile_visible,
-				'role'           => $role,
-				'utility_type'   => $utility_type,
-			);
+			$actions[] = normalize_header_action_item( $item );
 		}
 
 		return $actions;
+	}
+}
+
+if ( ! function_exists( 'get_header_action_items' ) ) {
+	/**
+	 * Build configured Header Actions menu items (with background color, icon, and mobile settings).
+	 *
+	 * @return array<int, array>
+	 */
+	function get_header_action_items() {
+		$items = get_action_menu_items_by_location( 'header-actions' );
+		if ( null === $items ) {
+			return get_default_header_action_items();
+		}
+
+		return $items;
+	}
+}
+
+if ( ! function_exists( 'get_mobile_header_action_items' ) ) {
+	/**
+	 * Build Mobile Header Actions menu items shown beside the logo on mobile (< 834px).
+	 * Falls back to Search and Login from Header Actions until a Mobile Header Actions menu is assigned.
+	 *
+	 * @param array<int, array>|null $header_actions Optional already-resolved Header Actions items.
+	 * @return array<int, array>
+	 */
+	function get_mobile_header_action_items( $header_actions = null ) {
+		$items = get_action_menu_items_by_location( 'mobile-header-actions' );
+		if ( null !== $items ) {
+			return $items;
+		}
+
+		$source_actions = is_array( $header_actions ) ? $header_actions : get_header_action_items();
+		$fallback       = array();
+
+		foreach ( array( 'search', 'user' ) as $utility ) {
+			$matched = find_header_utility_action( $source_actions, $utility );
+			if ( $matched ) {
+				$fallback[] = $matched;
+			}
+		}
+
+		return $fallback;
 	}
 }
 
@@ -852,6 +908,67 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 			echo '<span class="header-action-custom-icon">' . $icon_html . '</span>';
 		}
 		echo '<span class="header-action-custom-label">' . esc_html( $action['title'] ) . '</span>';
+		echo '</a>';
+	}
+}
+
+if ( ! function_exists( 'render_mobile_header_action_item' ) ) {
+	/**
+	 * Render one Mobile Header Action item beside the logo on mobile viewports (< 834px).
+	 *
+	 * @param array $action Normalized mobile action item configuration.
+	 */
+	function render_mobile_header_action_item( $action ) {
+		$role        = isset( $action['role'] ) ? (string) $action['role'] : 'custom';
+		$color_attrs = function_exists( 'build_menu_color_attributes' )
+			? build_menu_color_attributes(
+				isset( $action['bg_color'] ) ? $action['bg_color'] : '',
+				isset( $action['text_color'] ) ? $action['text_color'] : ''
+			)
+			: array( 'classes' => array(), 'style' => '' );
+		$link_atts   = format_link_attributes(
+			array(
+				'href'   => isset( $action['url'] ) ? $action['url'] : '',
+				'target' => isset( $action['target'] ) ? $action['target'] : '',
+				'rel'    => isset( $action['rel'] ) ? $action['rel'] : '',
+				'title'  => isset( $action['attr_title'] ) ? $action['attr_title'] : '',
+			)
+		);
+		$extra_cls   = ! empty( $action['classes'] ) ? (array) $action['classes'] : array();
+
+		if ( 'search' === $role ) {
+			$search_icon = get_action_icon_markup( $action, 'header-icon-search' );
+			if ( '' !== $search_icon ) {
+				$classes = array_unique( array_filter( array_merge( array( 'header-mobile-search' ), $color_attrs['classes'], $extra_cls ) ) );
+				echo '<a class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $link_atts . $color_attrs['style'] . ' aria-label="' . esc_attr( $action['title'] ) . '">';
+				echo $search_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo '</a>';
+				return;
+			}
+		}
+
+		if ( 'user' === $role ) {
+			$user_icon = get_action_icon_markup( $action, 'header-icon-user' );
+			$classes   = array_unique( array_filter( array_merge( array( 'header-mobile-login' ), $color_attrs['classes'], $extra_cls ) ) );
+			echo '<div class="header-mobile-login-wrap">';
+			echo '<a class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $link_atts . $color_attrs['style'] . '>';
+			echo $user_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<span class="header-action-login-btn"><span class="header-mobile-login-label">' . esc_html( $action['title'] ) . '</span></span>';
+			echo '</a></div>';
+			return;
+		}
+
+		$svg_class = 'header-icon-' . sanitize_html_class( $role );
+		$icon_html = get_action_icon_markup( $action, $svg_class );
+		$classes   = array_unique( array_filter( array_merge( array( 'header-mobile-action-link', 'header-mobile-action-link--' . sanitize_html_class( $role ) ), $color_attrs['classes'], $extra_cls ) ) );
+
+		echo '<a class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $link_atts . $color_attrs['style'] . '>';
+		if ( '' !== $icon_html ) {
+			echo '<span class="header-mobile-action-icon">' . $icon_html . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
+		if ( '' !== trim( (string) $action['title'] ) ) {
+			echo '<span class="header-mobile-action-label">' . esc_html( $action['title'] ) . '</span>';
+		}
 		echo '</a>';
 	}
 }

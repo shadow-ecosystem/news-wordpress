@@ -3,31 +3,14 @@
  * Site header template partial.
  */
 
-$header_actions     = function_exists( 'get_header_action_items' ) ? get_header_action_items() : array();
-$mobile_search      = function_exists( 'find_header_utility_action' ) ? find_header_utility_action( $header_actions, 'search' ) : null;
-$mobile_login       = function_exists( 'find_header_utility_action' ) ? find_header_utility_action( $header_actions, 'user' ) : null;
-$mobile_search_icon = ( $mobile_search && function_exists( 'get_action_icon_markup' ) ) ? get_action_icon_markup( $mobile_search ) : '';
-$show_mobile_search = ( '' !== $mobile_search_icon );
-$sticky_enabled     = ( function_exists( 'is_sticky_header_enabled' ) ? is_sticky_header_enabled() : false ) ? '1' : '0';
-
-$mobile_search_color = $mobile_search && function_exists( 'build_menu_color_attributes' )
-	? build_menu_color_attributes(
-		isset( $mobile_search['bg_color'] ) ? $mobile_search['bg_color'] : '',
-		isset( $mobile_search['text_color'] ) ? $mobile_search['text_color'] : ''
-	)
-	: array( 'classes' => array(), 'style' => '' );
-
-$mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attributes' )
-	? build_menu_color_attributes(
-		isset( $mobile_login['bg_color'] ) ? $mobile_login['bg_color'] : '',
-		isset( $mobile_login['text_color'] ) ? $mobile_login['text_color'] : ''
-	)
-	: array( 'classes' => array(), 'style' => '' );
+$header_actions = function_exists( 'get_header_action_items' ) ? get_header_action_items() : array();
+$mobile_actions = function_exists( 'get_mobile_header_action_items' ) ? get_mobile_header_action_items( $header_actions ) : array();
+$sticky_enabled = ( function_exists( 'is_sticky_header_enabled' ) ? is_sticky_header_enabled() : false ) ? '1' : '0';
 ?>
 <div class="header-headroom-wrap" data-sticky-header="<?php echo esc_attr( $sticky_enabled ); ?>">
 	<div class="header-headroom-spacer" aria-hidden="true"></div>
 	<header class="site-header headroom--unfixed">
-		<!-- Row 1: Logo + Header Right Widget Area + Mobile Search/Login -->
+		<!-- Row 1: Logo + Header Right Widget Area + Mobile Actions -->
 		<div class="header-brand-row">
 			<div class="header-brand-inner">
 				<?php
@@ -40,28 +23,18 @@ $mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attrib
 				}
 				?>
 
-				<?php if ( $show_mobile_search || $mobile_login ) : ?>
+				<?php if ( ! empty( $mobile_actions ) ) : ?>
 					<div class="header-mobile-utilities">
-						<?php if ( $show_mobile_search ) : ?>
-							<?php $search_cls = implode( ' ', array_merge( array( 'header-mobile-search' ), $mobile_search_color['classes'] ) ); ?>
-							<a class="<?php echo esc_attr( $search_cls ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_search['url'], 'target' => $mobile_search['target'], 'rel' => $mobile_search['rel'] ) ); ?><?php echo $mobile_search_color['style']; ?> aria-label="<?php echo esc_attr( $mobile_search['title'] ); ?>">
-								<?php echo $mobile_search_icon; ?>
-							</a>
-						<?php endif; ?>
-
-						<?php if ( $show_mobile_search && $mobile_login ) : ?>
-							<div class="header-mobile-divider" aria-hidden="true"></div>
-						<?php endif; ?>
-
-						<?php if ( $mobile_login ) : ?>
-							<?php $login_cls = implode( ' ', array_merge( array( 'header-mobile-login' ), $mobile_login_color['classes'] ) ); ?>
-							<div class="header-mobile-login-wrap">
-								<a class="<?php echo esc_attr( $login_cls ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_login['url'], 'target' => $mobile_login['target'], 'rel' => $mobile_login['rel'] ) ); ?><?php echo $mobile_login_color['style']; ?>>
-									<?php echo get_action_icon_markup( $mobile_login ); ?>
-									<span class="header-action-login-btn"><span class="header-mobile-login-label"><?php echo esc_html( $mobile_login['title'] ); ?></span></span>
-								</a>
-							</div>
-						<?php endif; ?>
+						<?php foreach ( $mobile_actions as $index => $mobile_action ) : ?>
+							<?php if ( $index > 0 ) : ?>
+								<div class="header-mobile-divider" aria-hidden="true"></div>
+							<?php endif; ?>
+							<?php
+							if ( function_exists( 'render_mobile_header_action_item' ) ) {
+								render_mobile_header_action_item( $mobile_action );
+							}
+							?>
+						<?php endforeach; ?>
 					</div>
 				<?php endif; ?>
 			</div>

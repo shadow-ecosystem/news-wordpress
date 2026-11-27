@@ -197,7 +197,7 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 
 			<p class="description description-wide" style="margin: 8px 0 2px;">
 				<label for="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Mobile Header Bar Visibility (used in Header Actions menu)', 'prothom-alo' ); ?>
+					<?php esc_html_e( 'Row 2 Mobile Visibility (used in Header Actions menu beside hamburger)', 'prothom-alo' ); ?>
 					<select
 						id="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>"
 						class="widefat"
