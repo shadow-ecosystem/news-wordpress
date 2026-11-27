@@ -66,7 +66,7 @@
 .collection-widget-title {
 	margin: 0;
 	font-size: 18px;
-	font-weight: 700;
+	font-weight: 400;
 	line-height: 1.35;
 }
 
@@ -76,7 +76,49 @@
 }
 
 .collection-widget-title a:hover {
-	color: #0573e6;
+	color: var(--lochmara-blue, #0573e6);
+}
+
+.collection-post-photo-badge {
+	display: inline;
+}
+
+.collection-post-photo-icon {
+	display: inline;
+}
+
+.collection-post-photo-svg {
+	display: inline-block;
+	width: 1.1em;
+	height: 1.1em;
+	margin-right: 4px;
+	vertical-align: -0.18em;
+	color: var(--guardsman-red, #d60000);
+	transition: color 0.15s ease;
+}
+
+.collection-post-photo-label {
+	display: none;
+	margin-right: 5px;
+	color: var(--guardsman-red, #d60000);
+	font-size: 100%;
+	font-weight: inherit;
+	transition: color 0.15s ease;
+}
+
+.collection-widget-title a:hover .collection-post-photo-svg,
+.collection-widget-title a:hover .collection-post-photo-label {
+	color: var(--lochmara-blue, #0573e6);
+}
+
+@media (max-width: 833px) {
+	.collection-post-photo-icon {
+		display: none;
+	}
+
+	.collection-post-photo-label {
+		display: inline;
+	}
 }
 
 .collection-widget-excerpt {

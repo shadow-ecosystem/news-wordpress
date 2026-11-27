@@ -149,9 +149,21 @@ endif;
 					)
 				)
 				: '';
-			$item_title = isset( $item['title'] ) ? (string) $item['title'] : '';
-			$excerpt    = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
-			$meta_text  = isset( $item['meta'] ) ? (string) $item['meta'] : '';
+			$item_title    = isset( $item['title'] ) ? (string) $item['title'] : '';
+			$excerpt       = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
+			$meta_text     = isset( $item['meta'] ) ? (string) $item['meta'] : '';
+			$post_template = get_page_template_slug( $post_id );
+			$is_photo_post = 'photo' === $post_template;
+			$photo_prefix  = '';
+			if ( $is_photo_post ) {
+				$photo_svg    = function_exists( 'get_header_svg_icon' )
+					? get_header_svg_icon( 'photo-outline', 'collection-post-photo-svg' )
+					: '';
+				$photo_prefix = '<span class="collection-post-photo-badge">'
+					. '<span class="collection-post-photo-icon" aria-hidden="true">' . $photo_svg . '</span>'
+					. '<span class="collection-post-photo-label">' . esc_html( 'ছবি' ) . '</span>'
+					. '</span>';
+			}
 			?>
 			<article class="collection-widget-item collection-widget-post">
 				<?php if ( '' !== $image_html ) : ?>
@@ -168,9 +180,9 @@ endif;
 				<div class="collection-widget-body">
 					<h3 class="collection-widget-title">
 						<?php if ( $permalink ) : ?>
-							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo esc_html( $item_title ); ?></a>
+							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $photo_prefix . esc_html( $item_title ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
 						<?php else : ?>
-							<?php echo esc_html( $item_title ); ?>
+							<?php echo $photo_prefix . esc_html( $item_title ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 						<?php endif; ?>
 					</h3>
 					<?php if ( '' !== $excerpt ) : ?>
