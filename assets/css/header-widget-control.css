@@ -1,8 +1,8 @@
-/* WordPress Customizer styling for Header Right Widget selector and options. */
+/* WordPress Customizer native styling for Header Right Widget selector and widget option forms. */
 .header-widget-customizer-root {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
 	margin-top: 6px;
 }
 
@@ -12,45 +12,60 @@
 
 .header-widget-selected-desc {
 	margin: 6px 0 0;
-	font-size: 12px;
-	color: #646970;
+	font-size: 13px;
+	font-style: italic;
+	line-height: 1.45;
+	color: #50575e;
 }
 
 .header-widget-options-card {
-	display: flex;
-	flex-direction: column;
-	gap: 10px;
-	padding: 12px;
+	padding: 12px 14px;
 	border: 1px solid #dcdcde;
-	border-radius: 4px;
 	background-color: #ffffff;
+	font-size: 13px;
+	line-height: 1.5;
+	color: #3c434a;
 }
 
-.header-widget-field-group {
-	display: flex;
-	flex-direction: column;
-	gap: 4px;
+.header-widget-options-card .widget-content p {
+	margin: 1em 0;
 }
 
-.header-widget-field-label {
-	font-size: 12px;
-	font-weight: 600;
-	color: #1d2327;
+.header-widget-options-card .widget-content p:first-child {
+	margin-top: 0;
 }
 
-.header-widget-input {
-	width: 100%;
-	box-sizing: border-box;
+.header-widget-options-card .widget-content p:last-child {
+	margin-bottom: 0;
+}
+
+.header-widget-options-card .widget-content label {
+	display: inline-block;
+	margin-bottom: 3px;
+	font-size: 13px;
+	font-weight: 400;
+	color: #3c434a;
+}
+
+.header-widget-options-card .widget-content input[type="checkbox"] + label {
+	margin-bottom: 0;
+}
+
+.header-widget-options-card .widget-content input.widefat,
+.header-widget-options-card .widget-content select.widefat,
+.header-widget-options-card .widget-content textarea.widefat {
+	margin-top: 2px;
 }
 
 .header-widget-collection-list {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
-	max-height: 180px;
+	max-height: 185px;
 	overflow-y: auto;
-	margin-top: 4px;
-	padding: 2px 0;
+	margin-top: 6px;
+	border: 1px solid #8c8f94;
+	border-radius: 4px;
+	background-color: #ffffff;
 }
 
 .header-widget-collection-item {
@@ -59,22 +74,29 @@
 	justify-content: space-between;
 	gap: 8px;
 	width: 100%;
-	padding: 7px 9px;
-	border: 1px solid #dcdcde;
-	border-radius: 3px;
+	padding: 8px 10px;
+	border: 0;
+	border-bottom: 1px solid #dcdcde;
 	background-color: #ffffff;
+	font-family: inherit;
+	font-size: 13px;
+	line-height: 1.4;
+	color: #1d2327;
 	text-align: left;
 	cursor: pointer;
 }
 
+.header-widget-collection-item:last-child {
+	border-bottom: 0;
+}
+
 .header-widget-collection-item:hover {
-	border-color: #2271b1;
 	background-color: #f6f7f7;
 }
 
 .header-widget-collection-item.is-selected {
-	border-color: #2271b1;
 	background-color: #f0f6fc;
+	box-shadow: inset 3px 0 0 #2271b1;
 }
 
 .header-widget-collection-item-main {
@@ -85,62 +107,56 @@
 }
 
 .header-widget-collection-item-title {
-	font-size: 12px;
-	font-weight: 600;
+	font-size: 13px;
+	font-weight: 500;
 	color: #1d2327;
 }
 
 .header-widget-collection-item-meta {
-	font-size: 11px;
+	font-size: 12px;
 	color: #646970;
 }
 
 .header-widget-collection-slug {
-	padding: 1px 4px;
-	border-radius: 2px;
-	background-color: #f0f0f1;
-	font-size: 10px;
+	color: #50575e;
 }
 
 .header-widget-collection-badge {
 	flex-shrink: 0;
-	font-size: 11px;
+	font-size: 12px;
 	font-weight: 500;
 	color: #2271b1;
 }
 
 .header-widget-collection-empty {
-	padding: 10px;
-	border: 1px dashed #dcdcde;
-	border-radius: 3px;
+	padding: 12px 10px;
 	text-align: center;
-	font-size: 12px;
+	font-size: 13px;
 	color: #646970;
 }
 
-.header-widget-checkbox-row {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	font-size: 12px;
-	color: #1d2327;
-	cursor: pointer;
-}
-
-.header-widget-checkbox-row input[type="checkbox"] {
+.header-widget-native-wrap.widget {
 	margin: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
 }
 
-.header-widget-native-form p {
-	margin: 0 0 10px;
+.header-widget-native-wrap .widget-inside {
+	display: block;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
 }
 
-.header-widget-native-form p:last-child {
-	margin-bottom: 0;
+.header-widget-native-wrap .CodeMirror {
+	height: 180px;
+	border: 1px solid #8c8f94;
 }
 
 .header-widget-loading {
 	margin: 0;
-	font-size: 12px;
+	font-size: 13px;
 	color: #646970;
 }

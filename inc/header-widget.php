@@ -347,11 +347,26 @@ add_action( 'customize_register', 'register_header_widget_customizer', 20 );
 
 if ( ! function_exists( 'enqueue_header_widget_customizer_assets' ) ) {
 	/**
-	 * Enqueue the Customizer JS/CSS required for dynamic widget selection and option forms.
+	 * Enqueue Customizer JS/CSS and core WordPress widget scripts for dynamic widget configuration.
 	 */
 	function enqueue_header_widget_customizer_assets() {
 		$theme_uri = get_template_directory_uri();
 		$theme_dir = get_template_directory();
+
+		wp_enqueue_media();
+		wp_enqueue_editor();
+		if ( function_exists( 'wp_enqueue_code_editor' ) ) {
+			wp_enqueue_code_editor( array( 'type' => 'text/html' ) );
+		}
+
+		if ( ! did_action( 'admin_print_styles-widgets.php' ) ) {
+			wp_enqueue_style( 'widgets' );
+			do_action( 'admin_print_styles-widgets.php' );
+		}
+
+		if ( ! did_action( 'admin_print_scripts-widgets.php' ) ) {
+			do_action( 'admin_print_scripts-widgets.php' );
+		}
 
 		$css_rel = '/assets/css/header-widget-control.css';
 		if ( file_exists( $theme_dir . $css_rel ) ) {
@@ -368,14 +383,26 @@ if ( ! function_exists( 'enqueue_header_widget_customizer_assets' ) ) {
 			wp_enqueue_script(
 				'theme-header-widget-control',
 				$theme_uri . $js_rel,
-				array( 'customize-controls' ),
+				array( 'customize-controls', 'jquery' ),
 				(string) filemtime( $theme_dir . $js_rel ),
 				true
 			);
 		}
 	}
 }
-add_action( 'customize_controls_enqueue_scripts', 'enqueue_header_widget_customizer_assets' );
+add_action( 'customize_controls_enqueue_scripts', 'enqueue_header_widget_customizer_assets', 25 );
+
+if ( ! function_exists( 'print_header_widget_control_templates' ) ) {
+	/**
+	 * Output core WordPress widget JS Underscore templates when Customizer has no registered sidebars.
+	 */
+	function print_header_widget_control_templates() {
+		if ( ! did_action( 'admin_footer-widgets.php' ) ) {
+			do_action( 'admin_footer-widgets.php' );
+		}
+	}
+}
+add_action( 'customize_controls_print_footer_scripts', 'print_header_widget_control_templates', 25 );
 
 if ( ! function_exists( 'handle_header_widget_form_ajax' ) ) {
 	/**
@@ -405,8 +432,9 @@ if ( ! function_exists( 'handle_header_widget_form_ajax' ) ) {
 			}
 		}
 
-		$widget_obj = $found['widget'];
-		$widget_obj->_set( 1 );
+		$instance_num = isset( $_POST['number'] ) ? max( 1, absint( wp_unslash( $_POST['number'] ) ) ) : 1;
+		$widget_obj   = $found['widget'];
+		$widget_obj->_set( $instance_num );
 
 		ob_start();
 		$form_return = $widget_obj->form( $raw_instance );
@@ -418,8 +446,10 @@ if ( ! function_exists( 'handle_header_widget_form_ajax' ) ) {
 
 		wp_send_json_success(
 			array(
-				'idBase' => $widget_obj->id_base,
-				'html'   => $form_html,
+				'idBase'   => $widget_obj->id_base,
+				'widgetId' => $widget_obj->id_base . '-' . $instance_num,
+				'number'   => $instance_num,
+				'html'     => $form_html,
 			)
 		);
 	}
@@ -448,8 +478,12 @@ if ( ! function_exists( 'handle_header_widget_sanitize_ajax' ) ) {
 
 		$field_key    = 'widget-' . $found['widget']->id_base;
 		$raw_instance = array();
-		if ( isset( $_POST[ $field_key ][1] ) && is_array( $_POST[ $field_key ][1] ) ) {
-			$raw_instance = wp_unslash( $_POST[ $field_key ][1] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		if ( isset( $_POST[ $field_key ] ) && is_array( $_POST[ $field_key ] ) ) {
+			$posted_instances = wp_unslash( $_POST[ $field_key ] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$first_instance   = reset( $posted_instances );
+			if ( is_array( $first_instance ) ) {
+				$raw_instance = $first_instance;
+			}
 		}
 
 		$sanitized = $found['widget']->update( $raw_instance, array() );

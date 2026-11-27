@@ -306,6 +306,18 @@ body.admin-bar .site-header.headroom--unpinned {
 	cursor: pointer;
 }
 
+.header-mobile-widget-strip audio,
+.header-mobile-widget-strip video,
+.header-mobile-widget-strip img,
+.header-mobile-widget-strip .mejs-container,
+.header-mobile-widget-strip .wp-audio-shortcode {
+	max-width: 100%;
+}
+
+.header-mobile-widget-strip figure {
+	margin: 0;
+}
+
 .header-mobile-widget-strip .collection-widget-header {
 	margin-bottom: var(--space0_8);
 	padding-bottom: var(--space0_4);
@@ -1132,6 +1144,27 @@ body.admin-bar .site-header.headroom--unpinned {
 		color: var(--black87);
 	}
 
+	.header-right-widget-area audio,
+	.header-right-widget-area video,
+	.header-right-widget-area .mejs-container,
+	.header-right-widget-area .wp-audio-shortcode {
+		flex: 1 1 auto;
+		min-width: 0;
+		max-width: 100%;
+		max-height: 48px;
+	}
+
+	.header-right-widget-area figure {
+		margin: 0;
+		max-height: 48px;
+	}
+
+	.header-right-widget-area img:not(.collection-widget-img) {
+		max-height: 48px;
+		width: auto;
+		object-fit: contain;
+	}
+
 	.header-right-widget-area .theme-widget-collection {
 		display: block;
 		width: 100%;
@@ -1315,6 +1348,15 @@ body.admin-bar .site-header.headroom--unpinned {
 	.header-right-widget-area .collection-widget-items,
 	.header-right-widget-area .collection-widget-post {
 		height: 64px;
+	}
+
+	.header-right-widget-area audio,
+	.header-right-widget-area video,
+	.header-right-widget-area .mejs-container,
+	.header-right-widget-area .wp-audio-shortcode,
+	.header-right-widget-area figure,
+	.header-right-widget-area img:not(.collection-widget-img) {
+		max-height: 64px;
 	}
 
 	.header-right-widget-area .collection-widget-post {

@@ -42,12 +42,46 @@
 			collections: preloadedCollections.slice(),
 			colSearch: '',
 			formSeq: 0,
+			nativeSeq: 100,
 			colSeq: 0,
 			formController: null,
 			sanitizeController: null,
 			colController: null,
 			sanitizeTimer: null,
 		};
+
+		function cleanupActiveWidgetEditors() {
+			if (window.tinymce && typeof window.tinymce.get === 'function') {
+				optionsHost.querySelectorAll('textarea[id]').forEach((ta) => {
+					const editor = window.tinymce.get(ta.id);
+					if (editor && typeof editor.remove === 'function') {
+						editor.remove();
+					}
+				});
+			}
+			if (state.sanitizeTimer) {
+				window.clearTimeout(state.sanitizeTimer);
+				state.sanitizeTimer = null;
+			}
+			if (state.sanitizeController) {
+				state.sanitizeController.abort();
+				state.sanitizeController = null;
+			}
+		}
+
+		function executeInlineScripts(containerEl) {
+			containerEl.querySelectorAll('script').forEach((oldScript) => {
+				if (oldScript.type && oldScript.type !== 'text/javascript' && oldScript.type !== 'application/javascript') {
+					return;
+				}
+				const nextScript = document.createElement('script');
+				Array.from(oldScript.attributes).forEach((attr) => {
+					nextScript.setAttribute(attr.name, attr.value);
+				});
+				nextScript.textContent = oldScript.textContent;
+				oldScript.parentNode.replaceChild(nextScript, oldScript);
+			});
+		}
 
 		function commitToCustomizer() {
 			control.setting.set({
@@ -86,17 +120,22 @@
 			descEl.hidden = !descEl.textContent;
 		}
 
-		// Rich searchable picker + Name / URL / Open in a new tab / Limit UI for Collection Widget
+		// Native WordPress widget-form style Collection options (Searchable picker + Name / URL / New tab / Limit)
 		function renderCollectionOptionsUI() {
+			cleanupActiveWidgetEditors();
 			optionsHost.innerHTML = '';
 
 			const card = createEl('div', 'header-widget-options-card');
+			const widgetContent = createEl('div', 'widget-content');
 
 			// 1. Searchable Latest Collections Picker
-			const colGroup = createEl('div', 'header-widget-field-group');
-			colGroup.appendChild(createEl('label', 'header-widget-field-label', 'Collection'));
+			const colPara = createEl('p');
+			const colLabel = createEl('label', '', 'Collection:');
+			colLabel.htmlFor = 'header-widget-col-search';
+			colPara.appendChild(colLabel);
 
-			const searchInput = createEl('input', 'header-widget-input');
+			const searchInput = createEl('input', 'widefat');
+			searchInput.id = 'header-widget-col-search';
 			searchInput.type = 'search';
 			searchInput.placeholder = 'Search by name or slug...';
 			searchInput.value = state.colSearch;
@@ -139,8 +178,7 @@
 					main.appendChild(createEl('span', 'header-widget-collection-item-title', col.title));
 
 					const meta = createEl('span', 'header-widget-collection-item-meta');
-					const slugTag = createEl('code', 'header-widget-collection-slug', col.slug);
-					meta.appendChild(slugTag);
+					meta.appendChild(createEl('span', 'header-widget-collection-slug', col.slug));
 					meta.appendChild(document.createTextNode(' • ' + (col.itemCount || 0) + ' items'));
 					main.appendChild(meta);
 
@@ -213,14 +251,16 @@
 				}, 200);
 			});
 
-			colGroup.appendChild(searchInput);
-			colGroup.appendChild(listBox);
-			card.appendChild(colGroup);
+			colPara.appendChild(searchInput);
+			colPara.appendChild(listBox);
+			widgetContent.appendChild(colPara);
 
-			// 2. Configurable Options: Name / URL / Open in a new tab / Limit
-			const nameGroup = createEl('div', 'header-widget-field-group');
-			nameGroup.appendChild(createEl('label', 'header-widget-field-label', 'Name'));
-			const nameInput = createEl('input', 'header-widget-input');
+			// 2. Native WP_Widget-style Options: Name / URL / Open in a new tab / Limit
+			const namePara = createEl('p');
+			const nameLabel = createEl('label', '', 'Name:');
+			nameLabel.htmlFor = 'header-widget-col-name';
+			const nameInput = createEl('input', 'widefat');
+			nameInput.id = 'header-widget-col-name';
 			nameInput.type = 'text';
 			nameInput.placeholder = 'Optional heading name...';
 			nameInput.value = state.instance.section_name || '';
@@ -228,12 +268,15 @@
 				state.instance.section_name = nameInput.value;
 				commitToCustomizer();
 			});
-			nameGroup.appendChild(nameInput);
-			card.appendChild(nameGroup);
+			namePara.appendChild(nameLabel);
+			namePara.appendChild(nameInput);
+			widgetContent.appendChild(namePara);
 
-			const urlGroup = createEl('div', 'header-widget-field-group');
-			urlGroup.appendChild(createEl('label', 'header-widget-field-label', 'URL'));
-			const urlInput = createEl('input', 'header-widget-input');
+			const urlPara = createEl('p');
+			const urlLabel = createEl('label', '', 'URL:');
+			urlLabel.htmlFor = 'header-widget-col-url';
+			const urlInput = createEl('input', 'widefat');
+			urlInput.id = 'header-widget-col-url';
 			urlInput.type = 'url';
 			urlInput.placeholder = 'https://... or /section';
 			urlInput.value = state.instance.section_url || '';
@@ -241,42 +284,53 @@
 				state.instance.section_url = urlInput.value;
 				commitToCustomizer();
 			});
-			urlGroup.appendChild(urlInput);
-			card.appendChild(urlGroup);
+			urlPara.appendChild(urlLabel);
+			urlPara.appendChild(urlInput);
+			widgetContent.appendChild(urlPara);
 
-			const tabCheckLabel = createEl('label', 'header-widget-checkbox-row');
-			const tabCheckInput = createEl('input');
+			const tabPara = createEl('p');
+			const tabCheckInput = createEl('input', 'checkbox');
+			tabCheckInput.id = 'header-widget-col-new-tab';
 			tabCheckInput.type = 'checkbox';
 			tabCheckInput.checked = Boolean(state.instance.open_in_new_tab);
 			tabCheckInput.addEventListener('change', () => {
 				state.instance.open_in_new_tab = Boolean(tabCheckInput.checked);
 				commitToCustomizer();
 			});
-			tabCheckLabel.appendChild(tabCheckInput);
-			tabCheckLabel.appendChild(document.createTextNode('Open in a new tab'));
-			card.appendChild(tabCheckLabel);
+			const tabCheckLabel = createEl('label', '', 'Open in a new tab');
+			tabCheckLabel.htmlFor = 'header-widget-col-new-tab';
+			tabPara.appendChild(tabCheckInput);
+			tabPara.appendChild(document.createTextNode(' '));
+			tabPara.appendChild(tabCheckLabel);
+			widgetContent.appendChild(tabPara);
 
-			const limitGroup = createEl('div', 'header-widget-field-group');
-			limitGroup.appendChild(createEl('label', 'header-widget-field-label', 'Limit'));
-			const limitInput = createEl('input', 'header-widget-input');
+			const limitPara = createEl('p');
+			const limitLabel = createEl('label', '', 'Limit (0 = all):');
+			limitLabel.htmlFor = 'header-widget-col-limit';
+			const limitInput = createEl('input', 'tiny-text');
+			limitInput.id = 'header-widget-col-limit';
 			limitInput.type = 'number';
 			limitInput.min = '0';
-			limitInput.placeholder = 'All items (0 = all)';
-			limitInput.value = state.instance.limit && Number(state.instance.limit) > 0 ? String(state.instance.limit) : '';
+			limitInput.step = '1';
+			limitInput.value = state.instance.limit && Number(state.instance.limit) > 0 ? String(state.instance.limit) : '0';
 			limitInput.addEventListener('input', () => {
 				const parsed = parseInt(limitInput.value, 10);
 				state.instance.limit = Number.isNaN(parsed) || parsed < 0 ? 0 : parsed;
 				commitToCustomizer();
 			});
-			limitGroup.appendChild(limitInput);
-			card.appendChild(limitGroup);
+			limitPara.appendChild(limitLabel);
+			limitPara.appendChild(document.createTextNode(' '));
+			limitPara.appendChild(limitInput);
+			widgetContent.appendChild(limitPara);
 
+			card.appendChild(widgetContent);
 			optionsHost.appendChild(card);
 			renderCollectionChoices();
 		}
 
-		// Native WordPress WP_Widget::form() loader + sanitizer for any other widget
+		// Native WordPress WP_Widget::form() loader + JS initializer (Audio, Text, Custom HTML, Image, Video, Gallery, etc.)
 		function loadNativeWidgetOptionsForm() {
+			cleanupActiveWidgetEditors();
 			optionsHost.innerHTML = '';
 			if (!config.ajaxUrl || !config.nonce) {
 				return;
@@ -287,6 +341,7 @@
 			}
 
 			const seq = ++state.formSeq;
+			const formNum = ++state.nativeSeq;
 			const controller = typeof AbortController === 'function' ? new AbortController() : null;
 			state.formController = controller;
 
@@ -299,6 +354,7 @@
 				action: 'render_header_widget_form',
 				nonce: config.nonce,
 				widget_id: state.widgetId,
+				number: String(formNum),
 				instance: JSON.stringify(state.instance),
 			});
 
@@ -325,9 +381,53 @@
 						return;
 					}
 
+					const resolvedWidgetId = res.data.widgetId || (state.widgetId + '-' + formNum);
+					const resolvedIdBase = res.data.idBase || state.widgetId;
+					const resolvedNumber = String(res.data.number || formNum);
+
+					// Exact WordPress .widget > .widget-inside > form hierarchy required by wp.mediaWidgets, wp.textWidgets, and wp.customHtmlWidgets
+					const widgetWrap = createEl('div', 'widget open header-widget-native-wrap');
+					widgetWrap.id = 'widget-' + resolvedWidgetId;
+
+					const widgetInside = createEl('div', 'widget-inside');
+					widgetInside.style.display = 'block';
+
 					const formEl = createEl('form', 'header-widget-native-form');
-					formEl.innerHTML = res.data.html || '';
+					const contentEl = createEl('div', 'widget-content');
+					contentEl.innerHTML = res.data.html || '';
+
+					const widgetIdInput = createEl('input', 'widget-id');
+					widgetIdInput.type = 'hidden';
+					widgetIdInput.name = 'widget-id';
+					widgetIdInput.value = resolvedWidgetId;
+
+					const idBaseInput = createEl('input', 'id_base');
+					idBaseInput.type = 'hidden';
+					idBaseInput.name = 'id_base';
+					idBaseInput.value = resolvedIdBase;
+
+					const multiNumInput = createEl('input', 'multi_number');
+					multiNumInput.type = 'hidden';
+					multiNumInput.name = 'multi_number';
+					multiNumInput.value = resolvedNumber;
+
+					const addNewInput = createEl('input', 'add_new');
+					addNewInput.type = 'hidden';
+					addNewInput.name = 'add_new';
+					addNewInput.value = '';
+
+					formEl.appendChild(contentEl);
+					formEl.appendChild(widgetIdInput);
+					formEl.appendChild(idBaseInput);
+					formEl.appendChild(multiNumInput);
+					formEl.appendChild(addNewInput);
 					formEl.addEventListener('submit', (e) => e.preventDefault());
+
+					widgetInside.appendChild(formEl);
+					widgetWrap.appendChild(widgetInside);
+					card.appendChild(widgetWrap);
+
+					executeInlineScripts(contentEl);
 
 					const syncFormFields = (delayMs) => {
 						if (state.sanitizeTimer) {
@@ -338,6 +438,10 @@
 						}
 
 						const runSync = () => {
+							if (window.tinymce && typeof window.tinymce.triggerSave === 'function') {
+								window.tinymce.triggerSave();
+							}
+
 							const formData = new FormData(formEl);
 							formData.set('action', 'sanitize_header_widget_instance');
 							formData.set('nonce', config.nonce);
@@ -375,9 +479,15 @@
 						state.sanitizeTimer = window.setTimeout(runSync, delayMs);
 					};
 
-					formEl.addEventListener('input', () => syncFormFields(220));
-					formEl.addEventListener('change', () => syncFormFields(0));
-					card.appendChild(formEl);
+					if (window.jQuery) {
+						const $ = window.jQuery;
+						$(document).trigger('widget-added', [$(widgetWrap)]);
+						$(formEl).on('input', () => syncFormFields(220));
+						$(formEl).on('change', () => syncFormFields(0));
+					} else {
+						formEl.addEventListener('input', () => syncFormFields(220));
+						formEl.addEventListener('change', () => syncFormFields(0));
+					}
 				})
 				.catch((err) => {
 					if (seq !== state.formSeq || (err && err.name === 'AbortError')) {
@@ -392,6 +502,7 @@
 			updateWidgetDescription();
 
 			if (!state.widgetId) {
+				cleanupActiveWidgetEditors();
 				optionsHost.innerHTML = '';
 				return;
 			}
@@ -411,6 +522,20 @@
 			renderActiveWidgetOptions();
 			commitToCustomizer();
 		});
+
+		if (typeof api.section === 'function' && typeof control.section === 'function') {
+			api.section(control.section(), (section) => {
+				section.expanded.bind((isExpanded) => {
+					if (isExpanded) {
+						optionsHost.querySelectorAll('.CodeMirror').forEach((cmEl) => {
+							if (cmEl.CodeMirror && typeof cmEl.CodeMirror.refresh === 'function') {
+								window.setTimeout(() => cmEl.CodeMirror.refresh(), 50);
+							}
+						});
+					}
+				});
+			});
+		}
 
 		renderActiveWidgetOptions();
 	}
