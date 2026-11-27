@@ -756,40 +756,118 @@ body.editor-styles-wrapper,
 	outline: none !important;
 }
 
-.collection-override-image-row {
+.collection-featured-image {
+	padding: 0;
+}
+
+.collection-featured-image__container {
+	position: relative;
+	border-radius: 2px;
+	overflow: hidden;
+}
+
+.collection-featured-image__toggle {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	flex-wrap: wrap;
-}
-
-.collection-override-preview {
-	width: 56px;
-	height: 56px;
-	border-radius: 4px;
-	object-fit: cover;
+	justify-content: center;
+	width: 100%;
+	min-height: 72px;
+	padding: 12px;
+	border: 0;
+	border-radius: 2px;
 	background-color: #f0f0f0;
-	border: 1px solid #e0e0e0;
+	color: #1e1e1e;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color 0.1s linear;
 }
 
-.collection-override-image-empty {
+.collection-featured-image__toggle:hover {
+	background-color: #e0e0e0;
+}
+
+.collection-featured-image__toggle:focus-visible {
+	box-shadow: 0 0 0 1.5px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	outline: none;
+}
+
+.collection-featured-image__preview {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+	padding: 0;
+	border: 0;
+	border-radius: 2px;
+	overflow: hidden;
+	cursor: pointer;
+	background-color: #ffffff;
+	background-image:
+		repeating-linear-gradient(45deg, #e0e0e0 25%, transparent 0, transparent 75%, #e0e0e0 0, #e0e0e0),
+		repeating-linear-gradient(45deg, #e0e0e0 25%, transparent 0, transparent 75%, #e0e0e0 0, #e0e0e0);
+	background-position: 0 0, 12px 12px;
+	background-size: 24px 24px;
+	outline: 1px solid rgba(0, 0, 0, 0.1);
+	outline-offset: -1px;
+}
+
+.collection-featured-image__preview-img {
+	display: block;
+	width: 100%;
+	aspect-ratio: 2 / 1;
+	object-fit: cover;
+	object-position: 50% 50%;
+}
+
+.collection-featured-image__actions {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: flex;
+	gap: 8px;
+	padding: 8px;
+	opacity: 0;
+	transition: opacity 50ms ease-out;
+}
+
+.collection-featured-image__container:hover .collection-featured-image__actions,
+.collection-featured-image__container:focus-within .collection-featured-image__actions {
+	opacity: 1;
+}
+
+@media (hover: none) {
+	.collection-featured-image__actions {
+		opacity: 1;
+	}
+}
+
+.collection-featured-image__action {
+	flex: 1 1 0;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 56px;
-	height: 56px;
-	border-radius: 4px;
-	border: 1px dashed #cccccc;
-	background-color: #ffffff;
-	color: #757575;
-	font-size: 11px;
+	height: 36px;
+	padding: 0 12px;
+	border: 1px solid rgba(0, 0, 0, 0.12);
+	border-radius: 2px;
+	backdrop-filter: blur(16px) saturate(180%);
+	-webkit-backdrop-filter: blur(16px) saturate(180%);
+	background: hsla(0, 0%, 100%, 0.8);
+	color: #1e1e1e;
+	font-size: 13px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color 0.1s linear, color 0.1s linear;
 }
 
-.collection-override-image-actions {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex-wrap: wrap;
+.collection-featured-image__action:hover {
+	background: #ffffff;
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
+.collection-featured-image__action.is-remove:hover {
+	color: #cc1818;
 }
 
 .collection-override-checkbox-row {

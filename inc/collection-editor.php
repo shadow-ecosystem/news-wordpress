@@ -85,7 +85,7 @@ if ( ! function_exists( 'has_non_empty_override_fields' ) ) {
 
 if ( ! function_exists( 'get_attachment_preview_url' ) ) {
 	/**
-	 * Resolve a thumbnail-sized preview URL for an attachment ID.
+	 * Resolve a crisp preview URL for an attachment ID.
 	 *
 	 * @param int $attachment_id Attachment post ID.
 	 * @return string
@@ -95,7 +95,10 @@ if ( ! function_exists( 'get_attachment_preview_url' ) ) {
 			return '';
 		}
 
-		$url = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+		$url = wp_get_attachment_image_url( $attachment_id, 'medium_large' );
+		if ( ! $url ) {
+			$url = wp_get_attachment_image_url( $attachment_id, 'medium' );
+		}
 		if ( ! $url ) {
 			$url = wp_get_attachment_url( $attachment_id );
 		}

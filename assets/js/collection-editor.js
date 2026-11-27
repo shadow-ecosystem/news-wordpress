@@ -16,7 +16,7 @@
 	};
 
 	const SOURCE_TABS = [
-		{ id: 'post', label: 'Posts', placeholder: 'Search latest posts...' },
+		{ id: 'post', label: 'Posts', placeholder: 'Search posts...' },
 		{ id: 'collection', label: 'Collections', placeholder: 'Search collections...' },
 		{ id: 'widget', label: 'Widgets', placeholder: 'Search widgets...' },
 	];
@@ -376,7 +376,7 @@
 		const availableBadge = createEl('span', 'collection-count-badge', String(state.total));
 		leftTitleRow.appendChild(availableBadge);
 		leftHeader.appendChild(leftTitleRow);
-		leftHeader.appendChild(createEl('p', 'collection-panel-subtitle', 'Search or drag posts, collections, or widgets into this collection.'));
+		leftHeader.appendChild(createEl('p', 'collection-panel-subtitle', 'Drag items or click Add.'));
 
 		const tabBar = createEl('div', 'collection-source-tabs');
 		tabBar.setAttribute('role', 'tablist');
@@ -452,7 +452,7 @@
 		rightTitleRow.appendChild(selectedBadge);
 		rightHeader.appendChild(rightTitleRow);
 		rightHeader.appendChild(
-			createEl('p', 'collection-panel-subtitle', 'Drag items to reorder, pin slots, or customize post headlines, images, and excerpts.')
+			createEl('p', 'collection-panel-subtitle', 'Drag to reorder, pin slots, or edit post details.')
 		);
 
 		const targetList = createEl('div', 'collection-panel-body');
@@ -616,7 +616,7 @@
 			} else if (opts.overrideScope === 'local') {
 				heading.appendChild(createEl('span', 'collection-type-pill is-override-local', 'Custom'));
 			} else if (opts.overrideScope === 'global') {
-				heading.appendChild(createEl('span', 'collection-type-pill is-override-global', 'Global Override'));
+				heading.appendChild(createEl('span', 'collection-type-pill is-override-global', 'Global'));
 			}
 
 			info.appendChild(heading);
@@ -650,15 +650,24 @@
 			return state.selectedItems.filter((entry) => entry.type === 'widget' && entry.widgetId === widgetId).length;
 		}
 
-		function openWordPressMediaPicker(onSelectAttachment) {
+		function openWordPressMediaPicker(currentAttachmentId, onSelectAttachment) {
 			if (!window.wp || !window.wp.media) {
 				return;
 			}
 			const frame = window.wp.media({
-				title: 'Select Custom Collection Image',
+				title: 'Featured Image',
 				library: { type: 'image' },
-				button: { text: 'Use this image' },
+				button: { text: 'Set featured image' },
 				multiple: false,
+			});
+
+			frame.on('open', () => {
+				if (currentAttachmentId > 0 && window.wp.media.attachment) {
+					const selection = frame.state().get('selection');
+					const attachment = window.wp.media.attachment(currentAttachmentId);
+					attachment.fetch();
+					selection.add(attachment ? [attachment] : []);
+				}
 			});
 
 			frame.on('select', () => {
@@ -668,7 +677,8 @@
 				}
 				const data = selected.toJSON();
 				const previewUrl =
-					(data.sizes && data.sizes.thumbnail && data.sizes.thumbnail.url) ||
+					(data.sizes && data.sizes.medium_large && data.sizes.medium_large.url) ||
+					(data.sizes && data.sizes.large && data.sizes.large.url) ||
 					(data.sizes && data.sizes.medium && data.sizes.medium.url) ||
 					data.url ||
 					'';
@@ -725,16 +735,16 @@
 
 			const drawer = createEl('div', 'collection-override-drawer');
 
-			// Status banner clarifying resolution hierarchy
+			// Status banner clarifying active source cleanly
 			function getBannerText(currentItem) {
 				const curResolved = resolvePostDisplay(currentItem);
 				if (curResolved.scope === 'local') {
-					return 'Using custom override for this collection (overrides Global & Original).';
+					return 'Custom for this collection';
 				}
 				if (curResolved.scope === 'global') {
-					return 'Inheriting Global Override saved for all collections.';
+					return 'Using shared collection content';
 				}
-				return 'Using original post headline, image, and excerpt.';
+				return 'Using original post';
 			}
 
 			const banner = createEl('div', 'collection-override-banner');
@@ -750,13 +760,13 @@
 				}
 			}
 
-			// Headline override
+			// Headline
 			const titleField = createEl('div', 'collection-override-field');
-			const titleLabel = createEl('label', 'collection-override-label', 'Headline Override');
+			const titleLabel = createEl('label', 'collection-override-label', 'Headline');
 			const titleInput = createEl('input', 'collection-override-input');
 			titleInput.type = 'text';
 			titleInput.value = local.title;
-			titleInput.placeholder = (item.clearGlobal ? orig.title : globalOv.title || orig.title) || 'Enter custom headline...';
+			titleInput.placeholder = (item.clearGlobal ? orig.title : globalOv.title || orig.title) || 'Enter headline...';
 			titleInput.addEventListener('input', () => {
 				updatePostOverrideItem(index, (copy) => {
 					const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
@@ -772,31 +782,16 @@
 			titleField.appendChild(titleInput);
 			drawer.appendChild(titleField);
 
-			// Image override (WordPress Media Library picker)
-			const imageField = createEl('div', 'collection-override-field');
-			imageField.appendChild(createEl('span', 'collection-override-label', 'Image Override'));
-			const imageRow = createEl('div', 'collection-override-image-row');
+			// Featured Image (matches native WordPress Block Editor Featured Image UI & behavior)
+			const imageField = createEl('div', 'collection-override-field collection-featured-image');
+			imageField.appendChild(createEl('span', 'collection-override-label', 'Featured Image'));
 
+			const activeImageId = local.imageId > 0 ? local.imageId : item.clearGlobal ? orig.imageId : globalOv.imageId || orig.imageId;
 			const activeImageUrl = local.imageUrl || (item.clearGlobal ? orig.imageUrl : globalOv.imageUrl || orig.imageUrl);
-			if (activeImageUrl) {
-				const preview = createEl('img', 'collection-override-preview');
-				preview.src = activeImageUrl;
-				preview.alt = '';
-				preview.draggable = false;
-				imageRow.appendChild(preview);
-			} else {
-				imageRow.appendChild(createEl('div', 'collection-override-image-empty', 'No image'));
-			}
+			const imageContainer = createEl('div', 'collection-featured-image__container');
 
-			const imageActions = createEl('div', 'collection-override-image-actions');
-			const selectImgBtn = createEl(
-				'button',
-				'collection-btn collection-btn-outline',
-				local.imageId > 0 ? 'Change image' : 'Select image'
-			);
-			selectImgBtn.type = 'button';
-			selectImgBtn.addEventListener('click', () => {
-				openWordPressMediaPicker((attachment) => {
+			const pickAndSetImage = () => {
+				openWordPressMediaPicker(activeImageId, (attachment) => {
 					updatePostOverrideItem(index, (copy) => {
 						const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
 						nextLocal.imageId = attachment.id;
@@ -806,36 +801,60 @@
 					});
 					renderTargetList();
 				});
-			});
-			imageActions.appendChild(selectImgBtn);
+			};
 
-			if (local.imageId > 0) {
-				const clearImgBtn = createEl('button', 'collection-link-btn is-danger', 'Clear custom image');
-				clearImgBtn.type = 'button';
-				clearImgBtn.addEventListener('click', () => {
-					updatePostOverrideItem(index, (copy) => {
-						const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
-						nextLocal.imageId = 0;
-						nextLocal.imageUrl = '';
-						copy.localOverride = nextLocal;
-						return copy;
+			if (activeImageUrl) {
+				const previewBtn = createEl('button', 'collection-featured-image__preview');
+				previewBtn.type = 'button';
+				previewBtn.setAttribute('aria-label', 'Replace featured image');
+				const previewImg = createEl('img', 'collection-featured-image__preview-img');
+				previewImg.src = activeImageUrl;
+				previewImg.alt = '';
+				previewImg.draggable = false;
+				previewBtn.appendChild(previewImg);
+				previewBtn.addEventListener('click', pickAndSetImage);
+				imageContainer.appendChild(previewBtn);
+
+				const overlayActions = createEl('div', 'collection-featured-image__actions');
+				const replaceBtn = createEl('button', 'collection-featured-image__action', 'Replace');
+				replaceBtn.type = 'button';
+				replaceBtn.addEventListener('click', pickAndSetImage);
+				overlayActions.appendChild(replaceBtn);
+
+				if (local.imageId > 0) {
+					const removeImgBtn = createEl('button', 'collection-featured-image__action is-remove', 'Remove');
+					removeImgBtn.type = 'button';
+					removeImgBtn.addEventListener('click', () => {
+						updatePostOverrideItem(index, (copy) => {
+							const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
+							nextLocal.imageId = 0;
+							nextLocal.imageUrl = '';
+							copy.localOverride = nextLocal;
+							return copy;
+						});
+						renderTargetList();
 					});
-					renderTargetList();
-				});
-				imageActions.appendChild(clearImgBtn);
+					overlayActions.appendChild(removeImgBtn);
+				}
+
+				imageContainer.appendChild(overlayActions);
+			} else {
+				const toggleBtn = createEl('button', 'collection-featured-image__toggle', 'Set featured image');
+				toggleBtn.type = 'button';
+				toggleBtn.addEventListener('click', pickAndSetImage);
+				imageContainer.appendChild(toggleBtn);
 			}
 
-			imageRow.appendChild(imageActions);
-			imageField.appendChild(imageRow);
+			imageField.appendChild(imageContainer);
 			drawer.appendChild(imageField);
 
-			// Excerpt override
+			// Excerpt
 			const excerptField = createEl('div', 'collection-override-field');
-			const excerptLabel = createEl('label', 'collection-override-label', 'Excerpt Override');
+			const excerptLabel = createEl('label', 'collection-override-label', 'Excerpt');
 			const excerptInput = createEl('textarea', 'collection-override-textarea');
 			excerptInput.rows = 2;
 			excerptInput.value = local.excerpt;
-			excerptInput.placeholder = (item.clearGlobal ? orig.excerpt : globalOv.excerpt || orig.excerpt) || 'Enter custom excerpt...';
+			excerptInput.placeholder = (item.clearGlobal ? orig.excerpt : globalOv.excerpt || orig.excerpt) || 'Enter excerpt...';
 			excerptInput.addEventListener('input', () => {
 				updatePostOverrideItem(index, (copy) => {
 					const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
@@ -851,7 +870,7 @@
 			excerptField.appendChild(excerptInput);
 			drawer.appendChild(excerptField);
 
-			// Checkbox: Apply override to other collections too (Global Override)
+			// Apply to other collections checkbox
 			const checkRow = createEl('label', 'collection-override-checkbox-row');
 			const globalCheckbox = createEl('input');
 			globalCheckbox.type = 'checkbox';
@@ -861,7 +880,6 @@
 					copy.saveGlobal = globalCheckbox.checked;
 					if (globalCheckbox.checked) {
 						copy.clearGlobal = false;
-						// Seed any edited/inherited global fields if local fields are currently empty so toggling works smoothly
 						const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
 						const curGlobal = Object.assign(emptyOverrideState(), copy.globalOverride || {});
 						if (!nextLocal.title && curGlobal.title) {
@@ -881,12 +899,12 @@
 				renderTargetList();
 			});
 
-			const checkTextWrap = createEl('span', 'collection-override-checkbox-text', 'Save for other collections too');
+			const checkTextWrap = createEl('span', 'collection-override-checkbox-text', 'Apply to other collections');
 			checkTextWrap.appendChild(
 				createEl(
 					'span',
 					'collection-override-checkbox-help',
-					'Other collections inherit this unless they set their own manual override.'
+					'Other collections inherit this unless set separately.'
 				)
 			);
 			checkRow.appendChild(globalCheckbox);
@@ -897,7 +915,7 @@
 			const footer = createEl('div', 'collection-override-footer');
 			const leftActions = createEl('div', 'collection-override-footer-left');
 
-			resetLocalBtn = createEl('button', 'collection-link-btn is-danger', 'Reset local override');
+			resetLocalBtn = createEl('button', 'collection-link-btn is-danger', 'Reset');
 			resetLocalBtn.type = 'button';
 			resetLocalBtn.hidden = !hasOverrideValues(local);
 			resetLocalBtn.addEventListener('click', () => {
@@ -911,7 +929,7 @@
 			leftActions.appendChild(resetLocalBtn);
 
 			if (!item.clearGlobal && hasOverrideValues(globalOv)) {
-				const clearGlobalBtn = createEl('button', 'collection-link-btn is-danger', 'Remove global override');
+				const clearGlobalBtn = createEl('button', 'collection-link-btn is-danger', 'Clear global');
 				clearGlobalBtn.type = 'button';
 				clearGlobalBtn.addEventListener('click', () => {
 					updatePostOverrideItem(index, (copy) => {
