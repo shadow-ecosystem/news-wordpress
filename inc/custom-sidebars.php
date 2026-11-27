@@ -114,10 +114,9 @@ if ( ! function_exists( 'format_registered_sidebar_summary' ) ) {
 			'title'       => $title,
 			'description' => wp_strip_all_tags( (string) ( $sidebar_args['description'] ?? '' ) ),
 			'meta'        => sprintf(
-				/* translators: 1: active widget count, 2: sidebar ID */
-				_n( '%1$d widget • %2$s', '%1$d widgets • %2$s', $count, 'prothom-alo' ),
-				$count,
-				$sidebar_id
+				/* translators: %d: active widget count */
+				_n( '%d widget', '%d widgets', $count, 'prothom-alo' ),
+				$count
 			),
 			'badge'       => $is_custom ? __( 'Custom Widget', 'prothom-alo' ) : __( 'Widget', 'prothom-alo' ),
 			'widgetCount' => $count,
@@ -202,7 +201,7 @@ if ( ! function_exists( 'create_custom_sidebar_definition' ) ) {
 		$clean_desc = trim( sanitize_text_field( (string) $description ) );
 
 		if ( '' === $clean_name ) {
-			return new WP_Error( 'empty_name', __( 'Please enter a sidebar name.', 'prothom-alo' ) );
+			return new WP_Error( 'empty_name', __( 'Please enter a widget name.', 'prothom-alo' ) );
 		}
 
 		$existing_defs = get_custom_sidebar_definitions();
@@ -229,7 +228,7 @@ if ( ! function_exists( 'create_custom_sidebar_definition' ) ) {
 				'description'   => '' !== $new_item['description']
 					? $new_item['description']
 					: __( 'Custom widget area usable inside Collections and layouts.', 'prothom-alo' ),
-				'before_widget' => '<div id="%1$s" class="collection-sidebar-widget %2$s">',
+				'before_widget' => '<div id="%1$s" class="collection-widget-item collection-sidebar-widget %2$s">',
 				'after_widget'  => '</div>',
 				'before_title'  => '<h3 class="collection-widget-subheading">',
 				'after_title'   => '</h3>',
@@ -287,7 +286,7 @@ if ( ! function_exists( 'handle_create_custom_sidebar_ajax' ) ) {
 
 		if ( ! current_user_can( 'edit_theme_options' ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'You do not have permission to register sidebars.', 'prothom-alo' ) ),
+				array( 'message' => __( 'You do not have permission to register widgets.', 'prothom-alo' ) ),
 				403
 			);
 		}
@@ -309,177 +308,33 @@ if ( ! function_exists( 'handle_create_custom_sidebar_ajax' ) ) {
 }
 add_action( 'wp_ajax_create_custom_sidebar', 'handle_create_custom_sidebar_ajax' );
 
-if ( ! function_exists( 'register_custom_sidebars_admin_page' ) ) {
+if ( ! function_exists( 'handle_delete_custom_sidebar_ajax' ) ) {
 	/**
-	 * Add the Appearance -> Custom Sidebars management page.
+	 * Handle authenticated AJAX requests to delete a custom sidebar from Collection Editor.
 	 */
-	function register_custom_sidebars_admin_page() {
-		add_theme_page(
-			__( 'Custom Sidebars', 'prothom-alo' ),
-			__( 'Custom Sidebars', 'prothom-alo' ),
-			'edit_theme_options',
-			'theme-custom-sidebars',
-			'render_custom_sidebars_admin_page'
-		);
-	}
-}
-add_action( 'admin_menu', 'register_custom_sidebars_admin_page' );
+	function handle_delete_custom_sidebar_ajax() {
+		check_ajax_referer( 'theme_collection_editor_nonce', 'nonce' );
 
-if ( ! function_exists( 'handle_create_custom_sidebar_post' ) ) {
-	/**
-	 * Process form submission from Appearance -> Custom Sidebars to create a new widget area.
-	 */
-	function handle_create_custom_sidebar_post() {
 		if ( ! current_user_can( 'edit_theme_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'prothom-alo' ) );
-		}
-
-		check_admin_referer( 'theme_create_custom_sidebar_action', 'theme_custom_sidebar_nonce' );
-
-		$name        = isset( $_POST['sidebar_name'] ) ? (string) wp_unslash( $_POST['sidebar_name'] ) : '';
-		$description = isset( $_POST['sidebar_description'] ) ? (string) wp_unslash( $_POST['sidebar_description'] ) : '';
-		$result      = create_custom_sidebar_definition( $name, $description );
-
-		$status = is_wp_error( $result ) ? 'error' : 'created';
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'   => 'theme-custom-sidebars',
-					'status' => $status,
-				),
-				admin_url( 'themes.php' )
-			)
-		);
-		exit;
-	}
-}
-add_action( 'admin_post_create_theme_custom_sidebar', 'handle_create_custom_sidebar_post' );
-
-if ( ! function_exists( 'handle_delete_custom_sidebar_post' ) ) {
-	/**
-	 * Process form submission from Appearance -> Custom Sidebars to delete a custom widget area.
-	 */
-	function handle_delete_custom_sidebar_post() {
-		if ( ! current_user_can( 'edit_theme_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'prothom-alo' ) );
+			wp_send_json_error(
+				array( 'message' => __( 'You do not have permission to delete custom widgets.', 'prothom-alo' ) ),
+				403
+			);
 		}
 
 		$sidebar_id = isset( $_POST['sidebar_id'] ) ? sanitize_key( (string) wp_unslash( $_POST['sidebar_id'] ) ) : '';
-		check_admin_referer( 'theme_delete_custom_sidebar_' . $sidebar_id, 'theme_delete_sidebar_nonce' );
-
-		delete_custom_sidebar_definition( $sidebar_id );
-
-		wp_safe_redirect(
-			add_query_arg(
-				array(
-					'page'   => 'theme-custom-sidebars',
-					'status' => 'deleted',
-				),
-				admin_url( 'themes.php' )
-			)
-		);
-		exit;
-	}
-}
-add_action( 'admin_post_delete_theme_custom_sidebar', 'handle_delete_custom_sidebar_post' );
-
-if ( ! function_exists( 'render_custom_sidebars_admin_page' ) ) {
-	/**
-	 * Render the WordPress admin screen for registering and editing Custom Sidebars.
-	 */
-	function render_custom_sidebars_admin_page() {
-		if ( ! current_user_can( 'edit_theme_options' ) ) {
-			return;
+		if ( '' === $sidebar_id || ! delete_custom_sidebar_definition( $sidebar_id ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Custom widget could not be deleted.', 'prothom-alo' ) ),
+				400
+			);
 		}
 
-		$status           = isset( $_GET['status'] ) ? sanitize_key( (string) wp_unslash( $_GET['status'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		$custom_sidebars  = get_custom_sidebar_definitions();
-		$sidebars_widgets = wp_get_sidebars_widgets();
-		?>
-		<div class="wrap">
-			<h1><?php esc_html_e( 'Custom Sidebars', 'prothom-alo' ); ?></h1>
-			<p class="description">
-				<?php esc_html_e( 'Register custom widget areas here, populate them with any blocks or widgets in Appearance -> Widgets, and place them inside Collections.', 'prothom-alo' ); ?>
-			</p>
-
-			<?php if ( 'created' === $status ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Custom sidebar registered. You can now add widgets to it under Appearance -> Widgets.', 'prothom-alo' ); ?></p></div>
-			<?php elseif ( 'deleted' === $status ) : ?>
-				<div class="notice notice-success is-dismissible"><p><?php esc_html_e( 'Custom sidebar deleted.', 'prothom-alo' ); ?></p></div>
-			<?php elseif ( 'error' === $status ) : ?>
-				<div class="notice notice-error is-dismissible"><p><?php esc_html_e( 'Please provide a valid sidebar name.', 'prothom-alo' ); ?></p></div>
-			<?php endif; ?>
-
-			<div style="display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:16px;">
-				<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="flex:1 1 320px;max-width:420px;background:#fff;border:1px solid #c3c4c7;padding:16px 20px;">
-					<h2 style="margin-top:0;"><?php esc_html_e( 'Add New Custom Sidebar', 'prothom-alo' ); ?></h2>
-					<input type="hidden" name="action" value="create_theme_custom_sidebar">
-					<?php wp_nonce_field( 'theme_create_custom_sidebar_action', 'theme_custom_sidebar_nonce' ); ?>
-					<table class="form-table" role="presentation">
-						<tr>
-							<th scope="row"><label for="theme-sidebar-name"><?php esc_html_e( 'Name', 'prothom-alo' ); ?></label></th>
-							<td><input name="sidebar_name" id="theme-sidebar-name" type="text" class="regular-text" style="width:100%;" required placeholder="<?php esc_attr_e( 'e.g. Top Banner Area', 'prothom-alo' ); ?>"></td>
-						</tr>
-						<tr>
-							<th scope="row"><label for="theme-sidebar-desc"><?php esc_html_e( 'Description', 'prothom-alo' ); ?></label></th>
-							<td><input name="sidebar_description" id="theme-sidebar-desc" type="text" class="regular-text" style="width:100%;" placeholder="<?php esc_attr_e( 'Optional description...', 'prothom-alo' ); ?>"></td>
-						</tr>
-					</table>
-					<p class="submit" style="margin-bottom:0;padding-bottom:0;">
-						<button type="submit" class="button button-primary"><?php esc_html_e( 'Register Sidebar', 'prothom-alo' ); ?></button>
-						<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button button-secondary"><?php esc_html_e( 'Open Widgets Editor', 'prothom-alo' ); ?></a>
-					</p>
-				</form>
-
-				<div style="flex:2 1 420px;">
-					<h2 style="margin-top:0;"><?php esc_html_e( 'Registered Custom Sidebars', 'prothom-alo' ); ?></h2>
-					<table class="wp-list-table widefat fixed striped">
-						<thead>
-							<tr>
-								<th><?php esc_html_e( 'Name', 'prothom-alo' ); ?></th>
-								<th><?php esc_html_e( 'Sidebar ID', 'prothom-alo' ); ?></th>
-								<th><?php esc_html_e( 'Widgets', 'prothom-alo' ); ?></th>
-								<th><?php esc_html_e( 'Actions', 'prothom-alo' ); ?></th>
-							</tr>
-						</thead>
-						<tbody>
-							<?php if ( empty( $custom_sidebars ) ) : ?>
-								<tr>
-									<td colspan="4"><?php esc_html_e( 'No custom sidebars registered yet.', 'prothom-alo' ); ?></td>
-								</tr>
-							<?php else : ?>
-								<?php foreach ( $custom_sidebars as $sidebar ) : ?>
-									<?php
-									$count = ( is_array( $sidebars_widgets ) && isset( $sidebars_widgets[ $sidebar['id'] ] ) && is_array( $sidebars_widgets[ $sidebar['id'] ] ) )
-										? count( $sidebars_widgets[ $sidebar['id'] ] )
-										: 0;
-									?>
-									<tr>
-										<td>
-											<strong><?php echo esc_html( $sidebar['name'] ); ?></strong>
-											<?php if ( '' !== $sidebar['description'] ) : ?>
-												<br><span class="description"><?php echo esc_html( $sidebar['description'] ); ?></span>
-											<?php endif; ?>
-										</td>
-										<td><code><?php echo esc_html( $sidebar['id'] ); ?></code></td>
-										<td><?php echo esc_html( (string) $count ); ?></td>
-										<td>
-											<a href="<?php echo esc_url( admin_url( 'widgets.php' ) ); ?>" class="button button-small"><?php esc_html_e( 'Edit Widgets', 'prothom-alo' ); ?></a>
-											<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" style="display:inline-block;margin-left:6px;">
-												<input type="hidden" name="action" value="delete_theme_custom_sidebar">
-												<input type="hidden" name="sidebar_id" value="<?php echo esc_attr( $sidebar['id'] ); ?>">
-												<?php wp_nonce_field( 'theme_delete_custom_sidebar_' . $sidebar['id'], 'theme_delete_sidebar_nonce' ); ?>
-												<button type="submit" class="button button-small button-link-delete"><?php esc_html_e( 'Delete', 'prothom-alo' ); ?></button>
-											</form>
-										</td>
-									</tr>
-								<?php endforeach; ?>
-							<?php endif; ?>
-						</tbody>
-					</table>
-				</div>
-			</div>
-		</div>
-		<?php
+		wp_send_json_success(
+			array(
+				'sidebarId' => $sidebar_id,
+			)
+		);
 	}
 }
+add_action( 'wp_ajax_delete_custom_sidebar', 'handle_delete_custom_sidebar_ajax' );

@@ -903,6 +903,13 @@ body.editor-styles-wrapper,
 	text-decoration: none;
 }
 
+.collection-card-actions .collection-delete-widget-btn.components-button.has-icon {
+	min-width: 32px;
+	width: 32px;
+	height: 32px;
+	padding: 4px;
+}
+
 a.collection-btn-edit.components-button.has-icon {
 	display: inline-flex;
 	align-items: center;

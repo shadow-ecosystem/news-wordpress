@@ -376,9 +376,6 @@ if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 			? $local_override['excerpt']
 			: ( '' !== $global_override['excerpt'] ? $global_override['excerpt'] : $orig_excerpt );
 
-		$categories = get_the_category( $post_id );
-		$cat_name   = ! empty( $categories ) && ! is_wp_error( $categories ) ? $categories[0]->name : __( 'News', 'prothom-alo' );
-
 		return array(
 			'key'                  => 'post:' . $post_id,
 			'type'                 => 'post',
@@ -387,7 +384,7 @@ if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 			'excerpt'              => $resolved_excerpt,
 			'imageId'              => $resolved_img_id,
 			'thumbnail'            => $resolved_img_url,
-			'meta'                 => $cat_name . ' • ' . get_the_date( 'M j, Y', $post_id ),
+			'meta'                 => get_the_date( 'M j, Y', $post_id ) . ' • ' . get_the_time( '', $post_id ),
 			'badge'                => __( 'Post', 'prothom-alo' ),
 			'globalVersion'        => $global_override['version'],
 			'latestGlobalVersion'  => $latest_global['version'],
@@ -721,10 +718,10 @@ if ( ! function_exists( 'format_collection_post_summary' ) ) {
 				'id'        => $post_id,
 				'title'     => $safe_title,
 				'meta'      => sprintf(
-					/* translators: 1: item count inside the nested collection, 2: publish date */
+					/* translators: 1: item count inside the nested collection, 2: publish date and time */
 					_n( '%1$d item • %2$s', '%1$d items • %2$s', $nested_count, 'prothom-alo' ),
 					$nested_count,
-					get_the_date( 'M j, Y', $post_id )
+					get_the_date( 'M j, Y', $post_id ) . ' • ' . get_the_time( '', $post_id )
 				),
 				'badge'     => __( 'Collection', 'prothom-alo' ),
 				'thumbnail' => '',
@@ -861,7 +858,11 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 						'type'       => 'sidebar',
 						'sidebarId'  => $sidebar_id,
 						'title'      => wp_strip_all_tags( (string) ( $sb_args['name'] ?? $sidebar_id ) ),
-						'meta'       => $sidebar_id,
+						'meta'       => sprintf(
+							/* translators: %d: active widget count */
+							_n( '%d widget', '%d widgets', $widget_count, 'prothom-alo' ),
+							$widget_count
+						),
 						'badge'      => __( 'Widget', 'prothom-alo' ),
 						'widgetsUrl' => admin_url( 'widgets.php' ),
 						'thumbnail'  => '',
@@ -1021,7 +1022,6 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 			'nonce'             => wp_create_nonce( 'theme_collection_editor_nonce' ),
 			'canManageSidebars' => current_user_can( 'edit_theme_options' ),
 			'widgetsUrl'        => admin_url( 'widgets.php' ),
-			'customSidebarsUrl' => admin_url( 'themes.php?page=theme-custom-sidebars' ),
 			'initialQuery'      => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
 			'selected'          => $selected_items,
 		);

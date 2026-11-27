@@ -14,6 +14,7 @@
 		collection: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>',
 		widget: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg>',
 		externalLink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>',
+		trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>',
 	};
 
 	const SOURCE_TABS = [
@@ -403,6 +404,7 @@
 
 		const sidebarCreator = createEl('div', 'collection-sidebar-creator');
 		sidebarCreator.hidden = true;
+		let creatorFeedback = null;
 
 		if (config.canManageSidebars) {
 			const creatorRow = createEl('div', 'collection-sidebar-creator-row');
@@ -414,7 +416,7 @@
 			const registerSidebarBtn = createEl('button', 'components-button is-secondary', 'Register Widget');
 			registerSidebarBtn.type = 'button';
 
-			const creatorFeedback = createEl('p', 'collection-sidebar-feedback', '');
+			creatorFeedback = createEl('p', 'collection-sidebar-feedback', '');
 			creatorFeedback.hidden = true;
 
 			const submitNewSidebar = () => {
@@ -1219,6 +1221,68 @@
 					manageWidgetsLink.title = 'Manage widgets in Appearance → Widgets (opens in new tab)';
 					manageWidgetsLink.setAttribute('aria-label', 'Manage ' + resolved.title + ' in new tab');
 					actions.appendChild(manageWidgetsLink);
+
+					if (item.isCustom && config.canManageSidebars) {
+						const deleteWidgetBtn = createEl('button', 'components-button has-icon is-destructive collection-delete-widget-btn');
+						deleteWidgetBtn.type = 'button';
+						deleteWidgetBtn.innerHTML = ICONS.trash;
+						deleteWidgetBtn.title = 'Delete custom widget "' + resolved.title + '"';
+						deleteWidgetBtn.setAttribute('aria-label', 'Delete ' + resolved.title);
+						deleteWidgetBtn.addEventListener('click', () => {
+							if (!window.confirm('Delete custom widget "' + resolved.title + '"? This removes it from Appearance → Widgets and collections.')) {
+								return;
+							}
+							deleteWidgetBtn.disabled = true;
+							if (creatorFeedback) {
+								creatorFeedback.hidden = true;
+							}
+							const delBody = new URLSearchParams({
+								action: 'delete_custom_sidebar',
+								nonce: state.nonce,
+								sidebar_id: item.sidebarId || '',
+							});
+							window
+								.fetch(state.ajaxUrl, {
+									method: 'POST',
+									credentials: 'same-origin',
+									headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+									body: delBody.toString(),
+								})
+								.then((r) => r.json())
+								.then((res) => {
+									if (!res || !res.success) {
+										deleteWidgetBtn.disabled = false;
+										if (creatorFeedback) {
+											creatorFeedback.textContent = (res && res.data && res.data.message) ? res.data.message : 'Could not delete widget.';
+											creatorFeedback.className = 'collection-sidebar-feedback is-error';
+											creatorFeedback.hidden = false;
+										}
+										return;
+									}
+									const prevLen = state.selectedItems.length;
+									state.selectedItems = state.selectedItems.filter((entry) => entry.key !== item.key);
+									if (state.selectedItems.length !== prevLen) {
+										syncHiddenField(true);
+										renderTargetList();
+									}
+									if (creatorFeedback) {
+										creatorFeedback.textContent = 'Deleted "' + resolved.title + '".';
+										creatorFeedback.className = 'collection-sidebar-feedback';
+										creatorFeedback.hidden = false;
+									}
+									fetchSourceItems('sidebar', state.search, 1, false);
+								})
+								.catch(() => {
+									deleteWidgetBtn.disabled = false;
+									if (creatorFeedback) {
+										creatorFeedback.textContent = 'Could not delete widget.';
+										creatorFeedback.className = 'collection-sidebar-feedback is-error';
+										creatorFeedback.hidden = false;
+									}
+								});
+						});
+						actions.appendChild(deleteWidgetBtn);
+					}
 				}
 				const addBtn = createEl('button', 'components-button is-secondary collection-add-btn');
 				addBtn.type = 'button';
