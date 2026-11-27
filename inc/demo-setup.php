@@ -521,7 +521,7 @@ if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 			if ( $eng_id > 0 ) {
 				update_post_meta( $eng_id, '_theme_action_icon', 'globe' );
 				update_post_meta( $eng_id, '_theme_menu_bg_color', '#fbe9e7' );
-				update_post_meta( $eng_id, '_theme_action_mobile_visibility', 'show' );
+				update_post_meta( $eng_id, '_theme_action_mobile_visibility', 'both' );
 			}
 
 			$login_id = create_demo_menu_item( $actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );

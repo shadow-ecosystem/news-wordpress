@@ -1,20 +1,83 @@
 <?php
 /**
- * Custom color and Header Action controls for any WordPress menu item in Appearance -> Menus.
+ * Custom color, SVG icon, and visibility controls for Header Actions and Mobile Header Actions in Appearance -> Menus.
  */
 
-if ( ! function_exists( 'get_action_mobile_visibility_choices' ) ) {
+if ( ! function_exists( 'get_action_visibility_choices' ) ) {
 	/**
-	 * Return allowed mobile visibility options for Header Action items.
+	 * Return allowed viewport visibility options for Header Action items.
 	 *
 	 * @return array<string, string>
 	 */
-	function get_action_mobile_visibility_choices() {
+	function get_action_visibility_choices() {
 		return array(
-			'auto' => __( 'Auto (visible on mobile only for Globe/Edition)', 'prothom-alo' ),
-			'show' => __( 'Always show beside menu icon on mobile', 'prothom-alo' ),
-			'hide' => __( 'Hide on mobile (Tablet & Desktop only)', 'prothom-alo' ),
+			'desktop' => __( 'Desktop', 'prothom-alo' ),
+			'mobile'  => __( 'Mobile', 'prothom-alo' ),
+			'both'    => __( 'Both', 'prothom-alo' ),
 		);
+	}
+}
+
+if ( ! function_exists( 'get_action_menu_location_ids' ) ) {
+	/**
+	 * Resolve assigned nav menu IDs for Header Actions and Mobile Header Actions locations.
+	 *
+	 * @return array{header_actions:int,mobile_actions:int}
+	 */
+	function get_action_menu_location_ids() {
+		$locations = get_nav_menu_locations();
+		if ( isset( $_POST['menu-locations'] ) && is_array( $_POST['menu-locations'] ) ) {
+			$posted = wp_unslash( $_POST['menu-locations'] );
+			if ( isset( $posted['header-actions'] ) ) {
+				$locations['header-actions'] = absint( $posted['header-actions'] );
+			}
+			if ( isset( $posted['mobile-header-actions'] ) ) {
+				$locations['mobile-header-actions'] = absint( $posted['mobile-header-actions'] );
+			}
+		}
+
+		return array(
+			'header_actions' => isset( $locations['header-actions'] ) ? absint( $locations['header-actions'] ) : 0,
+			'mobile_actions' => isset( $locations['mobile-header-actions'] ) ? absint( $locations['mobile-header-actions'] ) : 0,
+		);
+	}
+}
+
+if ( ! function_exists( 'get_menu_action_location_for_item' ) ) {
+	/**
+	 * Determine whether a menu item belongs to Header Actions or Mobile Header Actions in Appearance -> Menus.
+	 *
+	 * @param int $item_id Menu item ID.
+	 * @return string 'header-actions', 'mobile-header-actions', or empty string.
+	 */
+	function get_menu_action_location_for_item( $item_id ) {
+		$menu_id = 0;
+		if ( isset( $_REQUEST['menu'] ) ) {
+			$menu_id = absint( wp_unslash( $_REQUEST['menu'] ) );
+		}
+		if ( ! $menu_id && ! empty( $GLOBALS['nav_menu_selected_id'] ) ) {
+			$menu_id = absint( $GLOBALS['nav_menu_selected_id'] );
+		}
+		if ( ! $menu_id && $item_id > 0 ) {
+			$term_ids = wp_get_object_terms( absint( $item_id ), 'nav_menu', array( 'fields' => 'ids' ) );
+			if ( ! is_wp_error( $term_ids ) && ! empty( $term_ids ) ) {
+				$menu_id = absint( $term_ids[0] );
+			}
+		}
+
+		if ( $menu_id <= 0 ) {
+			return '';
+		}
+
+		$location_ids = get_action_menu_location_ids();
+		if ( $menu_id === $location_ids['header_actions'] ) {
+			return 'header-actions';
+		}
+		if ( $menu_id === $location_ids['mobile_actions'] ) {
+			return 'mobile-header-actions';
+		}
+
+		return '';
 	}
 }
 
@@ -44,12 +107,11 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 	 * Retrieve sanitized color and Header Action meta settings for any menu item.
 	 *
 	 * @param int $item_id Navigation menu item ID.
-	 * @return array{bg_color:string,text_color:string,icon:string,custom_icon_id:int,mobile_visibility:string}
+	 * @return array{bg_color:string,text_color:string,icon:string,custom_icon_id:int,visibility:string}
 	 */
 	function get_menu_item_action_settings( $item_id ) {
 		$item_id       = absint( $item_id );
 		$allowed_icons = array( 'auto', 'none', 'search', 'epaper', 'globe', 'user', 'custom' );
-		$vis_choices   = get_action_mobile_visibility_choices();
 
 		$raw_bg = (string) get_post_meta( $item_id, '_theme_menu_bg_color', true );
 		if ( '' === $raw_bg ) {
@@ -60,14 +122,26 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 		$text_color = normalize_action_hex_color( (string) get_post_meta( $item_id, '_theme_menu_text_color', true ) );
 		$icon       = (string) get_post_meta( $item_id, '_theme_action_icon', true );
 		$custom_id  = absint( get_post_meta( $item_id, '_theme_action_custom_icon_id', true ) );
-		$mobile_vis = (string) get_post_meta( $item_id, '_theme_action_mobile_visibility', true );
+		$raw_vis    = (string) get_post_meta( $item_id, '_theme_action_mobile_visibility', true );
+
+		$legacy_map = array(
+			'show' => 'both',
+			'hide' => 'desktop',
+		);
+		if ( isset( $legacy_map[ $raw_vis ] ) ) {
+			$visibility = $legacy_map[ $raw_vis ];
+		} elseif ( in_array( $raw_vis, array( 'desktop', 'mobile', 'both' ), true ) ) {
+			$visibility = $raw_vis;
+		} else {
+			$visibility = '';
+		}
 
 		return array(
-			'bg_color'          => $bg_color ? $bg_color : '',
-			'text_color'        => $text_color ? $text_color : '',
-			'icon'              => in_array( $icon, $allowed_icons, true ) ? $icon : 'auto',
-			'custom_icon_id'    => $custom_id,
-			'mobile_visibility' => array_key_exists( $mobile_vis, $vis_choices ) ? $mobile_vis : 'auto',
+			'bg_color'       => $bg_color ? $bg_color : '',
+			'text_color'     => $text_color ? $text_color : '',
+			'icon'           => in_array( $icon, $allowed_icons, true ) ? $icon : 'auto',
+			'custom_icon_id' => $custom_id,
+			'visibility'     => $visibility,
 		);
 	}
 }
@@ -82,10 +156,8 @@ if ( ! function_exists( 'render_menu_color_picker_row' ) ) {
 	 * @param string $label        Field label.
 	 * @param string $value        Current normalized hex color or empty.
 	 * @param string $picker_empty Default swatch hex when cleared.
-	 * @param string $preset_hex   Optional quick-preset hex color.
-	 * @param string $preset_label Optional quick-preset button text.
 	 */
-	function render_menu_color_picker_row( $item_id, $field_key, $input_name, $label, $value, $picker_empty = '#ffffff', $preset_hex = '', $preset_label = '' ) {
+	function render_menu_color_picker_row( $item_id, $field_key, $input_name, $label, $value, $picker_empty = '#ffffff' ) {
 		$input_id     = 'edit-menu-item-' . $field_key . '-' . $item_id;
 		$picker_color = $value ? $value : $picker_empty;
 		?>
@@ -111,9 +183,6 @@ if ( ! function_exists( 'render_menu_color_picker_row' ) ) {
 					placeholder="<?php esc_attr_e( 'Default', 'prothom-alo' ); ?>"
 					data-color-hex
 				>
-				<?php if ( $preset_hex && $preset_label ) : ?>
-					<button type="button" class="button button-small" data-color-preset="<?php echo esc_attr( $preset_hex ); ?>"><?php echo esc_html( $preset_label ); ?></button>
-				<?php endif; ?>
 				<button type="button" class="button button-small" data-color-clear><?php esc_html_e( 'Clear', 'prothom-alo' ); ?></button>
 			</span>
 		</p>
@@ -123,33 +192,52 @@ if ( ! function_exists( 'render_menu_color_picker_row' ) ) {
 
 if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 	/**
-	 * Output menu item color customization and Header Action controls in Appearance -> Menus.
+	 * Output color, SVG icon, and visibility controls exclusively for Header Actions & Mobile Header Actions menus.
 	 *
 	 * @param int     $item_id Menu item ID.
 	 * @param WP_Post $item    Menu item post object.
 	 */
 	function render_action_menu_item_fields( $item_id, $item ) {
+		$action_location = get_menu_action_location_for_item( $item_id );
+		if ( '' === $action_location ) {
+			return;
+		}
+
 		$settings    = get_menu_item_action_settings( $item_id );
-		$vis_choices = get_action_mobile_visibility_choices();
+		$vis_choices = get_action_visibility_choices();
 		$custom_id   = $settings['custom_icon_id'];
 		$svg_preview = $custom_id && function_exists( 'render_uploaded_action_icon' )
 			? render_uploaded_action_icon( $custom_id )
 			: '';
 		$has_svg     = ( '' !== $svg_preview );
+
+		$effective_vis = $settings['visibility'];
+		if ( '' === $effective_vis ) {
+			$raw_classes   = isset( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
+			$detected_role = function_exists( 'detect_action_icon_from_item' ) && isset( $item->title )
+				? detect_action_icon_from_item( (string) $item->title, isset( $item->url ) ? (string) $item->url : '', $raw_classes )
+				: 'none';
+			$is_globe_item = ( 'globe' === $settings['icon'] ) || ( 'auto' === $settings['icon'] && 'globe' === $detected_role );
+			$effective_vis = $is_globe_item ? 'both' : 'desktop';
+		}
 		?>
 		<div class="theme-action-fields description description-wide" style="margin: 10px 0; padding: 10px; border: 1px solid #dcdcde; background: #f9f9f9;">
-			<strong style="display: block; margin-bottom: 6px;"><?php esc_html_e( 'Menu Item Colors, SVG Icon & Actions', 'prothom-alo' ); ?></strong>
+			<strong style="display: block; margin-bottom: 6px;">
+				<?php
+				echo ( 'mobile-header-actions' === $action_location )
+					? esc_html__( 'Mobile Header Action Settings', 'prothom-alo' )
+					: esc_html__( 'Header Action Settings', 'prothom-alo' );
+				?>
+			</strong>
 
 			<?php
 			render_menu_color_picker_row(
 				$item_id,
 				'menu-bg',
 				'menu_item_bg_color',
-				__( 'Background Color (works in any menu)', 'prothom-alo' ),
+				__( 'Background Color', 'prothom-alo' ),
 				$settings['bg_color'],
-				'#ffffff',
-				'#fbe9e7',
-				__( 'Eng Tint', 'prothom-alo' )
+				'#ffffff'
 			);
 
 			render_menu_color_picker_row(
@@ -195,20 +283,22 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 				<p class="description" data-action-custom-icon-error style="display: none; color: #d63638; margin: 4px 0 0;"></p>
 			</div>
 
-			<p class="description description-wide" style="margin: 8px 0 2px;">
-				<label for="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>">
-					<?php esc_html_e( 'Row 2 Mobile Visibility (used in Header Actions menu beside hamburger)', 'prothom-alo' ); ?>
-					<select
-						id="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>"
-						class="widefat"
-						name="menu_item_action_mobile[<?php echo esc_attr( $item_id ); ?>]"
-					>
-						<?php foreach ( $vis_choices as $value => $label ) : ?>
-							<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $settings['mobile_visibility'], $value ); ?>><?php echo esc_html( $label ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</label>
-			</p>
+			<?php if ( 'header-actions' === $action_location ) : ?>
+				<p class="description description-wide" style="margin: 8px 0 2px;">
+					<label for="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>">
+						<?php esc_html_e( 'Visibility', 'prothom-alo' ); ?>
+						<select
+							id="edit-menu-item-action-mobile-<?php echo esc_attr( $item_id ); ?>"
+							class="widefat"
+							name="menu_item_action_mobile[<?php echo esc_attr( $item_id ); ?>]"
+						>
+							<?php foreach ( $vis_choices as $value => $label ) : ?>
+								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $effective_vis, $value ); ?>><?php echo esc_html( $label ); ?></option>
+							<?php endforeach; ?>
+						</select>
+					</label>
+				</p>
+			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -249,6 +339,14 @@ if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 			return;
 		}
 
+		$menu_id      = absint( $menu_id );
+		$location_ids = get_action_menu_location_ids();
+		$is_header    = ( $menu_id > 0 && $menu_id === $location_ids['header_actions'] );
+		$is_mobile    = ( $menu_id > 0 && $menu_id === $location_ids['mobile_actions'] );
+		if ( ! $is_header && ! $is_mobile ) {
+			return;
+		}
+
 		if ( isset( $_POST['menu_item_bg_color'][ $menu_item_db_id ] ) ) {
 			save_menu_color_meta( $menu_item_db_id, 'menu_item_bg_color', '_theme_menu_bg_color' );
 			delete_post_meta( $menu_item_db_id, '_theme_action_bg_color' );
@@ -266,11 +364,11 @@ if ( ! function_exists( 'save_action_menu_item_fields' ) ) {
 			}
 		}
 
-		$vis_choices = get_action_mobile_visibility_choices();
-		if ( isset( $_POST['menu_item_action_mobile'][ $menu_item_db_id ] ) ) {
-			$mobile_vis = sanitize_key( wp_unslash( $_POST['menu_item_action_mobile'][ $menu_item_db_id ] ) );
-			if ( array_key_exists( $mobile_vis, $vis_choices ) && 'auto' !== $mobile_vis ) {
-				update_post_meta( $menu_item_db_id, '_theme_action_mobile_visibility', $mobile_vis );
+		if ( $is_header && isset( $_POST['menu_item_action_mobile'][ $menu_item_db_id ] ) ) {
+			$vis_choices = get_action_visibility_choices();
+			$visibility  = sanitize_key( wp_unslash( $_POST['menu_item_action_mobile'][ $menu_item_db_id ] ) );
+			if ( array_key_exists( $visibility, $vis_choices ) ) {
+				update_post_meta( $menu_item_db_id, '_theme_action_mobile_visibility', $visibility );
 			} else {
 				delete_post_meta( $menu_item_db_id, '_theme_action_mobile_visibility' );
 			}

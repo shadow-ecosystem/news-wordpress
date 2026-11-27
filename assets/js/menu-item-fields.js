@@ -69,14 +69,6 @@
 
 		var colorRow = target.closest( '[data-menu-color-row]' );
 		if ( colorRow ) {
-			if ( target.hasAttribute( 'data-color-preset' ) ) {
-				var preset = normalizeHex( target.getAttribute( 'data-color-preset' ) );
-				var hex = colorRow.querySelector( '[data-color-hex]' );
-				var picker = colorRow.querySelector( '[data-color-picker]' );
-				if ( hex ) hex.value = preset;
-				if ( picker && preset ) picker.value = preset;
-				return;
-			}
 			if ( target.hasAttribute( 'data-color-clear' ) ) {
 				var hexEl = colorRow.querySelector( '[data-color-hex]' );
 				var pickerEl = colorRow.querySelector( '[data-color-picker]' );

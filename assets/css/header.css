@@ -795,58 +795,6 @@ body.admin-bar .site-header.headroom--unpinned {
 	color: var(--black87);
 }
 
-.header-main-nav-link.has-menu-icon {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--space0_4);
-}
-
-.header-main-nav-icon {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 18px;
-	height: 18px;
-	flex-shrink: 0;
-}
-
-.header-main-nav-icon svg,
-.header-main-nav-icon img {
-	display: block;
-	width: 100%;
-	height: 100%;
-	object-fit: contain;
-}
-
-.header-main-nav-icon svg path {
-	transition: fill var(--trans-duration), stroke var(--trans-duration);
-}
-
-.header-main-nav-link.has-menu-bg {
-	display: inline-flex;
-	align-items: center;
-	padding: 2px var(--space1_0);
-	border-radius: 3px;
-	background-color: var(--menu-item-bg);
-}
-
-.header-main-nav-link.has-menu-color,
-.header-main-nav-link.is-unlinked.has-menu-color,
-.header-main-nav-link.is-unlinked.has-menu-color:hover {
-	color: var(--menu-item-color);
-}
-
-.header-main-nav-link.has-menu-color:not(.is-unlinked):hover,
-.header-main-nav-link.has-menu-color:not(.is-unlinked):focus-visible {
-	color: var(--lochmara-blue);
-}
-
-.header-main-nav-link.has-menu-bg.has-menu-color:not(.is-unlinked):hover,
-.header-main-nav-link.has-menu-bg.has-menu-color:not(.is-unlinked):focus-visible {
-	color: var(--menu-item-color);
-	opacity: 0.85;
-}
-
 /* Right Actions Container */
 .header-actions {
 	display: flex;
@@ -1539,6 +1487,7 @@ body.admin-bar .site-header.headroom--unpinned {
 		grid-template-columns: 24px auto;
 		grid-gap: var(--space0_8);
 		gap: var(--space0_8);
+		border-right: none;
 	}
 
 	.header-icon-globe {
@@ -1555,21 +1504,13 @@ body.admin-bar .site-header.headroom--unpinned {
 		border-left: var(--border);
 	}
 
-	.header-action-eng + .header-action-login {
-		border-left: none;
-	}
-
 	.header-action-custom {
 		display: inline-flex;
 		height: 55px;
 	}
 
-	.header-action-eng:has(+ .header-action-hamburger) {
-		border-right: none;
-	}
-
-	.header-action-eng + .header-action-item:not(.header-action-login) {
-		border-left: none;
+	.header-action-item.is-mobile-only {
+		display: none;
 	}
 
 	.header-action-hamburger {
@@ -1686,10 +1627,6 @@ body.admin-bar .site-header.headroom--unpinned {
 
 	.header-main-nav-item:first-child a {
 		padding-left: 1px;
-	}
-
-	.header-main-nav-item:first-child .header-main-nav-link.has-menu-bg {
-		padding-left: var(--space1_0);
 	}
 
 	.header-action-search,

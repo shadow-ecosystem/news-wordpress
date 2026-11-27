@@ -44,21 +44,10 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 				<?php if ( ! empty( $quick_links ) ) : ?>
 					<nav class="drawer-quick-links" aria-label="<?php esc_attr_e( 'Quick Links', 'prothom-alo' ); ?>">
 						<?php foreach ( $quick_links as $quick_link ) : ?>
-							<?php
-							$ql_color = function_exists( 'build_menu_color_attributes' )
-								? build_menu_color_attributes(
-									isset( $quick_link['bg_color'] ) ? $quick_link['bg_color'] : '',
-									isset( $quick_link['text_color'] ) ? $quick_link['text_color'] : ''
-								)
-								: array( 'classes' => array(), 'style' => '' );
-							$ql_classes = array_merge( array( 'drawer-quick-link' ), $ql_color['classes'] );
-							?>
-							<?php $ql_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $quick_link ) : '<span>' . esc_html( $quick_link['title'] ) . '</span>'; ?>
 							<?php if ( ! empty( $quick_link['is_unlinked'] ) ) : ?>
-								<?php $ql_classes[] = 'is-unlinked'; ?>
-								<span class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo $ql_color['style']; ?>><?php echo $ql_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+								<span class="drawer-quick-link is-unlinked"><span><?php echo esc_html( $quick_link['title'] ); ?></span></span>
 							<?php else : ?>
-								<a class="<?php echo esc_attr( implode( ' ', $ql_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?><?php echo $ql_color['style']; ?>><?php echo $ql_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+								<a class="drawer-quick-link"<?php echo format_link_attributes( array( 'href' => $quick_link['url'], 'target' => $quick_link['target'], 'rel' => $quick_link['rel'], 'title' => $quick_link['attr_title'] ) ); ?>><span><?php echo esc_html( $quick_link['title'] ); ?></span></a>
 							<?php endif; ?>
 						<?php endforeach; ?>
 					</nav>
@@ -68,23 +57,12 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 					<div class="drawer-category-table-wrap">
 						<table class="drawer-category-table">
 							<?php foreach ( $category_rows as $row ) : ?>
-								<?php
-								$row_color = function_exists( 'build_menu_color_attributes' )
-									? build_menu_color_attributes(
-										isset( $row['bg_color'] ) ? $row['bg_color'] : '',
-										isset( $row['text_color'] ) ? $row['text_color'] : ''
-									)
-									: array( 'classes' => array(), 'style' => '' );
-								$title_classes = array_merge( array( 'drawer-category-title' ), $row_color['classes'] );
-								?>
 								<tr class="drawer-category-row">
 									<td class="drawer-category-cell-title">
-										<?php $row_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $row ) : '<span>' . esc_html( $row['title'] ) . '</span>'; ?>
 										<?php if ( ! empty( $row['is_placeholder'] ) ) : ?>
-											<?php $title_classes[] = 'is-placeholder'; ?>
-											<span class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo $row_color['style']; ?>><?php echo $row_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+											<span class="drawer-category-title is-placeholder"><span><?php echo esc_html( $row['title'] ); ?></span></span>
 										<?php else : ?>
-											<a class="<?php echo esc_attr( implode( ' ', $title_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?><?php echo $row_color['style']; ?>><?php echo $row_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+											<a class="drawer-category-title"<?php echo format_link_attributes( array( 'href' => $row['url'], 'target' => $row['target'], 'rel' => $row['rel'], 'title' => $row['attr_title'] ) ); ?>><span><?php echo esc_html( $row['title'] ); ?></span></a>
 										<?php endif; ?>
 									</td>
 									<td class="drawer-category-cell-arrow">
@@ -100,21 +78,10 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 									<td class="drawer-sublinks-wrap">
 										<div class="drawer-sublinks">
 											<?php foreach ( $row['children'] as $sublink ) : ?>
-												<?php
-												$sub_color = function_exists( 'build_menu_color_attributes' )
-													? build_menu_color_attributes(
-														isset( $sublink['bg_color'] ) ? $sublink['bg_color'] : '',
-														isset( $sublink['text_color'] ) ? $sublink['text_color'] : ''
-													)
-													: array( 'classes' => array(), 'style' => '' );
-												$sub_classes = array_merge( array( 'drawer-sublink' ), $sub_color['classes'] );
-												?>
-												<?php $sub_label = function_exists( 'format_drawer_menu_label' ) ? format_drawer_menu_label( $sublink ) : '<span>' . esc_html( $sublink['title'] ) . '</span>'; ?>
 												<?php if ( ! empty( $sublink['is_unlinked'] ) ) : ?>
-													<?php $sub_classes[] = 'is-unlinked'; ?>
-													<span class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo $sub_color['style']; ?>><?php echo $sub_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></span>
+													<span class="drawer-sublink is-unlinked"><span><?php echo esc_html( $sublink['title'] ); ?></span></span>
 												<?php else : ?>
-													<a class="<?php echo esc_attr( implode( ' ', $sub_classes ) ); ?>"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?><?php echo $sub_color['style']; ?>><?php echo $sub_label; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></a>
+													<a class="drawer-sublink"<?php echo format_link_attributes( array( 'href' => $sublink['url'], 'target' => $sublink['target'], 'rel' => $sublink['rel'], 'title' => $sublink['attr_title'] ) ); ?>><span><?php echo esc_html( $sublink['title'] ); ?></span></a>
 												<?php endif; ?>
 											<?php endforeach; ?>
 										</div>

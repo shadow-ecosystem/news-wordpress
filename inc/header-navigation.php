@@ -36,29 +36,14 @@ if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) )
 			$title = apply_filters( 'the_title', $menu_item->title, $menu_item->ID );
 			$title = apply_filters( 'nav_menu_item_title', $title, $menu_item, $args, $depth );
 
-			$is_unlinked   = function_exists( 'is_menu_item_unlinked' ) && is_menu_item_unlinked( (string) $menu_item->url );
-			$item_settings = function_exists( 'get_menu_item_action_settings' )
-				? get_menu_item_action_settings( $menu_item->ID )
-				: array( 'bg_color' => '', 'text_color' => '', 'custom_icon_id' => 0 );
-			$color_attrs   = function_exists( 'build_menu_color_attributes' )
-				? build_menu_color_attributes( $item_settings['bg_color'], $item_settings['text_color'] )
-				: array( 'classes' => array(), 'style' => '' );
-			$icon_html     = ( ! empty( $item_settings['custom_icon_id'] ) && function_exists( 'render_uploaded_action_icon' ) )
-				? render_uploaded_action_icon( $item_settings['custom_icon_id'], 'header-main-nav-svg' )
-				: '';
-			$link_classes  = array_merge( array( 'header-main-nav-link' ), $color_attrs['classes'] );
-			if ( '' !== $icon_html ) {
-				$link_classes[] = 'has-menu-icon';
-			}
-			$label_html = '' !== $icon_html
-				? '<span class="header-main-nav-icon">' . $icon_html . '</span><span>' . esc_html( $title ) . '</span>'
-				: esc_html( $title );
+			$is_unlinked  = function_exists( 'is_menu_item_unlinked' ) && is_menu_item_unlinked( (string) $menu_item->url );
+			$link_classes = array( 'header-main-nav-link' );
 
 			$output .= '<li class="' . esc_attr( $class_names ) . '"><div>';
 
 			if ( $is_unlinked ) {
 				$link_classes[] = 'is-unlinked';
-				$output        .= '<span class="' . esc_attr( implode( ' ', $link_classes ) ) . '"' . $color_attrs['style'] . '>' . $label_html . '</span>';
+				$output        .= '<span class="' . esc_attr( implode( ' ', $link_classes ) ) . '">' . esc_html( $title ) . '</span>';
 			} else {
 				$atts = array(
 					'class'  => implode( ' ', $link_classes ),
@@ -70,7 +55,7 @@ if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) )
 				$atts = apply_filters( 'nav_menu_link_attributes', $atts, $menu_item, $args, $depth );
 
 				$attr_str = function_exists( 'format_link_attributes' ) ? format_link_attributes( $atts ) : '';
-				$output  .= '<a' . $attr_str . $color_attrs['style'] . '>' . $label_html . '</a>';
+				$output  .= '<a' . $attr_str . '>' . esc_html( $title ) . '</a>';
 			}
 		}
 
@@ -149,27 +134,21 @@ if ( ! function_exists( 'normalize_drawer_menu_entry' ) ) {
 	 * @return array{title:string,url:string,target:string,rel:string,attr_title:string,is_unlinked:bool}
 	 */
 	function normalize_drawer_menu_entry( $item ) {
-		$url      = isset( $item->url ) ? (string) $item->url : '';
-		$target   = isset( $item->target ) ? (string) $item->target : '';
-		$rel      = isset( $item->xfn ) ? (string) $item->xfn : '';
-		$settings = ( isset( $item->ID ) && function_exists( 'get_menu_item_action_settings' ) )
-			? get_menu_item_action_settings( $item->ID )
-			: array( 'bg_color' => '', 'text_color' => '', 'custom_icon_id' => 0 );
+		$url    = isset( $item->url ) ? (string) $item->url : '';
+		$target = isset( $item->target ) ? (string) $item->target : '';
+		$rel    = isset( $item->xfn ) ? (string) $item->xfn : '';
 
 		if ( '_blank' === $target && '' === $rel ) {
 			$rel = 'noopener noreferrer';
 		}
 
 		return array(
-			'title'          => isset( $item->title ) ? (string) $item->title : '',
-			'url'            => $url,
-			'target'         => $target,
-			'rel'            => $rel,
-			'attr_title'     => isset( $item->attr_title ) ? (string) $item->attr_title : '',
-			'bg_color'       => $settings['bg_color'],
-			'text_color'     => $settings['text_color'],
-			'custom_icon_id' => isset( $settings['custom_icon_id'] ) ? absint( $settings['custom_icon_id'] ) : 0,
-			'is_unlinked'    => is_menu_item_unlinked( $url ),
+			'title'       => isset( $item->title ) ? (string) $item->title : '',
+			'url'         => $url,
+			'target'      => $target,
+			'rel'         => $rel,
+			'attr_title'  => isset( $item->attr_title ) ? (string) $item->attr_title : '',
+			'is_unlinked' => is_menu_item_unlinked( $url ),
 		);
 	}
 }
@@ -472,9 +451,6 @@ if ( ! function_exists( 'get_hamburger_menu_sections' ) ) {
 				'target'         => $entry['target'],
 				'rel'            => $entry['rel'],
 				'attr_title'     => $entry['attr_title'],
-				'bg_color'       => $entry['bg_color'],
-				'text_color'     => $entry['text_color'],
-				'custom_icon_id' => isset( $entry['custom_icon_id'] ) ? absint( $entry['custom_icon_id'] ) : 0,
 				'is_placeholder' => $entry['is_unlinked'],
 				'children'       => $sublinks,
 			);
@@ -551,65 +527,69 @@ if ( ! function_exists( 'get_default_header_action_items' ) ) {
 
 		return array(
 			array(
-				'title'          => 'খুঁজুন',
-				'url'            => home_url( '/?s=' ),
-				'target'         => '',
-				'rel'            => '',
-				'attr_title'     => '',
-				'classes'        => array(),
-				'icon_key'       => 'search',
-				'custom_icon_id' => 0,
-				'bg_color'       => '',
-				'text_color'     => '',
-				'mobile_visible' => false,
-				'role'           => 'search',
-				'utility_type'   => 'search',
+				'title'           => 'খুঁজুন',
+				'url'             => home_url( '/?s=' ),
+				'target'          => '',
+				'rel'             => '',
+				'attr_title'      => '',
+				'classes'         => array(),
+				'icon_key'        => 'search',
+				'custom_icon_id'  => 0,
+				'bg_color'        => '',
+				'text_color'      => '',
+				'desktop_visible' => true,
+				'mobile_visible'  => false,
+				'role'            => 'search',
+				'utility_type'    => 'search',
 			),
 			array(
-				'title'          => 'ই-পেপার',
-				'url'            => '#epaper',
-				'target'         => '',
-				'rel'            => '',
-				'attr_title'     => '',
-				'classes'        => array(),
-				'icon_key'       => 'epaper',
-				'custom_icon_id' => 0,
-				'bg_color'       => '',
-				'text_color'     => '',
-				'mobile_visible' => false,
-				'role'           => 'epaper',
-				'utility_type'   => 'epaper',
+				'title'           => 'ই-পেপার',
+				'url'             => '#epaper',
+				'target'          => '',
+				'rel'             => '',
+				'attr_title'      => '',
+				'classes'         => array(),
+				'icon_key'        => 'epaper',
+				'custom_icon_id'  => 0,
+				'bg_color'        => '',
+				'text_color'      => '',
+				'desktop_visible' => true,
+				'mobile_visible'  => false,
+				'role'            => 'epaper',
+				'utility_type'    => 'epaper',
 			),
 			array(
-				'title'          => 'Eng',
-				'url'            => '#english',
-				'target'         => '',
-				'rel'            => '',
-				'attr_title'     => '',
-				'classes'        => array(),
-				'icon_key'       => 'globe',
-				'custom_icon_id' => 0,
-				'bg_color'       => '#fbe9e7',
-				'text_color'     => '',
+				'title'                 => 'Eng',
+				'url'                   => '#english',
+				'target'                => '',
+				'rel'                   => '',
+				'attr_title'            => '',
+				'classes'               => array(),
+				'icon_key'              => 'globe',
+				'custom_icon_id'        => 0,
+				'bg_color'              => '#fbe9e7',
+				'text_color'            => '',
+				'desktop_visible'       => true,
 				'mobile_visible'        => true,
 				'role'                  => 'globe',
 				'utility_type'          => 'globe',
 				'fallback_footer_plain' => true,
 			),
 			array(
-				'title'          => 'Login',
-				'url'            => $login_url,
-				'target'         => '',
-				'rel'            => '',
-				'attr_title'     => '',
-				'classes'        => array(),
-				'icon_key'       => 'user',
-				'custom_icon_id' => 0,
-				'bg_color'       => '',
-				'text_color'     => '',
-				'mobile_visible' => false,
-				'role'           => 'user',
-				'utility_type'   => 'user',
+				'title'           => 'Login',
+				'url'             => $login_url,
+				'target'          => '',
+				'rel'             => '',
+				'attr_title'      => '',
+				'classes'         => array(),
+				'icon_key'        => 'user',
+				'custom_icon_id'  => 0,
+				'bg_color'        => '',
+				'text_color'      => '',
+				'desktop_visible' => true,
+				'mobile_visible'  => false,
+				'role'            => 'user',
+				'utility_type'    => 'user',
 			),
 		);
 	}
@@ -626,11 +606,11 @@ if ( ! function_exists( 'normalize_header_action_item' ) ) {
 		$settings    = function_exists( 'get_menu_item_action_settings' )
 			? get_menu_item_action_settings( $item->ID )
 			: array(
-				'icon'              => 'auto',
-				'custom_icon_id'    => 0,
-				'bg_color'          => '',
-				'text_color'        => '',
-				'mobile_visibility' => 'auto',
+				'icon'           => 'auto',
+				'custom_icon_id' => 0,
+				'bg_color'       => '',
+				'text_color'     => '',
+				'visibility'     => '',
 			);
 		$raw_classes = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
 		$detected    = detect_action_icon_from_item( (string) $item->title, (string) $item->url, $raw_classes );
@@ -654,13 +634,15 @@ if ( ! function_exists( 'normalize_header_action_item' ) ) {
 			$utility_type = $role;
 		}
 
-		if ( 'show' === $settings['mobile_visibility'] ) {
-			$mobile_visible = true;
-		} elseif ( 'hide' === $settings['mobile_visibility'] ) {
-			$mobile_visible = false;
+		$raw_visibility = isset( $settings['visibility'] ) ? $settings['visibility'] : '';
+		if ( in_array( $raw_visibility, array( 'desktop', 'mobile', 'both' ), true ) ) {
+			$visibility = $raw_visibility;
 		} else {
-			$mobile_visible = ( 'globe' === $role );
+			$visibility = ( 'globe' === $role ) ? 'both' : 'desktop';
 		}
+
+		$desktop_visible = in_array( $visibility, array( 'desktop', 'both' ), true );
+		$mobile_visible  = in_array( $visibility, array( 'mobile', 'both' ), true );
 
 		$target = ! empty( $item->target ) ? (string) $item->target : '';
 		$rel    = ! empty( $item->xfn ) ? (string) $item->xfn : '';
@@ -677,19 +659,20 @@ if ( ! function_exists( 'normalize_header_action_item' ) ) {
 		}
 
 		return array(
-			'title'          => (string) $item->title,
-			'url'            => (string) $item->url,
-			'target'         => $target,
-			'rel'            => $rel,
-			'attr_title'     => ! empty( $item->attr_title ) ? (string) $item->attr_title : '',
-			'classes'        => $clean_classes,
-			'icon_key'       => $icon_key,
-			'custom_icon_id' => absint( $settings['custom_icon_id'] ),
-			'bg_color'       => $settings['bg_color'],
-			'text_color'     => $settings['text_color'],
-			'mobile_visible' => $mobile_visible,
-			'role'           => $role,
-			'utility_type'   => $utility_type,
+			'title'           => (string) $item->title,
+			'url'             => (string) $item->url,
+			'target'          => $target,
+			'rel'             => $rel,
+			'attr_title'      => ! empty( $item->attr_title ) ? (string) $item->attr_title : '',
+			'classes'         => $clean_classes,
+			'icon_key'        => $icon_key,
+			'custom_icon_id'  => absint( $settings['custom_icon_id'] ),
+			'bg_color'        => $settings['bg_color'],
+			'text_color'      => $settings['text_color'],
+			'desktop_visible' => $desktop_visible,
+			'mobile_visible'  => $mobile_visible,
+			'role'            => $role,
+			'utility_type'    => $utility_type,
 		);
 	}
 }
@@ -798,28 +781,6 @@ if ( ! function_exists( 'get_action_icon_markup' ) ) {
 	}
 }
 
-if ( ! function_exists( 'format_drawer_menu_label' ) ) {
-	/**
-	 * Format a drawer menu item's inner span markup, prepending an uploaded SVG icon when set.
-	 *
-	 * @param array $entry Normalized drawer menu entry.
-	 * @return string
-	 */
-	function format_drawer_menu_label( $entry ) {
-		$title     = isset( $entry['title'] ) ? (string) $entry['title'] : '';
-		$icon_id   = isset( $entry['custom_icon_id'] ) ? absint( $entry['custom_icon_id'] ) : 0;
-		$icon_html = ( $icon_id > 0 && function_exists( 'render_uploaded_action_icon' ) )
-			? render_uploaded_action_icon( $icon_id, 'drawer-menu-item-svg' )
-			: '';
-
-		if ( '' === $icon_html ) {
-			return '<span>' . esc_html( $title ) . '</span>';
-		}
-
-		return '<span class="drawer-menu-item-content"><span class="drawer-menu-item-icon">' . $icon_html . '</span><span>' . esc_html( $title ) . '</span></span>';
-	}
-}
-
 if ( ! function_exists( 'render_header_action_item' ) ) {
 	/**
 	 * Render one Header Action menu item inside `.header-actions`.
@@ -842,6 +803,9 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 
 		if ( ! empty( $action['mobile_visible'] ) ) {
 			$classes[] = 'is-mobile-visible';
+		}
+		if ( isset( $action['desktop_visible'] ) && ! $action['desktop_visible'] ) {
+			$classes[] = 'is-mobile-only';
 		}
 
 		$color_attrs = function_exists( 'build_menu_color_attributes' )
