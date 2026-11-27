@@ -1,0 +1,144 @@
+<?php
+/**
+ * Reusable template partial for rendering a Collection widget inside pages and widget areas.
+ *
+ * Expects $args with keys:
+ * - 'collection_id' (int)
+ * - 'title'         (string)
+ * - 'items'         (array<int, array<string, mixed>>)
+ * - 'visited_ids'   (array<int, int>)
+ * - 'is_editor'     (bool)
+ */
+
+$collection_id = isset( $args['collection_id'] ) ? absint( $args['collection_id'] ) : 0;
+$items         = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['items'] : array();
+$visited_ids   = isset( $args['visited_ids'] ) && is_array( $args['visited_ids'] ) ? $args['visited_ids'] : array();
+$is_editor     = ! empty( $args['is_editor'] );
+$col_title     = isset( $args['title'] ) ? (string) $args['title'] : '';
+
+if ( $collection_id <= 0 ) :
+	if ( $is_editor ) :
+		?>
+		<div class="theme-widget theme-widget-collection is-empty">
+			<p><?php esc_html_e( 'Select a collection to display on this page.', 'prothom-alo' ); ?></p>
+		</div>
+		<?php
+	endif;
+	return;
+endif;
+
+if ( empty( $items ) ) :
+	if ( $is_editor ) :
+		?>
+		<div class="theme-widget theme-widget-collection is-empty" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+			<p>
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: %s: collection title */
+						__( 'Collection "%s" currently has no items.', 'prothom-alo' ),
+						$col_title
+					)
+				);
+				?>
+			</p>
+		</div>
+		<?php
+	endif;
+	return;
+endif;
+?>
+<section class="theme-widget theme-widget-collection" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+	<div class="collection-widget-items">
+		<?php foreach ( $items as $item ) : ?>
+			<?php
+			$item_type = isset( $item['type'] ) ? (string) $item['type'] : 'post';
+
+			if ( 'collection' === $item_type ) :
+				$nested_id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
+				$nested_html = ( $nested_id > 0 && ! in_array( $nested_id, $visited_ids, true ) )
+					? render_collection_widget_markup( $nested_id, $visited_ids )
+					: '';
+				if ( '' !== trim( $nested_html ) ) :
+					?>
+					<div class="collection-widget-item collection-widget-nested">
+						<?php echo $nested_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+					<?php
+				endif;
+				continue;
+			endif;
+
+			if ( 'widget' === $item_type ) :
+				$widget_id   = isset( $item['widgetId'] ) ? sanitize_key( (string) $item['widgetId'] ) : '';
+				$widget_html = ( '' !== $widget_id && function_exists( 'render_embedded_collection_widget' ) )
+					? render_embedded_collection_widget( $widget_id )
+					: '';
+				if ( '' !== trim( $widget_html ) ) :
+					?>
+					<div class="collection-widget-item collection-widget-embedded-widget">
+						<?php echo $widget_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+					<?php
+				endif;
+				continue;
+			endif;
+
+			$post_id = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
+			if ( $post_id <= 0 ) {
+				continue;
+			}
+
+			$post_status = get_post_status( $post_id );
+			if ( 'publish' !== $post_status && ! current_user_can( 'read_post', $post_id ) ) {
+				continue;
+			}
+
+			$permalink  = get_permalink( $post_id );
+			$image_id   = isset( $item['imageId'] ) ? absint( $item['imageId'] ) : 0;
+			$image_html = $image_id > 0
+				? wp_get_attachment_image(
+					$image_id,
+					'medium_large',
+					false,
+					array(
+						'class'   => 'collection-widget-img',
+						'loading' => 'lazy',
+					)
+				)
+				: '';
+			$item_title = isset( $item['title'] ) ? (string) $item['title'] : '';
+			$excerpt    = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
+			$meta_text  = isset( $item['meta'] ) ? (string) $item['meta'] : '';
+			?>
+			<article class="collection-widget-item collection-widget-post">
+				<?php if ( '' !== $image_html ) : ?>
+					<?php if ( $permalink ) : ?>
+						<a class="collection-widget-media" href="<?php echo esc_url( $permalink ); ?>">
+							<?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</a>
+					<?php else : ?>
+						<div class="collection-widget-media">
+							<?php echo $image_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</div>
+					<?php endif; ?>
+				<?php endif; ?>
+				<div class="collection-widget-body">
+					<h3 class="collection-widget-title">
+						<?php if ( $permalink ) : ?>
+							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo esc_html( $item_title ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( $item_title ); ?>
+						<?php endif; ?>
+					</h3>
+					<?php if ( '' !== $excerpt ) : ?>
+						<p class="collection-widget-excerpt"><?php echo esc_html( $excerpt ); ?></p>
+					<?php endif; ?>
+					<?php if ( '' !== $meta_text ) : ?>
+						<div class="collection-widget-meta"><?php echo esc_html( $meta_text ); ?></div>
+					<?php endif; ?>
+				</div>
+			</article>
+		<?php endforeach; ?>
+	</div>
+</section>

@@ -423,7 +423,7 @@ if ( ! function_exists( 'get_available_collection_widgets' ) ) {
 				}
 
 				$widget_id = sanitize_key( (string) $widget_obj->id_base );
-				if ( '' === $widget_id || 'block' === $widget_id ) {
+				if ( '' === $widget_id || 'block' === $widget_id || 'theme_collection_widget' === $widget_id ) {
 					continue;
 				}
 

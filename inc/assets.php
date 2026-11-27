@@ -55,6 +55,13 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			get_theme_asset_version( '/assets/css/header-drawer.css' )
 		);
 
+		wp_enqueue_style(
+			'theme-widgets',
+			$theme_uri . '/assets/css/widgets.css',
+			array( 'theme-style' ),
+			get_theme_asset_version( '/assets/css/widgets.css' )
+		);
+
 		wp_enqueue_script(
 			'theme-header',
 			$theme_uri . '/assets/js/header-a.js',

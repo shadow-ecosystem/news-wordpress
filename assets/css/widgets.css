@@ -1,0 +1,75 @@
+/* Reusable frontend and Block Editor preview styles for Collection widgets. */
+.theme-widget-collection.is-empty {
+	padding: 20px;
+	border: 1px dashed #dcdcde;
+	border-radius: 4px;
+	background-color: #fafafa;
+	color: #757575;
+	font-size: 13px;
+	text-align: center;
+}
+
+.theme-widget-collection.is-empty p {
+	margin: 0;
+}
+
+.collection-widget-items {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+	gap: 20px;
+}
+
+.collection-widget-post {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.collection-widget-media {
+	display: block;
+	overflow: hidden;
+	border-radius: 2px;
+	background-color: #f2f2f2;
+}
+
+.collection-widget-img {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 16 / 10;
+	object-fit: cover;
+}
+
+.collection-widget-title {
+	margin: 0;
+	font-size: 18px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.collection-widget-title a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.collection-widget-title a:hover {
+	color: #0573e6;
+}
+
+.collection-widget-excerpt {
+	margin: 6px 0 0;
+	font-size: 14px;
+	line-height: 1.5;
+	color: rgba(0, 0, 0, 0.68);
+}
+
+.collection-widget-meta {
+	margin-top: 6px;
+	font-size: 12px;
+	color: rgba(0, 0, 0, 0.54);
+}
+
+.collection-widget-nested,
+.collection-widget-embedded-widget {
+	grid-column: 1 / -1;
+}
