@@ -79,6 +79,29 @@
 	}
 
 	/**
+	 * Rebuild item array keeping pinned items locked at their slot positions.
+	 *
+	 * @param {number} totalLength
+	 * @param {Map<number, Object>} pinnedMap
+	 * @param {Array<Object>} unpinnedStream
+	 * @return {Array<Object>}
+	 */
+	function rebuildWithPinnedSlots(totalLength, pinnedMap, unpinnedStream) {
+		const next = new Array(totalLength);
+		let streamIndex = 0;
+
+		for (let slot = 0; slot < totalLength; slot++) {
+			if (pinnedMap.has(slot)) {
+				next[slot] = pinnedMap.get(slot);
+			} else {
+				next[slot] = unpinnedStream[streamIndex++];
+			}
+		}
+
+		return next;
+	}
+
+	/**
 	 * Insert a new item (post, collection, or sidebar) at targetIndex while preserving pinned slots.
 	 *
 	 * @param {Array<Object>} items
