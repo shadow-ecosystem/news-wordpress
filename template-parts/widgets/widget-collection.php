@@ -1,10 +1,12 @@
 <?php
 /**
- * Reusable template partial for rendering a Collection widget inside pages and widget areas.
+ * Reusable template partial for rendering a Collection inside pages and widget areas.
  *
  * Expects $args with keys:
  * - 'collection_id' (int)
  * - 'title'         (string)
+ * - 'section_name'  (string)
+ * - 'section_url'   (string)
  * - 'items'         (array<int, array<string, mixed>>)
  * - 'visited_ids'   (array<int, int>)
  * - 'is_editor'     (bool)
@@ -15,6 +17,8 @@ $items         = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['
 $visited_ids   = isset( $args['visited_ids'] ) && is_array( $args['visited_ids'] ) ? $args['visited_ids'] : array();
 $is_editor     = ! empty( $args['is_editor'] );
 $col_title     = isset( $args['title'] ) ? (string) $args['title'] : '';
+$section_name  = isset( $args['section_name'] ) ? trim( (string) $args['section_name'] ) : '';
+$section_url   = isset( $args['section_url'] ) ? trim( (string) $args['section_url'] ) : '';
 
 if ( $collection_id <= 0 ) :
 	if ( $is_editor ) :
@@ -31,6 +35,17 @@ if ( empty( $items ) ) :
 	if ( $is_editor ) :
 		?>
 		<div class="theme-widget theme-widget-collection is-empty" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+			<?php if ( '' !== $section_name ) : ?>
+				<div class="collection-widget-header">
+					<h2 class="collection-widget-heading">
+						<?php if ( '' !== $section_url ) : ?>
+							<a href="<?php echo esc_url( $section_url ); ?>"><?php echo esc_html( $section_name ); ?></a>
+						<?php else : ?>
+							<?php echo esc_html( $section_name ); ?>
+						<?php endif; ?>
+					</h2>
+				</div>
+			<?php endif; ?>
 			<p>
 				<?php
 				echo esc_html(
@@ -49,6 +64,17 @@ if ( empty( $items ) ) :
 endif;
 ?>
 <section class="theme-widget theme-widget-collection" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+	<?php if ( '' !== $section_name ) : ?>
+		<div class="collection-widget-header">
+			<h2 class="collection-widget-heading">
+				<?php if ( '' !== $section_url ) : ?>
+					<a href="<?php echo esc_url( $section_url ); ?>"><?php echo esc_html( $section_name ); ?></a>
+				<?php else : ?>
+					<?php echo esc_html( $section_name ); ?>
+				<?php endif; ?>
+			</h2>
+		</div>
+	<?php endif; ?>
 	<div class="collection-widget-items">
 		<?php foreach ( $items as $item ) : ?>
 			<?php
@@ -57,7 +83,7 @@ endif;
 			if ( 'collection' === $item_type ) :
 				$nested_id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
 				$nested_html = ( $nested_id > 0 && ! in_array( $nested_id, $visited_ids, true ) )
-					? render_collection_widget_markup( $nested_id, $visited_ids )
+					? render_collection_widget_markup( $nested_id, array(), $visited_ids )
 					: '';
 				if ( '' !== trim( $nested_html ) ) :
 					?>

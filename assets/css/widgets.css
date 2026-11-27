@@ -1,4 +1,4 @@
-/* Reusable frontend and Block Editor preview styles for Collection widgets. */
+/* Reusable frontend and Block Editor styles for Collection display blocks and widgets. */
 .theme-widget-collection.is-empty {
 	padding: 20px;
 	border: 1px dashed #dcdcde;
@@ -11,6 +11,29 @@
 
 .theme-widget-collection.is-empty p {
 	margin: 0;
+}
+
+.collection-widget-header {
+	margin-bottom: 16px;
+	padding-bottom: 8px;
+	border-bottom: 2px solid #e2e2e2;
+}
+
+.collection-widget-heading {
+	margin: 0;
+	font-size: 20px;
+	font-weight: 700;
+	line-height: 1.3;
+	color: #1e1e1e;
+}
+
+.collection-widget-heading a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.collection-widget-heading a:hover {
+	color: #0573e6;
 }
 
 .collection-widget-items {
@@ -72,4 +95,123 @@
 .collection-widget-nested,
 .collection-widget-embedded-widget {
 	grid-column: 1 / -1;
+}
+
+/* Searchable Latest Collections Picker inside Block Editor */
+.collection-picker-placeholder.components-placeholder {
+	align-items: stretch;
+	padding: 20px;
+	border-radius: 4px;
+}
+
+.collection-picker-box {
+	width: 100%;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.collection-picker-list {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	max-height: 260px;
+	overflow-y: auto;
+	padding: 2px 0;
+}
+
+.collection-picker-item {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	padding: 10px 12px;
+	border: 1px solid #e0e0e0;
+	border-radius: 4px;
+	background-color: #ffffff;
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 0.1s linear, background-color 0.1s linear;
+}
+
+.collection-picker-item:hover {
+	border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	background-color: #f8f9fa;
+}
+
+.collection-picker-item.is-selected {
+	border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 6%, #ffffff);
+}
+
+.collection-picker-item-main {
+	display: flex;
+	flex-direction: column;
+	gap: 3px;
+	min-width: 0;
+}
+
+.collection-picker-item-title {
+	font-size: 13px;
+	font-weight: 600;
+	color: #1e1e1e;
+}
+
+.collection-picker-item-meta {
+	font-size: 11px;
+	color: #757575;
+}
+
+.collection-picker-item-slug {
+	padding: 1px 5px;
+	border-radius: 3px;
+	background-color: #f0f0f0;
+	color: #1e1e1e;
+	font-size: 11px;
+}
+
+.collection-picker-item-action {
+	flex-shrink: 0;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
+.collection-picker-empty {
+	padding: 16px;
+	border: 1px dashed #dcdcde;
+	border-radius: 4px;
+	background-color: #fafafa;
+	color: #757575;
+	font-size: 12px;
+	text-align: center;
+}
+
+.collection-picker-footer {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.collection-inspector-selected {
+	margin-bottom: 16px;
+	padding-bottom: 12px;
+	border-bottom: 1px solid #f0f0f0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	align-items: flex-start;
+}
+
+.collection-inspector-label {
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	color: #757575;
+}
+
+.collection-inspector-current {
+	font-size: 13px;
+	font-weight: 500;
+	color: #1e1e1e;
 }

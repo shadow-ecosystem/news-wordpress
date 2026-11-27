@@ -1,22 +1,27 @@
 <?php
 /**
- * Reusable theme widgets and widget blocks.
+ * Reusable theme widgets and block-editor blocks.
  */
 
 if ( ! function_exists( 'get_collection_widget_choices' ) ) {
 	/**
-	 * Retrieve all available Collection posts sorted by title for widget/block selectors.
+	 * Retrieve latest Collection posts sorted newest-first, optionally filtered by name or slug.
 	 *
-	 * @return array<int, array{id:int,title:string}>
+	 * @param string $search Optional search term matching collection title or slug.
+	 * @param int    $limit  Maximum number of results to return.
+	 * @return array<int, array{id:int,title:string,slug:string,date:string,itemCount:int}>
 	 */
-	function get_collection_widget_choices() {
+	function get_collection_widget_choices( $search = '', $limit = 50 ) {
+		$trimmed_search = trim( (string) $search );
+		$max_items      = max( 1, min( 200, absint( $limit ) ) );
+
 		$collections = get_posts(
 			array(
 				'post_type'      => 'collection',
 				'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
-				'posts_per_page' => 200,
-				'orderby'        => 'title',
-				'order'          => 'ASC',
+				'posts_per_page' => '' !== $trimmed_search ? 200 : $max_items,
+				'orderby'        => 'date',
+				'order'          => 'DESC',
 				'no_found_rows'  => true,
 			)
 		);
@@ -26,33 +31,42 @@ if ( ! function_exists( 'get_collection_widget_choices' ) ) {
 			if ( ! ( $col instanceof WP_Post ) ) {
 				continue;
 			}
-			$title     = wp_strip_all_tags( get_the_title( $col->ID ) );
+
+			$raw_title = wp_strip_all_tags( get_the_title( $col->ID ) );
+			$title     = '' !== $raw_title ? $raw_title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), (int) $col->ID );
+			$slug      = (string) $col->post_name;
+
+			if ( '' !== $trimmed_search ) {
+				$matches_title = false !== stripos( $title, $trimmed_search );
+				$matches_slug  = false !== stripos( $slug, $trimmed_search );
+				if ( ! $matches_title && ! $matches_slug ) {
+					continue;
+				}
+			}
+
+			$raw_items  = get_post_meta( $col->ID, '_theme_collection_items', true );
+			$item_count = is_array( $raw_items ) ? count( $raw_items ) : 0;
+
 			$choices[] = array(
-				'id'    => (int) $col->ID,
-				'title' => '' !== $title ? $title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), (int) $col->ID ),
+				'id'        => (int) $col->ID,
+				'title'     => $title,
+				'slug'      => $slug,
+				'date'      => get_the_date( 'M j, Y', $col->ID ),
+				'itemCount' => $item_count,
 			);
+
+			if ( count( $choices ) >= $max_items ) {
+				break;
+			}
 		}
 
 		return $choices;
 	}
 }
 
-if ( ! function_exists( 'render_widget_a_markup' ) ) {
-	/**
-	 * Render Widget A markup from the reusable template partial.
-	 *
-	 * @return string
-	 */
-	function render_widget_a_markup() {
-		ob_start();
-		get_template_part( 'template-parts/widgets/widget', 'a' );
-		return ob_get_clean();
-	}
-}
-
 if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 	/**
-	 * Render a registered WordPress or theme widget placed inside a Collection.
+	 * Render a registered WordPress widget placed inside a Collection.
 	 *
 	 * @param string $widget_id Registered widget id_base.
 	 * @return string
@@ -61,10 +75,6 @@ if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 		global $wp_widget_factory;
 
 		$clean_id = sanitize_key( (string) $widget_id );
-		if ( 'theme_widget_a' === $clean_id ) {
-			return render_widget_a_markup();
-		}
-
 		if ( '' === $clean_id || 'theme_collection_widget' === $clean_id ) {
 			return '';
 		}
@@ -85,20 +95,26 @@ if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 
 if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 	/**
-	 * Render a selected Collection and its ordered items (with cycle protection for nested collections).
+	 * Render a selected Collection with optional heading name, URL, limit, and cycle protection.
 	 *
-	 * @param int|array<string,mixed> $target      Collection ID or block attributes array.
-	 * @param array<int, int>         $visited_ids Recursion guard for nested collections.
+	 * @param int                  $collection_id Collection post ID.
+	 * @param array<string, mixed> $options       Optional display settings ('sectionName', 'sectionUrl', 'limit').
+	 * @param array<int, int>      $visited_ids   Recursion guard for nested collections.
 	 * @return string
 	 */
-	function render_collection_widget_markup( $target = 0, $visited_ids = array() ) {
-		if ( is_array( $target ) ) {
-			$collection_id = isset( $target['collectionId'] ) ? absint( $target['collectionId'] ) : 0;
-		} else {
-			$collection_id = absint( $target );
+	function render_collection_widget_markup( $collection_id = 0, $options = array(), $visited_ids = array() ) {
+		$collection_id = absint( $collection_id );
+		if ( ! is_array( $options ) ) {
+			$options = array();
+		}
+		if ( ! is_array( $visited_ids ) ) {
+			$visited_ids = array();
 		}
 
-		$is_editor = defined( 'REST_REQUEST' ) && REST_REQUEST;
+		$is_editor    = defined( 'REST_REQUEST' ) && REST_REQUEST;
+		$section_name = isset( $options['sectionName'] ) ? sanitize_text_field( (string) $options['sectionName'] ) : '';
+		$section_url  = isset( $options['sectionUrl'] ) ? esc_url_raw( trim( (string) $options['sectionUrl'] ) ) : '';
+		$limit        = isset( $options['limit'] ) ? absint( $options['limit'] ) : 0;
 
 		if ( $collection_id <= 0 ) {
 			ob_start();
@@ -108,6 +124,8 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 				array(
 					'collection_id' => 0,
 					'title'         => '',
+					'section_name'  => $section_name,
+					'section_url'   => $section_url,
 					'items'         => array(),
 					'visited_ids'   => $visited_ids,
 					'is_editor'     => $is_editor,
@@ -125,14 +143,17 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			return '';
 		}
 
-		$can_view_collection = 'publish' === $col_post->post_status || current_user_can( 'read_post', $collection_id );
-		if ( ! $can_view_collection ) {
+		if ( 'publish' !== $col_post->post_status && ! current_user_can( 'read_post', $collection_id ) ) {
 			return '';
 		}
 
 		$visited_ids[] = $collection_id;
 		$items         = function_exists( 'get_saved_collection_items' ) ? get_saved_collection_items( $collection_id ) : array();
-		$col_title     = wp_strip_all_tags( get_the_title( $col_post->ID ) );
+		if ( $limit > 0 && count( $items ) > $limit ) {
+			$items = array_slice( $items, 0, $limit );
+		}
+
+		$col_title = wp_strip_all_tags( get_the_title( $col_post->ID ) );
 
 		ob_start();
 		get_template_part(
@@ -141,6 +162,8 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			array(
 				'collection_id' => $collection_id,
 				'title'         => $col_title,
+				'section_name'  => $section_name,
+				'section_url'   => $section_url,
 				'items'         => $items,
 				'visited_ids'   => $visited_ids,
 				'is_editor'     => $is_editor,
@@ -150,9 +173,32 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 	}
 }
 
+if ( ! function_exists( 'render_collection_widget_block' ) ) {
+	/**
+	 * Dedicated Gutenberg block render_callback for theme/collection-display.
+	 *
+	 * @param array<string, mixed> $attributes Block attributes.
+	 * @return string
+	 */
+	function render_collection_widget_block( $attributes ) {
+		$attrs         = is_array( $attributes ) ? $attributes : array();
+		$collection_id = isset( $attrs['collectionId'] ) ? absint( $attrs['collectionId'] ) : 0;
+
+		return render_collection_widget_markup(
+			$collection_id,
+			array(
+				'sectionName' => isset( $attrs['sectionName'] ) ? (string) $attrs['sectionName'] : '',
+				'sectionUrl'  => isset( $attrs['sectionUrl'] ) ? (string) $attrs['sectionUrl'] : '',
+				'limit'       => isset( $attrs['limit'] ) ? absint( $attrs['limit'] ) : 0,
+			),
+			array()
+		);
+	}
+}
+
 if ( ! function_exists( 'register_widget_blocks' ) ) {
 	/**
-	 * Register custom widget blocks and shared widget stylesheet for the Block Editor and front end.
+	 * Register the Collection block and shared widget stylesheet for the Block Editor and front end.
 	 */
 	function register_widget_blocks() {
 		$style_rel  = '/assets/css/widgets.css';
@@ -164,36 +210,6 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 			get_template_directory_uri() . $style_rel,
 			array(),
 			$style_ver
-		);
-
-		$widget_a_rel  = '/assets/js/widget-a-block.js';
-		$widget_a_path = get_template_directory() . $widget_a_rel;
-		$widget_a_ver  = file_exists( $widget_a_path ) ? (string) filemtime( $widget_a_path ) : '1.0.0';
-
-		wp_register_script(
-			'theme-widget-a-block',
-			get_template_directory_uri() . $widget_a_rel,
-			array(
-				'wp-blocks',
-				'wp-element',
-				'wp-block-editor',
-				'wp-server-side-render',
-			),
-			$widget_a_ver,
-			true
-		);
-
-		register_block_type(
-			'theme/widget-a',
-			array(
-				'api_version'     => 2,
-				'title'           => __( 'WIDGET A', 'prothom-alo' ),
-				'description'     => __( 'Placeholder widget block (WIDGET A).', 'prothom-alo' ),
-				'category'        => 'widgets',
-				'icon'            => 'layout',
-				'editor_script'   => 'theme-widget-a-block',
-				'render_callback' => 'render_widget_a_markup',
-			)
 		);
 
 		$col_block_rel  = '/assets/js/collection-widget-block.js';
@@ -219,18 +235,31 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 			array(
 				'api_version'     => 2,
 				'title'           => __( 'Collection', 'prothom-alo' ),
-				'description'     => __( 'Select and display a curated Collection inside pages.', 'prothom-alo' ),
+				'description'     => __( 'Search and select a Collection to display inside pages.', 'prothom-alo' ),
 				'category'        => 'widgets',
 				'icon'            => 'grid-view',
 				'editor_script'   => 'theme-collection-widget-block',
+				'editor_style'    => 'theme-widgets',
 				'style'           => 'theme-widgets',
 				'attributes'      => array(
 					'collectionId' => array(
 						'type'    => 'integer',
 						'default' => 0,
 					),
+					'sectionName'  => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'sectionUrl'   => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'limit'        => array(
+						'type'    => 'integer',
+						'default' => 0,
+					),
 				),
-				'render_callback' => 'render_collection_widget_markup',
+				'render_callback' => 'render_collection_widget_block',
 			)
 		);
 	}
@@ -239,9 +268,13 @@ add_action( 'init', 'register_widget_blocks', 20 );
 
 if ( ! function_exists( 'localize_collection_widget_block_data' ) ) {
 	/**
-	 * Pass the latest list of available collections into the Block Editor script cleanly.
+	 * Pass latest collections and search endpoint details into the Page Block Editor cleanly.
 	 */
 	function localize_collection_widget_block_data() {
+		if ( wp_style_is( 'theme-widgets', 'registered' ) ) {
+			wp_enqueue_style( 'theme-widgets' );
+		}
+
 		if ( ! wp_script_is( 'theme-collection-widget-block', 'registered' ) ) {
 			return;
 		}
@@ -250,58 +283,42 @@ if ( ! function_exists( 'localize_collection_widget_block_data' ) ) {
 			'theme-collection-widget-block',
 			'themeCollectionWidgetData',
 			array(
-				'collections' => get_collection_widget_choices(),
+				'collections' => get_collection_widget_choices( '', 50 ),
+				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+				'nonce'       => wp_create_nonce( 'theme_collection_widget_search' ),
 			)
 		);
 	}
 }
-add_action( 'enqueue_block_editor_assets', 'localize_collection_widget_block_data' );
+add_action( 'enqueue_block_editor_assets', 'localize_collection_widget_block_data', 20 );
 
-if ( ! class_exists( 'Widget_A' ) ) {
+if ( ! function_exists( 'handle_search_widget_collections_ajax' ) ) {
 	/**
-	 * Classic WordPress widget for WIDGET A.
+	 * Handle authenticated AJAX search by collection name or slug for the Collection block picker.
 	 */
-	class Widget_A extends WP_Widget {
+	function handle_search_widget_collections_ajax() {
+		check_ajax_referer( 'theme_collection_widget_search', 'nonce' );
 
-		/**
-		 * Initialize widget metadata.
-		 */
-		public function __construct() {
-			parent::__construct(
-				'theme_widget_a',
-				__( 'WIDGET A', 'prothom-alo' ),
-				array(
-					'description' => __( 'Placeholder widget (WIDGET A).', 'prothom-alo' ),
-				)
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error(
+				array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ),
+				403
 			);
 		}
 
-		/**
-		 * Output widget content on the front end.
-		 *
-		 * @param array $args     Widget area arguments.
-		 * @param array $instance Saved widget settings.
-		 */
-		public function widget( $args, $instance ) {
-			echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo render_widget_a_markup(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo $args['after_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		}
-
-		/**
-		 * Output widget settings form in admin.
-		 *
-		 * @param array $instance Current settings.
-		 */
-		public function form( $instance ) {
-			echo '<p>' . esc_html__( 'WIDGET A placeholder widget. Options will be added later.', 'prothom-alo' ) . '</p>';
-		}
+		$search = isset( $_GET['search'] ) ? sanitize_text_field( wp_unslash( $_GET['search'] ) ) : '';
+		wp_send_json_success(
+			array(
+				'collections' => get_collection_widget_choices( $search, 50 ),
+			)
+		);
 	}
 }
+add_action( 'wp_ajax_search_widget_collections', 'handle_search_widget_collections_ajax' );
 
 if ( ! class_exists( 'Collection_Widget' ) ) {
 	/**
-	 * Classic WordPress widget allowing editors to select and display a Collection.
+	 * Classic WordPress widget allowing editors to select and configure a Collection.
 	 */
 	class Collection_Widget extends WP_Widget {
 
@@ -313,7 +330,7 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 				'theme_collection_widget',
 				__( 'Collection', 'prothom-alo' ),
 				array(
-					'description' => __( 'Select a curated Collection to display.', 'prothom-alo' ),
+					'description' => __( 'Select a curated Collection to display with optional Name, URL, and Limit.', 'prothom-alo' ),
 				)
 			);
 		}
@@ -326,7 +343,15 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		 */
 		public function widget( $args, $instance ) {
 			$collection_id = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
-			$content       = render_collection_widget_markup( $collection_id );
+			$content       = render_collection_widget_markup(
+				$collection_id,
+				array(
+					'sectionName' => isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '',
+					'sectionUrl'  => isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '',
+					'limit'       => isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0,
+				),
+				array()
+			);
 			if ( '' === $content ) {
 				return;
 			}
@@ -337,26 +362,39 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		}
 
 		/**
-		 * Output the Collection selector dropdown in the widget admin form.
+		 * Output Collection selector, Name, URL, and Limit inputs in the widget admin form.
 		 *
 		 * @param array $instance Current widget settings.
 		 */
 		public function form( $instance ) {
-			$selected_id = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
-			$choices     = get_collection_widget_choices();
-			$field_id    = $this->get_field_id( 'collection_id' );
-			$field_name  = $this->get_field_name( 'collection_id' );
+			$selected_id  = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
+			$section_name = isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '';
+			$section_url  = isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '';
+			$limit        = isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0;
+			$choices      = get_collection_widget_choices( '', 50 );
 			?>
 			<p>
-				<label for="<?php echo esc_attr( $field_id ); ?>"><?php esc_html_e( 'Collection:', 'prothom-alo' ); ?></label>
-				<select class="widefat" id="<?php echo esc_attr( $field_id ); ?>" name="<?php echo esc_attr( $field_name ); ?>">
+				<label for="<?php echo esc_attr( $this->get_field_id( 'collection_id' ) ); ?>"><?php esc_html_e( 'Collection:', 'prothom-alo' ); ?></label>
+				<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'collection_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'collection_id' ) ); ?>">
 					<option value="0"><?php esc_html_e( '— Select Collection —', 'prothom-alo' ); ?></option>
 					<?php foreach ( $choices as $choice ) : ?>
 						<option value="<?php echo esc_attr( (string) $choice['id'] ); ?>" <?php selected( $selected_id, $choice['id'] ); ?>>
-							<?php echo esc_html( $choice['title'] ); ?>
+							<?php echo esc_html( $choice['title'] . ' (' . $choice['slug'] . ')' ); ?>
 						</option>
 					<?php endforeach; ?>
 				</select>
+			</p>
+			<p>
+				<label for="<?php echo esc_attr( $this->get_field_id( 'section_name' ) ); ?>"><?php esc_html_e( 'Name:', 'prothom-alo' ); ?></label>
+				<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'section_name' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'section_name' ) ); ?>" type="text" value="<?php echo esc_attr( $section_name ); ?>">
+			</p>
+			<p>
+				<label for="<?php echo esc_attr( $this->get_field_id( 'section_url' ) ); ?>"><?php esc_html_e( 'URL:', 'prothom-alo' ); ?></label>
+				<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'section_url' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'section_url' ) ); ?>" type="url" value="<?php echo esc_attr( $section_url ); ?>">
+			</p>
+			<p>
+				<label for="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>"><?php esc_html_e( 'Limit (0 = all):', 'prothom-alo' ); ?></label>
+				<input class="tiny-text" id="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'limit' ) ); ?>" type="number" min="0" step="1" value="<?php echo esc_attr( (string) $limit ); ?>">
 			</p>
 			<?php
 		}
@@ -366,11 +404,14 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		 *
 		 * @param array $new_instance Incoming widget settings.
 		 * @param array $old_instance Previous widget settings.
-		 * @return array{collection_id:int}
+		 * @return array{collection_id:int,section_name:string,section_url:string,limit:int}
 		 */
 		public function update( $new_instance, $old_instance ) {
 			return array(
 				'collection_id' => ! empty( $new_instance['collection_id'] ) ? absint( $new_instance['collection_id'] ) : 0,
+				'section_name'  => isset( $new_instance['section_name'] ) ? sanitize_text_field( (string) $new_instance['section_name'] ) : '',
+				'section_url'   => isset( $new_instance['section_url'] ) ? esc_url_raw( trim( (string) $new_instance['section_url'] ) ) : '',
+				'limit'         => isset( $new_instance['limit'] ) ? absint( $new_instance['limit'] ) : 0,
 			);
 		}
 	}
@@ -381,7 +422,6 @@ if ( ! function_exists( 'register_classic_widgets' ) ) {
 	 * Register classic theme widgets.
 	 */
 	function register_classic_widgets() {
-		register_widget( 'Widget_A' );
 		register_widget( 'Collection_Widget' );
 	}
 }

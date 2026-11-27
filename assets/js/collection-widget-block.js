@@ -3,34 +3,199 @@
 
 	var el = wp.element.createElement;
 	var Fragment = wp.element.Fragment;
+	var useState = wp.element.useState;
+	var useEffect = wp.element.useEffect;
+	var useRef = wp.element.useRef;
 	var registerBlockType = wp.blocks.registerBlockType;
 	var useBlockProps = wp.blockEditor.useBlockProps;
 	var InspectorControls = wp.blockEditor.InspectorControls;
+	var BlockControls = wp.blockEditor.BlockControls;
 	var PanelBody = wp.components.PanelBody;
-	var SelectControl = wp.components.SelectControl;
+	var TextControl = wp.components.TextControl;
+	var SearchControl = wp.components.SearchControl;
+	var Button = wp.components.Button;
+	var ToolbarGroup = wp.components.ToolbarGroup;
+	var ToolbarButton = wp.components.ToolbarButton;
 	var Placeholder = wp.components.Placeholder;
 	var ServerSideRender = wp.serverSideRender && ( wp.serverSideRender.default || wp.serverSideRender );
 
-	function getCollectionOptions() {
+	function getInitialCollections() {
 		var config = window.themeCollectionWidgetData || {};
-		var items = Array.isArray( config.collections ) ? config.collections : [];
-		var options = [
-			{ label: 'Select a collection...', value: '0' },
-		];
+		return Array.isArray( config.collections ) ? config.collections : [];
+	}
 
-		items.forEach( function ( col ) {
-			options.push( {
-				label: col.title,
-				value: String( col.id ),
-			} );
+	function filterCollectionsLocal( list, query ) {
+		var q = ( query || '' ).trim().toLowerCase();
+		if ( ! q ) {
+			return list;
+		}
+		return list.filter( function ( col ) {
+			var nameMatch = col.title && col.title.toLowerCase().indexOf( q ) !== -1;
+			var slugMatch = col.slug && col.slug.toLowerCase().indexOf( q ) !== -1;
+			return Boolean( nameMatch || slugMatch );
 		} );
+	}
 
-		return options;
+	function CollectionPickerList( props ) {
+		var selectedId = props.selectedId;
+		var onSelect = props.onSelect;
+		var onCancel = props.onCancel;
+		var preloaded = getInitialCollections();
+
+		var searchState = useState( '' );
+		var search = searchState[ 0 ];
+		var setSearch = searchState[ 1 ];
+
+		var itemsState = useState( preloaded );
+		var items = itemsState[ 0 ];
+		var setItems = itemsState[ 1 ];
+
+		var loadingState = useState( false );
+		var loading = loadingState[ 0 ];
+		var setLoading = loadingState[ 1 ];
+
+		var reqSeqRef = useRef( 0 );
+
+		useEffect(
+			function () {
+				var config = window.themeCollectionWidgetData || {};
+				var trimmed = search.trim();
+				if ( ! trimmed ) {
+					setItems( preloaded );
+					setLoading( false );
+					return undefined;
+				}
+
+				setItems( filterCollectionsLocal( preloaded, trimmed ) );
+
+				if ( ! config.ajaxUrl || ! config.nonce ) {
+					return undefined;
+				}
+
+				var seq = ++reqSeqRef.current;
+				var controller = typeof AbortController === 'function' ? new AbortController() : null;
+				var timer = window.setTimeout( function () {
+					setLoading( true );
+					var params = new URLSearchParams( {
+						action: 'search_widget_collections',
+						nonce: config.nonce,
+						search: trimmed,
+					} );
+					var options = { credentials: 'same-origin' };
+					if ( controller ) {
+						options.signal = controller.signal;
+					}
+
+					window
+						.fetch( config.ajaxUrl + '?' + params.toString(), options )
+						.then( function ( resp ) {
+							return resp.json();
+						} )
+						.then( function ( json ) {
+							if ( seq !== reqSeqRef.current ) {
+								return;
+							}
+							setLoading( false );
+							if ( json && json.success && json.data && Array.isArray( json.data.collections ) ) {
+								setItems( json.data.collections );
+							}
+						} )
+						.catch( function () {
+							if ( seq === reqSeqRef.current ) {
+								setLoading( false );
+							}
+						} );
+				}, 200 );
+
+				return function () {
+					window.clearTimeout( timer );
+					if ( controller ) {
+						controller.abort();
+					}
+				};
+			},
+			[ search ]
+		);
+
+		var rows =
+			items.length > 0
+				? items.map( function ( col ) {
+						var isSelected = Number( col.id ) === Number( selectedId );
+						return el(
+							'button',
+							{
+								key: col.id,
+								type: 'button',
+								className: 'collection-picker-item' + ( isSelected ? ' is-selected' : '' ),
+								onClick: function () {
+									onSelect( col );
+								},
+							},
+							el(
+								'span',
+								{ className: 'collection-picker-item-main' },
+								el( 'span', { className: 'collection-picker-item-title' }, col.title ),
+								el(
+									'span',
+									{ className: 'collection-picker-item-meta' },
+									el( 'code', { className: 'collection-picker-item-slug' }, col.slug ),
+									col.itemCount !== undefined ? ' • ' + col.itemCount + ' items' : '',
+									col.date ? ' • ' + col.date : ''
+								)
+							),
+							el(
+								'span',
+								{ className: 'collection-picker-item-action' },
+								isSelected ? 'Selected' : 'Select'
+							)
+						);
+				  } )
+				: el(
+						'div',
+						{ className: 'collection-picker-empty' },
+						loading
+							? 'Searching collections...'
+							: search.trim()
+								? 'No collections matched "' + search.trim() + '".'
+								: 'No collections created yet.'
+				  );
+
+		return el(
+			Placeholder,
+			{
+				icon: 'grid-view',
+				label: 'Collection',
+				instructions: 'Select from the latest collections or search by name or slug.',
+				className: 'collection-picker-placeholder',
+			},
+			el(
+				'div',
+				{ className: 'collection-picker-box' },
+				el( SearchControl, {
+					value: search,
+					onChange: setSearch,
+					placeholder: 'Search by name or slug...',
+					__nextHasNoMarginBottom: true,
+				} ),
+				el( 'div', { className: 'collection-picker-list' }, rows ),
+				onCancel
+					? el(
+							'div',
+							{ className: 'collection-picker-footer' },
+							el(
+								Button,
+								{ variant: 'tertiary', isSmall: true, onClick: onCancel },
+								'Cancel'
+							)
+					  )
+					: null
+			)
+		);
 	}
 
 	registerBlockType( 'theme/collection-display', {
 		title: 'Collection',
-		description: 'Display a curated Collection inside this page.',
+		description: 'Search and select a Collection to display inside pages.',
 		category: 'widgets',
 		icon: 'grid-view',
 		keywords: [ 'collection', 'stories', 'curated', 'widget' ],
@@ -39,16 +204,59 @@
 				type: 'integer',
 				default: 0,
 			},
+			sectionName: {
+				type: 'string',
+				default: '',
+			},
+			sectionUrl: {
+				type: 'string',
+				default: '',
+			},
+			limit: {
+				type: 'integer',
+				default: 0,
+			},
 		},
 		edit: function ( props ) {
 			var blockProps = useBlockProps();
-			var collectionId = Number( props.attributes.collectionId || 0 );
-			var options = getCollectionOptions();
+			var attrs = props.attributes;
+			var collectionId = Math.max( 0, parseInt( attrs.collectionId || 0, 10 ) || 0 );
+			var sectionName = String( attrs.sectionName || '' );
+			var sectionUrl = String( attrs.sectionUrl || '' );
+			var limit = Math.max( 0, parseInt( attrs.limit || 0, 10 ) || 0 );
 
-			function onSelectCollection( nextValue ) {
-				var parsed = parseInt( nextValue, 10 );
-				props.setAttributes( { collectionId: Number.isNaN( parsed ) ? 0 : parsed } );
+			var pickerOpenState = useState( false );
+			var isPickerOpen = pickerOpenState[ 0 ];
+			var setPickerOpen = pickerOpenState[ 1 ];
+
+			var preloaded = getInitialCollections();
+			var activeCollection = preloaded.find( function ( c ) {
+				return Number( c.id ) === collectionId;
+			} );
+
+			function handleSelectCollection( col ) {
+				props.setAttributes( { collectionId: Number( col.id ) || 0 } );
+				setPickerOpen( false );
 			}
+
+			var toolbar =
+				collectionId > 0
+					? el(
+							BlockControls,
+							null,
+							el(
+								ToolbarGroup,
+								null,
+								el( ToolbarButton, {
+									label: 'Change collection',
+									isPressed: isPickerOpen,
+									onClick: function () {
+										setPickerOpen( ! isPickerOpen );
+									},
+								}, isPickerOpen ? 'Close picker' : 'Change collection' )
+							)
+					  )
+					: null;
 
 			var inspector = el(
 				InspectorControls,
@@ -56,50 +264,99 @@
 				el(
 					PanelBody,
 					{ title: 'Collection Settings', initialOpen: true },
-					el( SelectControl, {
-						label: 'Collection',
-						value: String( collectionId ),
-						options: options,
-						onChange: onSelectCollection,
-						help: options.length <= 1 ? 'Create a Collection post first to select it here.' : '',
+					el(
+						'div',
+						{ className: 'collection-inspector-selected' },
+						el(
+							'div',
+							{ className: 'collection-inspector-label' },
+							'Selected Collection'
+						),
+						el(
+							'div',
+							{ className: 'collection-inspector-current' },
+							activeCollection
+								? activeCollection.title + ' (' + activeCollection.slug + ')'
+								: collectionId > 0
+									? 'Collection #' + collectionId
+									: 'None selected'
+						),
+						el(
+							Button,
+							{
+								variant: 'secondary',
+								isSmall: true,
+								onClick: function () {
+									setPickerOpen( ! isPickerOpen );
+								},
+							},
+							isPickerOpen ? 'Hide picker' : collectionId > 0 ? 'Change collection' : 'Choose collection'
+						)
+					),
+					el( TextControl, {
+						label: 'Name',
+						value: sectionName,
+						placeholder: activeCollection ? activeCollection.title : 'Optional heading name...',
+						onChange: function ( val ) {
+							props.setAttributes( { sectionName: val || '' } );
+						},
+						help: 'Optional section heading above this collection.',
+					} ),
+					el( TextControl, {
+						label: 'URL',
+						type: 'url',
+						value: sectionUrl,
+						placeholder: 'https://... or /section',
+						onChange: function ( val ) {
+							props.setAttributes( { sectionUrl: val || '' } );
+						},
+						help: 'Optional link URL on the heading name.',
+					} ),
+					el( TextControl, {
+						label: 'Limit',
+						type: 'number',
+						min: 0,
+						value: limit === 0 ? '' : String( limit ),
+						placeholder: 'All items',
+						onChange: function ( val ) {
+							var parsed = parseInt( val, 10 );
+							props.setAttributes( {
+								limit: Number.isNaN( parsed ) || parsed < 0 ? 0 : parsed,
+							} );
+						},
+						help: 'Leave empty or 0 to show all items.',
 					} )
 				)
 			);
 
-			var body;
-			if ( collectionId <= 0 ) {
-				body = el(
-					Placeholder,
-					{
-						icon: 'grid-view',
-						label: 'Collection',
-						instructions: 'Choose a collection to display on this page.',
-					},
-					el( SelectControl, {
-						label: 'Collection',
-						hideLabelFromVision: true,
-						value: '0',
-						options: options,
-						onChange: onSelectCollection,
-					} )
-				);
+			var contentNode;
+			if ( collectionId <= 0 || isPickerOpen ) {
+				contentNode = el( CollectionPickerList, {
+					selectedId: collectionId,
+					onSelect: handleSelectCollection,
+					onCancel: collectionId > 0 ? function () {
+						setPickerOpen( false );
+					} : null,
+				} );
 			} else if ( ServerSideRender ) {
-				body = el( ServerSideRender, {
+				contentNode = el( ServerSideRender, {
 					block: 'theme/collection-display',
-					attributes: { collectionId: collectionId },
+					attributes: {
+						collectionId: collectionId,
+						sectionName: sectionName,
+						sectionUrl: sectionUrl,
+						limit: limit,
+					},
 				} );
 			} else {
-				var matched = options.find( function ( opt ) {
-					return Number( opt.value ) === collectionId;
-				} );
-				body = el(
+				contentNode = el(
 					'div',
 					{ className: 'theme-widget theme-widget-collection' },
-					el( 'p', null, 'Displaying collection: ' + ( matched ? matched.label : '#' + collectionId ) )
+					el( 'p', null, 'Collection: ' + ( activeCollection ? activeCollection.title : '#' + collectionId ) )
 				);
 			}
 
-			return el( Fragment, null, inspector, el( 'div', blockProps, body ) );
+			return el( Fragment, null, toolbar, inspector, el( 'div', blockProps, contentNode ) );
 		},
 		save: function () {
 			return null;
