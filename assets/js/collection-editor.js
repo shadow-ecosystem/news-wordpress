@@ -4,10 +4,8 @@
 	const ICONS = {
 		search: '<svg class="collection-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="m20 20-4.2-4.2"></path></svg>',
 		clear: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
-		grip: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.5"></circle><circle cx="15" cy="6" r="1.5"></circle><circle cx="9" cy="12" r="1.5"></circle><circle cx="15" cy="12" r="1.5"></circle><circle cx="9" cy="18" r="1.5"></circle><circle cx="15" cy="18" r="1.5"></circle></svg>',
 		pinOutline: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"></path><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"></path></svg>',
 		pinFilled: '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16 4a2 2 0 0 1 0 4v2.76a2 2 0 0 0 1.11 1.79l1.78.9A2 2 0 0 1 20 15.24V16a1 1 0 0 1-1 1h-6v5h-2v-5H5a1 1 0 0 1-1-1v-.76a2 2 0 0 1 1.11-1.79l1.78-.9A2 2 0 0 0 8 10.76V8a2 2 0 0 1 0-4h8Z"></path></svg>',
-		lock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>',
 		remove: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>',
 		plus: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>',
 		edit: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>',
@@ -1195,10 +1193,6 @@
 
 				const mainRow = createEl('div', 'collection-card-main');
 
-				const grip = createEl('span', 'collection-grip');
-				grip.innerHTML = ICONS.grip;
-				mainRow.appendChild(grip);
-
 				const visual = createItemVisualEl(item, resolved.thumbnail);
 				if (visual) {
 					mainRow.appendChild(visual);
@@ -1366,12 +1360,11 @@
 
 				const mainRow = createEl('div', 'collection-card-main');
 
-				mainRow.appendChild(createEl('span', 'collection-slot-num', String(index + 1)));
-
-				const grip = createEl('span', 'collection-grip');
-				grip.innerHTML = item.pinned ? ICONS.lock : ICONS.grip;
-				grip.title = item.pinned ? 'Pinned at slot ' + (index + 1) : 'Drag to reorder';
-				mainRow.appendChild(grip);
+				const slotNum = createEl('span', 'collection-slot-num', String(index + 1));
+				if (item.pinned) {
+					slotNum.title = 'Pinned at slot ' + (index + 1);
+				}
+				mainRow.appendChild(slotNum);
 
 				const visual = createItemVisualEl(item, resolved.thumbnail);
 				if (visual) {

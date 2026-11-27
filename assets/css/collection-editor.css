@@ -381,24 +381,6 @@ body.editor-styles-wrapper,
 	box-shadow: 0 0 0 1px var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
-.collection-grip {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex-shrink: 0;
-	width: 18px;
-	height: 24px;
-	color: #949494;
-}
-
-.collection-card[draggable="true"]:hover .collection-grip {
-	color: #1e1e1e;
-}
-
-.collection-card.is-pinned .collection-grip {
-	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-}
-
 .collection-slot-num {
 	display: inline-flex;
 	align-items: center;
