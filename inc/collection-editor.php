@@ -1,11 +1,11 @@
 <?php
 /**
- * Collection editor UI for searching, dragging, reordering, and pinning posts, collections, and widgets.
+ * Collection editor UI for searching, dragging, reordering, pinning, and customizing collection items.
  */
 
 if ( ! function_exists( 'register_collection_items_meta' ) ) {
 	/**
-	 * Register the _theme_collection_items post meta key on the collection post type.
+	 * Register collection items and global post override metadata.
 	 */
 	function register_collection_items_meta() {
 		register_post_meta(
@@ -21,9 +21,180 @@ if ( ! function_exists( 'register_collection_items_meta' ) ) {
 				'sanitize_callback' => 'sanitize_collection_items_payload',
 			)
 		);
+
+		register_post_meta(
+			'post',
+			'_theme_collection_global_override',
+			array(
+				'type'              => 'object',
+				'single'            => true,
+				'default'           => array(),
+				'auth_callback'     => function () {
+					return current_user_can( 'edit_posts' );
+				},
+				'sanitize_callback' => 'sanitize_collection_override_fields',
+			)
+		);
 	}
 }
 add_action( 'init', 'register_collection_items_meta' );
+
+if ( ! function_exists( 'sanitize_collection_override_fields' ) ) {
+	/**
+	 * Sanitize title, image attachment ID, and excerpt override values.
+	 *
+	 * @param mixed $raw_override Raw override array.
+	 * @return array{title:string,image_id:int,excerpt:string}
+	 */
+	function sanitize_collection_override_fields( $raw_override ) {
+		if ( ! is_array( $raw_override ) ) {
+			return array(
+				'title'    => '',
+				'image_id' => 0,
+				'excerpt'  => '',
+			);
+		}
+
+		$title    = isset( $raw_override['title'] ) ? sanitize_text_field( (string) $raw_override['title'] ) : '';
+		$image_id = isset( $raw_override['image_id'] ) ? absint( $raw_override['image_id'] ) : 0;
+		$excerpt  = isset( $raw_override['excerpt'] ) ? sanitize_textarea_field( (string) $raw_override['excerpt'] ) : '';
+
+		if ( $image_id > 0 && ( 'attachment' !== get_post_type( $image_id ) || ! wp_attachment_is_image( $image_id ) ) ) {
+			$image_id = 0;
+		}
+
+		return array(
+			'title'    => trim( $title ),
+			'image_id' => $image_id,
+			'excerpt'  => trim( $excerpt ),
+		);
+	}
+}
+
+if ( ! function_exists( 'has_non_empty_override_fields' ) ) {
+	/**
+	 * Check whether any override field contains a non-empty value.
+	 *
+	 * @param array{title:string,image_id:int,excerpt:string} $override Sanitized override fields.
+	 * @return bool
+	 */
+	function has_non_empty_override_fields( $override ) {
+		return '' !== $override['title'] || $override['image_id'] > 0 || '' !== $override['excerpt'];
+	}
+}
+
+if ( ! function_exists( 'get_attachment_preview_url' ) ) {
+	/**
+	 * Resolve a thumbnail-sized preview URL for an attachment ID.
+	 *
+	 * @param int $attachment_id Attachment post ID.
+	 * @return string
+	 */
+	function get_attachment_preview_url( $attachment_id ) {
+		if ( $attachment_id <= 0 ) {
+			return '';
+		}
+
+		$url = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+		if ( ! $url ) {
+			$url = wp_get_attachment_url( $attachment_id );
+		}
+
+		return $url ? esc_url_raw( $url ) : '';
+	}
+}
+
+if ( ! function_exists( 'get_post_global_collection_override' ) ) {
+	/**
+	 * Retrieve the global collection override stored on a post, enriched with preview image URL.
+	 *
+	 * @param int $post_id Standard post ID.
+	 * @return array{title:string,imageId:int,imageUrl:string,excerpt:string}
+	 */
+	function get_post_global_collection_override( $post_id ) {
+		$raw        = get_post_meta( $post_id, '_theme_collection_global_override', true );
+		$normalized = sanitize_collection_override_fields( $raw );
+
+		return array(
+			'title'    => $normalized['title'],
+			'imageId'  => $normalized['image_id'],
+			'imageUrl' => get_attachment_preview_url( $normalized['image_id'] ),
+			'excerpt'  => $normalized['excerpt'],
+		);
+	}
+}
+
+if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
+	/**
+	 * Resolve final post title, image, and excerpt using hierarchy: Local Override -> Global Override -> Original Post.
+	 *
+	 * @param WP_Post              $post_obj   Post instance.
+	 * @param array<string, mixed> $local_data Optional per-collection override fields.
+	 * @return array<string, mixed>
+	 */
+	function resolve_collection_post_display_data( $post_obj, $local_data = array() ) {
+		$post_id      = (int) $post_obj->ID;
+		$orig_title   = wp_strip_all_tags( get_the_title( $post_id ) );
+		$orig_title   = '' !== $orig_title ? $orig_title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), $post_id );
+		$orig_img_id  = (int) get_post_thumbnail_id( $post_id );
+		$orig_img_url = $orig_img_id > 0 ? get_attachment_preview_url( $orig_img_id ) : '';
+		$orig_excerpt = wp_strip_all_tags( (string) $post_obj->post_excerpt );
+		if ( '' === trim( $orig_excerpt ) ) {
+			$orig_excerpt = wp_trim_words( wp_strip_all_tags( strip_shortcodes( (string) $post_obj->post_content ) ), 24 );
+		}
+
+		$global_override = get_post_global_collection_override( $post_id );
+		$local_norm      = sanitize_collection_override_fields( $local_data );
+		$local_override  = array(
+			'title'    => $local_norm['title'],
+			'imageId'  => $local_norm['image_id'],
+			'imageUrl' => get_attachment_preview_url( $local_norm['image_id'] ),
+			'excerpt'  => $local_norm['excerpt'],
+		);
+
+		$resolved_title = '' !== $local_override['title']
+			? $local_override['title']
+			: ( '' !== $global_override['title'] ? $global_override['title'] : $orig_title );
+
+		if ( $local_override['imageId'] > 0 && '' !== $local_override['imageUrl'] ) {
+			$resolved_img_id  = $local_override['imageId'];
+			$resolved_img_url = $local_override['imageUrl'];
+		} elseif ( $global_override['imageId'] > 0 && '' !== $global_override['imageUrl'] ) {
+			$resolved_img_id  = $global_override['imageId'];
+			$resolved_img_url = $global_override['imageUrl'];
+		} else {
+			$resolved_img_id  = $orig_img_id;
+			$resolved_img_url = $orig_img_url;
+		}
+
+		$resolved_excerpt = '' !== $local_override['excerpt']
+			? $local_override['excerpt']
+			: ( '' !== $global_override['excerpt'] ? $global_override['excerpt'] : $orig_excerpt );
+
+		$categories = get_the_category( $post_id );
+		$cat_name   = ! empty( $categories ) && ! is_wp_error( $categories ) ? $categories[0]->name : __( 'News', 'prothom-alo' );
+
+		return array(
+			'key'            => 'post:' . $post_id,
+			'type'           => 'post',
+			'id'             => $post_id,
+			'title'          => $resolved_title,
+			'excerpt'        => $resolved_excerpt,
+			'imageId'        => $resolved_img_id,
+			'thumbnail'      => $resolved_img_url,
+			'meta'           => $cat_name . ' • ' . get_the_date( 'M j, Y', $post_id ),
+			'badge'          => __( 'Post', 'prothom-alo' ),
+			'original'       => array(
+				'title'    => $orig_title,
+				'imageId'  => $orig_img_id,
+				'imageUrl' => $orig_img_url,
+				'excerpt'  => $orig_excerpt,
+			),
+			'globalOverride' => $global_override,
+			'localOverride'  => $local_override,
+		);
+	}
+}
 
 if ( ! function_exists( 'get_available_collection_widgets' ) ) {
 	/**
@@ -76,13 +247,14 @@ if ( ! function_exists( 'get_available_collection_widgets' ) ) {
 
 if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 	/**
-	 * Sanitize and deduplicate ordered collection items (posts, other collections, and widgets).
+	 * Sanitize and deduplicate ordered collection items, optionally applying global post overrides on save.
 	 *
 	 * @param mixed $raw_items          Raw JSON string or array of collection items.
-	 * @param int   $current_collection Optional ID of the Collection being saved to prevent self-nesting.
+	 * @param int   $current_collection Optional ID of the Collection being saved.
+	 * @param bool  $apply_global_sync  When true (on save), write flagged global overrides onto each post.
 	 * @return array<int, array<string, mixed>>
 	 */
-	function sanitize_collection_items_payload( $raw_items, $current_collection = 0 ) {
+	function sanitize_collection_items_payload( $raw_items, $current_collection = 0, $apply_global_sync = false ) {
 		if ( is_string( $raw_items ) ) {
 			$decoded = json_decode( wp_unslash( $raw_items ), true );
 			$items   = is_array( $decoded ) ? $decoded : array();
@@ -150,24 +322,61 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					continue;
 				}
 				$dedupe_key = 'collection:' . $target_id;
-			} else {
-				$item_type = 'post';
-				if ( 'post' !== get_post_type( $target_id ) ) {
+				if ( isset( $seen_keys[ $dedupe_key ] ) ) {
 					continue;
 				}
-				$dedupe_key = 'post:' . $target_id;
-			}
-
-			if ( isset( $seen_keys[ $dedupe_key ] ) ) {
+				$seen_keys[ $dedupe_key ] = true;
+				$sanitized[]              = array(
+					'type'   => 'collection',
+					'id'     => $target_id,
+					'pinned' => $pinned,
+				);
 				continue;
 			}
 
+			$item_type = 'post';
+			if ( 'post' !== get_post_type( $target_id ) ) {
+				continue;
+			}
+			$dedupe_key = 'post:' . $target_id;
+			if ( isset( $seen_keys[ $dedupe_key ] ) ) {
+				continue;
+			}
 			$seen_keys[ $dedupe_key ] = true;
-			$sanitized[]              = array(
-				'type'   => $item_type,
+
+			$raw_override   = isset( $entry['override'] ) && is_array( $entry['override'] ) ? $entry['override'] : array();
+			$local_override = sanitize_collection_override_fields( $raw_override );
+			$save_global    = ! empty( $entry['save_global'] );
+			$clear_global   = ! empty( $entry['clear_global'] );
+
+			if ( $apply_global_sync && current_user_can( 'edit_post', $target_id ) ) {
+				if ( $clear_global ) {
+					delete_post_meta( $target_id, '_theme_collection_global_override' );
+				} elseif ( $save_global ) {
+					if ( has_non_empty_override_fields( $local_override ) ) {
+						update_post_meta( $target_id, '_theme_collection_global_override', $local_override );
+					} else {
+						delete_post_meta( $target_id, '_theme_collection_global_override' );
+					}
+					// Global override saved onto the post; clear local override on this collection so it tracks Global unless manually diverged.
+					$local_override = array(
+						'title'    => '',
+						'image_id' => 0,
+						'excerpt'  => '',
+					);
+				}
+			}
+
+			$saved_entry = array(
+				'type'   => 'post',
 				'id'     => $target_id,
 				'pinned' => $pinned,
 			);
+			if ( has_non_empty_override_fields( $local_override ) ) {
+				$saved_entry['override'] = $local_override;
+			}
+
+			$sanitized[] = $saved_entry;
 		}
 
 		return $sanitized;
@@ -178,16 +387,17 @@ if ( ! function_exists( 'format_collection_post_summary' ) ) {
 	/**
 	 * Format a WordPress post or collection object for the Collection curator UI.
 	 *
-	 * @param WP_Post $post_obj Post or Collection instance to format.
+	 * @param WP_Post              $post_obj   Post or Collection instance to format.
+	 * @param array<string, mixed> $local_data Optional per-collection override fields.
 	 * @return array<string, mixed>
 	 */
-	function format_collection_post_summary( $post_obj ) {
+	function format_collection_post_summary( $post_obj, $local_data = array() ) {
 		$post_id   = (int) $post_obj->ID;
 		$post_type = (string) $post_obj->post_type;
-		$title     = wp_strip_all_tags( get_the_title( $post_id ) );
-		$safe_title = '' !== $title ? $title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), $post_id );
 
 		if ( 'collection' === $post_type ) {
+			$title        = wp_strip_all_tags( get_the_title( $post_id ) );
+			$safe_title   = '' !== $title ? $title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), $post_id );
 			$nested_raw   = get_post_meta( $post_id, '_theme_collection_items', true );
 			$nested_count = is_array( $nested_raw ) ? count( $nested_raw ) : 0;
 
@@ -207,19 +417,7 @@ if ( ! function_exists( 'format_collection_post_summary' ) ) {
 			);
 		}
 
-		$categories = get_the_category( $post_id );
-		$cat_name   = ! empty( $categories ) && ! is_wp_error( $categories ) ? $categories[0]->name : __( 'News', 'prothom-alo' );
-		$thumb_url  = get_the_post_thumbnail_url( $post_id, 'thumbnail' );
-
-		return array(
-			'key'       => 'post:' . $post_id,
-			'type'      => 'post',
-			'id'        => $post_id,
-			'title'     => $safe_title,
-			'meta'      => $cat_name . ' • ' . get_the_date( 'M j, Y', $post_id ),
-			'badge'     => __( 'Post', 'prothom-alo' ),
-			'thumbnail' => $thumb_url ? esc_url_raw( $thumb_url ) : '',
-		);
+		return resolve_collection_post_display_data( $post_obj, $local_data );
 	}
 }
 
@@ -331,14 +529,14 @@ if ( ! function_exists( 'query_collection_source_items' ) ) {
 
 if ( ! function_exists( 'get_saved_collection_items' ) ) {
 	/**
-	 * Retrieve saved collection items enriched with post, collection, or widget display details.
+	 * Retrieve saved collection items enriched with resolved local -> global -> original display fields.
 	 *
 	 * @param int $collection_id Collection post ID.
 	 * @return array<int, array<string, mixed>>
 	 */
 	function get_saved_collection_items( $collection_id ) {
 		$raw_meta          = get_post_meta( $collection_id, '_theme_collection_items', true );
-		$items             = sanitize_collection_items_payload( $raw_meta, $collection_id );
+		$items             = sanitize_collection_items_payload( $raw_meta, $collection_id, false );
 		$available_widgets = get_available_collection_widgets();
 		$enriched          = array();
 
@@ -370,7 +568,8 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 				continue;
 			}
 
-			$summary           = format_collection_post_summary( $post_obj );
+			$local_data        = isset( $item['override'] ) && is_array( $item['override'] ) ? $item['override'] : array();
+			$summary           = format_collection_post_summary( $post_obj, $local_data );
 			$summary['pinned'] = ! empty( $item['pinned'] );
 			$enriched[]        = $summary;
 		}
@@ -416,11 +615,30 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 					);
 				}
 
-				return array(
-					'type'   => $item['type'],
+				if ( 'collection' === $item['type'] ) {
+					return array(
+						'type'   => 'collection',
+						'id'     => (int) $item['id'],
+						'pinned' => ! empty( $item['pinned'] ),
+					);
+				}
+
+				$entry = array(
+					'type'   => 'post',
 					'id'     => (int) $item['id'],
 					'pinned' => ! empty( $item['pinned'] ),
 				);
+				if ( ! empty( $item['localOverride'] ) ) {
+					$local = $item['localOverride'];
+					if ( '' !== $local['title'] || $local['imageId'] > 0 || '' !== $local['excerpt'] ) {
+						$entry['override'] = array(
+							'title'    => $local['title'],
+							'image_id' => (int) $local['imageId'],
+							'excerpt'  => $local['excerpt'],
+						);
+					}
+				}
+				return $entry;
 			},
 			$selected_items
 		);
@@ -454,7 +672,7 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 
 if ( ! function_exists( 'save_collection_items_meta' ) ) {
 	/**
-	 * Persist ordered and pinned items when a Collection post is saved or updated.
+	 * Persist ordered items, local overrides, and global post overrides when a Collection post is saved.
 	 *
 	 * @param int $post_id Saved post ID.
 	 */
@@ -484,7 +702,7 @@ if ( ! function_exists( 'save_collection_items_meta' ) ) {
 			return;
 		}
 
-		$sanitized = sanitize_collection_items_payload( $_POST['theme_collection_items'], (int) $post_id ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$sanitized = sanitize_collection_items_payload( $_POST['theme_collection_items'], (int) $post_id, true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		update_post_meta( $post_id, '_theme_collection_items', $sanitized );
 	}
 }
@@ -517,12 +735,14 @@ add_action( 'wp_ajax_query_collection_sources', 'handle_query_collection_sources
 
 if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 	/**
-	 * Enqueue the vanilla JS script for the Collection curator on Collection edit screens.
+	 * Enqueue the WordPress Media Library and vanilla JS script on Collection edit screens.
 	 */
 	function enqueue_collection_curator_script() {
 		if ( ! function_exists( 'is_collection_editor_screen' ) || ! is_collection_editor_screen() ) {
 			return;
 		}
+
+		wp_enqueue_media();
 
 		$rel_path = '/assets/js/collection-editor.js';
 		$abs_path = get_template_directory() . $rel_path;
