@@ -195,13 +195,6 @@ body.drawer-open {
 	color: var(--lochmara-blue);
 }
 
-.drawer-category-title.is-placeholder,
-.drawer-category-title.is-placeholder:hover {
-	width: fit-content;
-	color: var(--black68);
-	cursor: text;
-}
-
 .drawer-category-cell-arrow {
 	display: inline-flex;
 	height: 100%;
@@ -549,6 +542,13 @@ body.drawer-open {
 
 	.drawer-category-title {
 		font-size: var(--fs-16);
+	}
+
+	.drawer-category-title.is-placeholder,
+	.drawer-category-title.is-placeholder:hover {
+		width: fit-content;
+		color: var(--black68);
+		cursor: text;
 	}
 
 	.drawer-category-cell-arrow {
