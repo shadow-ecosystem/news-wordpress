@@ -63,6 +63,17 @@
 	object-fit: cover;
 }
 
+@media (min-width: 834px) {
+	.collection-widget-img {
+		transition: transform 0.1s ease-out;
+	}
+
+	.collection-widget-media:hover .collection-widget-img,
+	.collection-widget-media:focus-visible .collection-widget-img {
+		transform: scale(1.03);
+	}
+}
+
 .collection-widget-title {
 	margin: 0;
 	font-family: var(--font-1, "Shurjo", "Siyam Rupali", "Roboto", "Arial", "Helvetica", sans-serif);
