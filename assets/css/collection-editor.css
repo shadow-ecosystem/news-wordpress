@@ -1,8 +1,8 @@
 /* Modern WordPress 7.x Block Editor alignment, single-scroll canvas, and Collection Items Curator UI. */
-.editor-styles-wrapper:not(.collection-widget-block-canvas) .is-root-container.block-editor-block-list__layout,
-.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-editor-default-block-appender,
-.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-editor-writing-flow__click-redirect,
-.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-list-appender,
+.is-root-container.block-editor-block-list__layout,
+.block-editor-default-block-appender,
+.block-editor-writing-flow__click-redirect,
+.block-list-appender,
 .editor-document-tools__inserter-toggle,
 .edit-post-header-toolbar__inserter-toggle,
 .editor-header__inserter-toggle,
@@ -15,7 +15,7 @@
 }
 
 /* Remove inner scrollbar inside editor-canvas iframe and match container width */
-html:has(body.editor-styles-wrapper) {
+html:has(.editor-styles-wrapper) {
 	overflow: hidden !important;
 	height: auto !important;
 	min-height: 0 !important;
@@ -24,7 +24,8 @@ html:has(body.editor-styles-wrapper) {
 	background-color: #ffffff !important;
 }
 
-body.editor-styles-wrapper:not(.collection-widget-block-canvas) {
+body.editor-styles-wrapper,
+.editor-styles-wrapper {
 	min-height: 0 !important;
 	height: auto !important;
 	padding: 28px 24px 12px !important;
@@ -835,67 +836,68 @@ body.editor-styles-wrapper:not(.collection-widget-block-canvas) {
 	flex-shrink: 0;
 }
 
-/* Embedded native WordPress Block Editor for Widgets inside Collection Items drawer */
-.collection-widget-block-shell {
+/* Custom Sidebars registration bar and external Widgets link inside Collection Editor */
+.collection-sidebar-creator {
 	display: flex;
 	flex-direction: column;
-	gap: 10px;
+	gap: 8px;
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #f0f0f0;
 }
 
-.collection-widget-block-toolbar {
-	border: 1px solid #e0e0e0;
-	border-radius: 2px;
-	background-color: #ffffff;
-	overflow-x: auto;
+.collection-sidebar-creator-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
 }
 
-.collection-widget-block-toolbar .block-editor-block-toolbar {
-	border: 0;
+.collection-sidebar-name-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: 36px;
+	padding: 6px 10px !important;
+	border: 1px solid #949494 !important;
+	border-radius: 2px !important;
+	font-size: 13px !important;
+	line-height: 1.4 !important;
+	color: #1e1e1e !important;
+	background-color: #ffffff !important;
+	box-sizing: border-box;
 }
 
-.collection-widget-block-canvas {
-	padding: 12px;
-	border: 1px solid #e0e0e0;
-	border-radius: 2px;
-	background-color: #ffffff;
-	min-height: 72px;
-	user-select: text;
-	overflow-x: auto;
+.collection-sidebar-creator-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	font-size: 12px;
+	color: #757575;
 }
 
-.collection-widget-config-drawer .block-editor-block-contextual-toolbar {
-	display: none !important;
-}
-
-.collection-widget-block-canvas .block-editor-block-list__layout {
+.collection-sidebar-feedback {
 	margin: 0;
-	padding: 0;
+	font-size: 12px;
+	color: #2e7d32;
 }
 
-.collection-widget-block-canvas .wp-block {
-	margin-top: 0;
-	margin-bottom: 0;
-	max-width: none;
+.collection-sidebar-feedback.is-error {
+	color: #cc1818;
 }
 
-.collection-widget-block-canvas img,
-.collection-widget-block-canvas video,
-.collection-widget-block-canvas audio {
-	max-width: 100%;
-	height: auto;
+.collection-sidebar-edit-link.components-button.is-link {
+	font-size: 12px;
+	text-decoration: none;
+	white-space: nowrap;
 }
 
-.collection-widget-block-inspector {
-	border: 1px solid #e0e0e0;
-	border-radius: 2px;
-	background-color: #ffffff;
-	user-select: text;
+.collection-type-pill.is-sidebar {
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 12%, #ffffff);
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
-.collection-widget-block-inspector .block-editor-block-inspector__card {
-	border-bottom: 1px solid #e0e0e0;
-}
-
-.collection-widget-block-inspector .components-panel__body:last-child {
-	border-bottom: 0;
+.collection-type-glyph.is-sidebar {
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 10%, #ffffff);
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }

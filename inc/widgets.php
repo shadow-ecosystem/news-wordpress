@@ -94,6 +94,32 @@ if ( ! function_exists( 'find_registered_widget_by_id' ) ) {
 	}
 }
 
+if ( ! function_exists( 'render_embedded_collection_sidebar' ) ) {
+	/**
+	 * Render a registered WordPress widget area placed inside a Collection.
+	 *
+	 * @param string $sidebar_id Registered sidebar ID.
+	 * @return string
+	 */
+	function render_embedded_collection_sidebar( $sidebar_id ) {
+		static $active_sidebars = array();
+
+		$clean_id = sanitize_key( (string) $sidebar_id );
+		if ( '' === $clean_id || ! is_active_sidebar( $clean_id ) || ! empty( $active_sidebars[ $clean_id ] ) ) {
+			return '';
+		}
+
+		$active_sidebars[ $clean_id ] = true;
+		ob_start();
+		try {
+			dynamic_sidebar( $clean_id );
+		} finally {
+			unset( $active_sidebars[ $clean_id ] );
+		}
+		return trim( (string) ob_get_clean() );
+	}
+}
+
 if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 	/**
 	 * Render a widget/block item placed inside a Collection via WordPress do_blocks() or legacy the_widget().
@@ -130,6 +156,8 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 	 * @return string
 	 */
 	function render_collection_widget_markup( $collection_id = 0, $options = array(), $visited_ids = array() ) {
+		static $active_collection_ids = array();
+
 		$collection_id = absint( $collection_id );
 		if ( ! is_array( $options ) ) {
 			$options = array();
@@ -163,7 +191,7 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			return ob_get_clean();
 		}
 
-		if ( in_array( $collection_id, $visited_ids, true ) ) {
+		if ( in_array( $collection_id, $visited_ids, true ) || ! empty( $active_collection_ids[ $collection_id ] ) ) {
 			return '';
 		}
 
@@ -176,30 +204,36 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			return '';
 		}
 
-		$visited_ids[] = $collection_id;
-		$items         = function_exists( 'get_saved_collection_items' ) ? get_saved_collection_items( $collection_id ) : array();
-		if ( $limit > 0 && count( $items ) > $limit ) {
-			$items = array_slice( $items, 0, $limit );
-		}
-
-		$col_title = wp_strip_all_tags( get_the_title( $col_post->ID ) );
+		$active_collection_ids[ $collection_id ] = true;
+		$visited_ids[]                           = $collection_id;
 
 		ob_start();
-		get_template_part(
-			'template-parts/widgets/widget',
-			'collection',
-			array(
-				'collection_id'   => $collection_id,
-				'title'           => $col_title,
-				'section_name'    => $section_name,
-				'section_url'     => $section_url,
-				'open_in_new_tab' => $open_in_new_tab,
-				'items'           => $items,
-				'visited_ids'     => $visited_ids,
-				'is_editor'       => $is_editor,
-			)
-		);
-		return ob_get_clean();
+		try {
+			$items = function_exists( 'get_saved_collection_items' ) ? get_saved_collection_items( $collection_id ) : array();
+			if ( $limit > 0 && count( $items ) > $limit ) {
+				$items = array_slice( $items, 0, $limit );
+			}
+
+			$col_title = wp_strip_all_tags( get_the_title( $col_post->ID ) );
+
+			get_template_part(
+				'template-parts/widgets/widget',
+				'collection',
+				array(
+					'collection_id'   => $collection_id,
+					'title'           => $col_title,
+					'section_name'    => $section_name,
+					'section_url'     => $section_url,
+					'open_in_new_tab' => $open_in_new_tab,
+					'items'           => $items,
+					'visited_ids'     => $visited_ids,
+					'is_editor'       => $is_editor,
+				)
+			);
+		} finally {
+			unset( $active_collection_ids[ $collection_id ] );
+		}
+		return (string) ob_get_clean();
 	}
 }
 

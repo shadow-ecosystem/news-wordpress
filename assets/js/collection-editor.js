@@ -18,175 +18,8 @@
 	const SOURCE_TABS = [
 		{ id: 'post', label: 'Posts', placeholder: 'Search posts...' },
 		{ id: 'collection', label: 'Collections', placeholder: 'Search collections...' },
-		{ id: 'widget', label: 'Widgets', placeholder: 'Search widgets...' },
+		{ id: 'sidebar', label: 'Sidebars', placeholder: 'Search sidebars...' },
 	];
-
-	let widgetCounter = 1;
-	let legacyWidgetsRegistered = false;
-
-	const PRIORITY_WIDGET_BLOCKS = [
-		'core/html',
-		'core/search',
-		'core/latest-posts',
-		'core/categories',
-		'core/archives',
-		'core/calendar',
-		'core/latest-comments',
-		'core/page-list',
-		'core/rss',
-		'core/tag-cloud',
-		'core/shortcode',
-		'core/social-links',
-		'core/paragraph',
-		'core/heading',
-		'core/list',
-		'core/image',
-		'core/gallery',
-		'core/audio',
-		'core/video',
-		'core/quote',
-		'core/buttons',
-		'core/separator',
-		'core/spacer',
-		'core/embed',
-	];
-
-	const EXCLUDED_WIDGET_BLOCKS = new Set([
-		'theme/collection-display',
-		'core/widget-group',
-		'core/legacy-widget',
-		'core/more',
-		'core/nextpage',
-		'core/missing',
-		'core/block',
-		'core/freeform',
-		'core/template-part',
-		'core/query',
-		'core/navigation',
-		'core/navigation-link',
-		'core/navigation-submenu',
-	]);
-
-	function ensureCoreWidgetBlocksRegistered() {
-		if (legacyWidgetsRegistered || !window.wp || !window.wp.blocks) {
-			return;
-		}
-		legacyWidgetsRegistered = true;
-		try {
-			if (window.wp.widgets) {
-				if (typeof window.wp.widgets.registerLegacyWidgetBlock === 'function' && !window.wp.blocks.getBlockType('core/legacy-widget')) {
-					window.wp.widgets.registerLegacyWidgetBlock();
-				}
-				if (typeof window.wp.widgets.registerLegacyWidgetVariations === 'function') {
-					window.wp.widgets.registerLegacyWidgetVariations();
-				}
-			}
-		} catch (e) {}
-	}
-
-	function getAvailableBlockWidgets() {
-		ensureCoreWidgetBlocksRegistered();
-		if (!window.wp || !window.wp.blocks || typeof window.wp.blocks.getBlockTypes !== 'function') {
-			return [];
-		}
-
-		const blockTypes = window.wp.blocks.getBlockTypes();
-		const allowedCategories = new Set(['widgets', 'media', 'text', 'design', 'embed']);
-		const entries = [];
-		const seenNames = new Set();
-
-		function pushBlockEntry(bt) {
-			if (!bt || !bt.name || seenNames.has(bt.name) || EXCLUDED_WIDGET_BLOCKS.has(bt.name)) {
-				return;
-			}
-			if (bt.supports && bt.supports.inserter === false) {
-				return;
-			}
-			seenNames.add(bt.name);
-			entries.push({
-				key: 'widget:' + bt.name,
-				type: 'widget',
-				widgetId: bt.name,
-				blockName: bt.name,
-				legacyId: '',
-				title: bt.title || bt.name,
-				meta: bt.description || '',
-				keywords: Array.isArray(bt.keywords) ? bt.keywords.join(' ') : '',
-				badge: bt.category === 'widgets' ? 'Widget' : 'Block',
-				thumbnail: '',
-				initialAttributes: null,
-			});
-		}
-
-		PRIORITY_WIDGET_BLOCKS.forEach((name) => {
-			pushBlockEntry(window.wp.blocks.getBlockType(name));
-		});
-
-		blockTypes.forEach((bt) => {
-			if (!bt || !bt.name || seenNames.has(bt.name)) {
-				return;
-			}
-			if (allowedCategories.has(bt.category) || bt.name.indexOf('core/') !== 0) {
-				pushBlockEntry(bt);
-			}
-		});
-
-		const legacyType = window.wp.blocks.getBlockType('core/legacy-widget');
-		if (legacyType && typeof window.wp.blocks.getBlockVariations === 'function') {
-			const variations = window.wp.blocks.getBlockVariations('core/legacy-widget') || [];
-			variations.forEach((v) => {
-				if (!v || !v.name || v.name === 'theme_collection_widget') {
-					return;
-				}
-				entries.push({
-					key: 'widget:legacy:' + v.name,
-					type: 'widget',
-					widgetId: 'core/legacy-widget',
-					blockName: 'core/legacy-widget',
-					legacyId: v.name,
-					title: v.title || v.name,
-					meta: v.description || 'Legacy WordPress widget',
-					keywords: v.name,
-					badge: 'Legacy Widget',
-					thumbnail: '',
-					initialAttributes: v.attributes || { idBase: v.name, instance: {} },
-				});
-			});
-		}
-
-		return entries;
-	}
-
-	function queryClientWidgetBlocks(searchTerm, pageNum, perPage) {
-		const all = getAvailableBlockWidgets();
-		const q = (searchTerm || '').trim().toLowerCase();
-		const filtered = q
-			? all.filter((item) => {
-					return (
-						(item.title && item.title.toLowerCase().indexOf(q) !== -1) ||
-						(item.blockName && item.blockName.toLowerCase().indexOf(q) !== -1) ||
-						(item.legacyId && item.legacyId.toLowerCase().indexOf(q) !== -1) ||
-						(item.meta && item.meta.toLowerCase().indexOf(q) !== -1) ||
-						(item.keywords && item.keywords.toLowerCase().indexOf(q) !== -1)
-					);
-			  })
-			: all;
-
-		const total = filtered.length;
-		const limit = Math.max(1, perPage || 12);
-		const maxPages = Math.max(1, Math.ceil(total / limit));
-		const currentPage = Math.max(1, Math.min(pageNum || 1, maxPages));
-		const start = (currentPage - 1) * limit;
-
-		return {
-			items: filtered.slice(start, start + limit),
-			page: currentPage,
-			maxPages: maxPages,
-			total: total,
-			hasMore: currentPage < maxPages && total > 0,
-			sourceType: 'widget',
-		};
-	}
 
 	function emptyOverrideState() {
 		return { title: '', imageId: 0, imageUrl: '', excerpt: '' };
@@ -245,64 +78,8 @@
 		};
 	}
 
-	function generateWidgetInstance(sourceItem, existingItems) {
-		const usedKeys = new Set(existingItems.map((entry) => entry.key));
-		const baseSlug = String(sourceItem.legacyId || sourceItem.blockName || sourceItem.widgetId || 'widget').replace(/[^a-z0-9_-]/gi, '_');
-		let candidateId = baseSlug + '_' + widgetCounter;
-		while (usedKeys.has('widget:' + candidateId)) {
-			widgetCounter++;
-			candidateId = baseSlug + '_' + widgetCounter;
-		}
-		widgetCounter++;
-
-		let initialContent = '';
-		const targetBlockName = sourceItem.blockName || sourceItem.widgetId;
-		if (window.wp && window.wp.blocks && typeof window.wp.blocks.createBlock === 'function' && typeof window.wp.blocks.serialize === 'function') {
-			try {
-				const blk = window.wp.blocks.createBlock(targetBlockName, sourceItem.initialAttributes || {});
-				if (blk) {
-					initialContent = window.wp.blocks.serialize([blk]);
-				}
-			} catch (e) {}
-		}
-
-		return Object.assign({}, sourceItem, {
-			instanceId: candidateId,
-			key: 'widget:' + candidateId,
-			blockName: targetBlockName,
-			legacyId: sourceItem.legacyId || '',
-			label: sourceItem.title || targetBlockName,
-			pinned: false,
-			content: initialContent,
-			instance: {},
-		});
-	}
-
 	/**
-	 * Rebuild an ordered slot array while preserving pinned items at their exact indices.
-	 *
-	 * @param {number} totalLength
-	 * @param {Map<number, Object>} pinnedMap
-	 * @param {Array<Object>} unpinnedStream
-	 * @return {Array<Object>}
-	 */
-	function rebuildWithPinnedSlots(totalLength, pinnedMap, unpinnedStream) {
-		const next = new Array(totalLength);
-		let streamIndex = 0;
-
-		for (let slot = 0; slot < totalLength; slot++) {
-			if (pinnedMap.has(slot)) {
-				next[slot] = pinnedMap.get(slot);
-			} else {
-				next[slot] = unpinnedStream[streamIndex++];
-			}
-		}
-
-		return next;
-	}
-
-	/**
-	 * Insert a new item (post, collection, or widget instance) at targetIndex while preserving pinned slots.
+	 * Insert a new item (post, collection, or sidebar) at targetIndex while preserving pinned slots.
 	 *
 	 * @param {Array<Object>} items
 	 * @param {Object} sourceItem
@@ -313,19 +90,16 @@
 		const initialGlobalVer = sourceItem.globalOverride && sourceItem.globalOverride.version
 			? Number(sourceItem.globalOverride.version)
 			: Number(sourceItem.latestGlobalVersion || 0);
-		const itemToInsert =
-			sourceItem.type === 'widget'
-				? generateWidgetInstance(sourceItem, items)
-				: Object.assign({}, sourceItem, {
-						pinned: false,
-						globalVersion: initialGlobalVer,
-						localOverride: emptyOverrideState(),
-						saveGlobal: false,
-						updatePrevious: false,
-						clearGlobal: false,
-					});
+		const itemToInsert = Object.assign({}, sourceItem, {
+			pinned: false,
+			globalVersion: initialGlobalVer,
+			localOverride: emptyOverrideState(),
+			saveGlobal: false,
+			updatePrevious: false,
+			clearGlobal: false,
+		});
 
-		if (itemToInsert.type !== 'widget' && items.some((entry) => entry.key === itemToInsert.key)) {
+		if (items.some((entry) => entry.key === itemToInsert.key)) {
 			return items;
 		}
 
@@ -515,7 +289,6 @@
 	function initCollectionCurator() {
 		ensureMetaBoxesPaneOpen();
 		syncTitleCanvasHeight();
-		ensureCoreWidgetBlocksRegistered();
 		const rootEl = document.getElementById('collection-curator-root');
 		const stateField = document.getElementById('collection-items-input');
 		if (!rootEl || !stateField || rootEl.dataset.initialized === '1') {
@@ -542,9 +315,7 @@
 			dragContext: null,
 			highlightedKey: null,
 			editingKey: null,
-			flushActiveWidgetSync: null,
 			requestSeq: 0,
-			widgetFormSeq: 100,
 			activeController: null,
 			searchTimer: null,
 		};
@@ -598,12 +369,102 @@
 					btn.setAttribute('aria-selected', active ? 'true' : 'false');
 				});
 
+				sidebarCreator.hidden = state.sourceType !== 'sidebar';
 				fetchSourceItems(state.sourceType, '', 1, false);
 			});
 			tabButtons.set(tabDef.id, tabBtn);
 			tabBar.appendChild(tabBtn);
 		});
 		leftHeader.appendChild(tabBar);
+
+		const sidebarCreator = createEl('div', 'collection-sidebar-creator');
+		sidebarCreator.hidden = true;
+
+		if (config.canManageSidebars) {
+			const creatorRow = createEl('div', 'collection-sidebar-creator-row');
+			const sidebarNameInput = createEl('input', 'collection-sidebar-name-input');
+			sidebarNameInput.type = 'text';
+			sidebarNameInput.placeholder = 'New custom sidebar name...';
+			sidebarNameInput.setAttribute('aria-label', 'New custom sidebar name');
+
+			const registerSidebarBtn = createEl('button', 'components-button is-secondary', 'Register Sidebar');
+			registerSidebarBtn.type = 'button';
+
+			const creatorFeedback = createEl('p', 'collection-sidebar-feedback', '');
+			creatorFeedback.hidden = true;
+
+			const submitNewSidebar = () => {
+				const rawName = sidebarNameInput.value.trim();
+				if (!rawName) {
+					creatorFeedback.textContent = 'Please enter a sidebar name.';
+					creatorFeedback.className = 'collection-sidebar-feedback is-error';
+					creatorFeedback.hidden = false;
+					sidebarNameInput.focus();
+					return;
+				}
+				registerSidebarBtn.disabled = true;
+				creatorFeedback.hidden = true;
+
+				const formBody = new URLSearchParams({
+					action: 'create_custom_sidebar',
+					nonce: state.nonce,
+					name: rawName,
+				});
+
+				window
+					.fetch(state.ajaxUrl, {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+						body: formBody.toString(),
+					})
+					.then((r) => r.json())
+					.then((res) => {
+						registerSidebarBtn.disabled = false;
+						if (!res || !res.success || !res.data || !res.data.sidebar) {
+							const msg = (res && res.data && res.data.message) ? res.data.message : 'Could not register sidebar.';
+							creatorFeedback.textContent = msg;
+							creatorFeedback.className = 'collection-sidebar-feedback is-error';
+							creatorFeedback.hidden = false;
+							return;
+						}
+						sidebarNameInput.value = '';
+						creatorFeedback.textContent = 'Registered "' + res.data.sidebar.title + '". Add widgets in Appearance → Widgets.';
+						creatorFeedback.className = 'collection-sidebar-feedback';
+						creatorFeedback.hidden = false;
+						fetchSourceItems('sidebar', state.search, 1, false);
+					})
+					.catch(() => {
+						registerSidebarBtn.disabled = false;
+						creatorFeedback.textContent = 'Could not register sidebar.';
+						creatorFeedback.className = 'collection-sidebar-feedback is-error';
+						creatorFeedback.hidden = false;
+					});
+			};
+
+			registerSidebarBtn.addEventListener('click', submitNewSidebar);
+			sidebarNameInput.addEventListener('keydown', (e) => {
+				if (e.key === 'Enter') {
+					e.preventDefault();
+					submitNewSidebar();
+				}
+			});
+
+			creatorRow.appendChild(sidebarNameInput);
+			creatorRow.appendChild(registerSidebarBtn);
+			sidebarCreator.appendChild(creatorRow);
+			sidebarCreator.appendChild(creatorFeedback);
+		}
+
+		const creatorLinks = createEl('div', 'collection-sidebar-creator-links');
+		creatorLinks.appendChild(createEl('span', '', 'Manage placed widgets inside WordPress Widgets:'));
+		const openWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Open Widgets Editor ↗');
+		openWidgetsLink.href = config.widgetsUrl || 'widgets.php';
+		openWidgetsLink.target = '_blank';
+		openWidgetsLink.rel = 'noopener noreferrer';
+		creatorLinks.appendChild(openWidgetsLink);
+		sidebarCreator.appendChild(creatorLinks);
+		leftHeader.appendChild(sidebarCreator);
 
 		const searchWrap = createEl('div', 'collection-search-wrap');
 		searchWrap.innerHTML = ICONS.search;
@@ -658,6 +519,14 @@
 
 		function syncHiddenField(markDirty) {
 			const payload = state.selectedItems.map((entry) => {
+				if (entry.type === 'sidebar') {
+					return {
+						type: 'sidebar',
+						sidebar_id: entry.sidebarId,
+						pinned: Boolean(entry.pinned),
+					};
+				}
+
 				if (entry.type === 'widget') {
 					const serializedWidget = {
 						type: 'widget',
@@ -821,8 +690,8 @@
 				return glyph;
 			}
 
-			if (item.type === 'widget') {
-				const glyph = createEl('span', 'collection-type-glyph is-widget');
+			if (item.type === 'sidebar' || item.type === 'widget') {
+				const glyph = createEl('span', 'collection-type-glyph is-sidebar');
 				glyph.innerHTML = ICONS.widget;
 				return glyph;
 			}
@@ -839,6 +708,8 @@
 
 			if (item.type === 'collection') {
 				heading.appendChild(createEl('span', 'collection-type-pill is-collection', item.badge || 'Collection'));
+			} else if (item.type === 'sidebar') {
+				heading.appendChild(createEl('span', 'collection-type-pill is-sidebar', item.badge || 'Custom Sidebar'));
 			} else if (item.type === 'widget') {
 				heading.appendChild(createEl('span', 'collection-type-pill is-widget', item.badge || 'Widget'));
 			} else if (opts.overrideScope === 'local') {
@@ -872,10 +743,6 @@
 				isAfter: isAfter,
 				targetIndex: isAfter ? cardIndex + 1 : cardIndex,
 			};
-		}
-
-		function getWidgetPlacementCount(widgetId) {
-			return state.selectedItems.filter((entry) => entry.type === 'widget' && entry.widgetId === widgetId).length;
 		}
 
 		function openWordPressMediaPicker(currentAttachmentId, onSelectAttachment) {
@@ -953,260 +820,6 @@
 				});
 				mainRow.replaceChild(newInfo, info);
 			}
-		}
-
-		const activeReactRoots = [];
-
-		function cleanupWidgetEditors(containerEl) {
-			while (activeReactRoots.length > 0) {
-				const handle = activeReactRoots.pop();
-				try {
-					if (handle && typeof handle.unmount === 'function') {
-						handle.unmount();
-					} else if (handle && handle.container && window.wp && window.wp.element && typeof window.wp.element.unmountComponentAtNode === 'function') {
-						window.wp.element.unmountComponentAtNode(handle.container);
-					}
-				} catch (e) {}
-			}
-		}
-
-		function parseWidgetBlockState(item) {
-			if (!window.wp || !window.wp.blocks) {
-				return [];
-			}
-			const { parse, createBlock } = window.wp.blocks;
-			if (item.content && typeof parse === 'function') {
-				try {
-					const parsed = parse(item.content);
-					if (Array.isArray(parsed) && parsed.length > 0) {
-						return parsed;
-					}
-				} catch (e) {}
-			}
-			const targetName = item.blockName || item.widgetId;
-			let initAttrs = item.initialAttributes || {};
-			if (targetName === 'core/legacy-widget' && (!initAttrs || !initAttrs.idBase) && item.legacyId) {
-				initAttrs = {
-					idBase: item.legacyId,
-					instance: item.instance && Object.keys(item.instance).length > 0 ? { raw: item.instance } : {},
-				};
-			} else if (targetName && targetName.indexOf('/') === -1 && typeof createBlock === 'function') {
-				try {
-					const legacyBlk = createBlock('core/legacy-widget', {
-						idBase: targetName,
-						instance: item.instance && Object.keys(item.instance).length > 0 ? { raw: item.instance } : {},
-					});
-					return legacyBlk ? [legacyBlk] : [];
-				} catch (e) {
-					return [];
-				}
-			}
-			if (targetName && typeof createBlock === 'function') {
-				try {
-					const blk = createBlock(targetName, initAttrs);
-					return blk ? [blk] : [];
-				} catch (e) {}
-			}
-			return [];
-		}
-
-		function getWidgetDisplayTitle(item) {
-			const baseTitle = item.label || item.title || item.widgetId;
-			if (item.instance && typeof item.instance.title === 'string' && item.instance.title.trim()) {
-				return baseTitle + ' — ' + item.instance.title.trim();
-			}
-			return baseTitle;
-		}
-
-		function WidgetAutoSelector(props) {
-			const { useEffect } = window.wp.element;
-			const { useSelect, useDispatch } = window.wp.data;
-			const firstClientId = props.clientId;
-			const selectedId = useSelect((select) => {
-				const store = select('core/block-editor');
-				return store && typeof store.getSelectedBlockClientId === 'function' ? store.getSelectedBlockClientId() : null;
-			}, []);
-			const { selectBlock } = useDispatch('core/block-editor');
-
-			useEffect(() => {
-				if (firstClientId && !selectedId && typeof selectBlock === 'function') {
-					selectBlock(firstClientId, null);
-				}
-			}, [firstClientId, selectedId]);
-
-			return null;
-		}
-
-		function WidgetBlockEditorApp(props) {
-			const { createElement: h, useState, useMemo } = window.wp.element;
-			const { BlockEditorProvider, BlockTools, BlockList, BlockToolbar, BlockInspector } = window.wp.blockEditor;
-			const { SlotFillProvider, Popover } = window.wp.components;
-			const { useSelect } = window.wp.data;
-
-			const [blocks, setBlocks] = useState(() => parseWidgetBlockState(props.item));
-
-			const editorSettings = useSelect((select) => {
-				let base = {};
-				const coreEditor = select('core/editor');
-				const blockEditor = select('core/block-editor');
-				if (coreEditor && typeof coreEditor.getEditorSettings === 'function') {
-					base = Object.assign({}, coreEditor.getEditorSettings());
-				} else if (blockEditor && typeof blockEditor.getSettings === 'function') {
-					base = Object.assign({}, blockEditor.getSettings());
-				}
-
-				let resolvedMediaUpload = base.mediaUpload;
-				if (!resolvedMediaUpload && props.canUploadFiles) {
-					if (window.wp.mediaUtils && typeof window.wp.mediaUtils.uploadMedia === 'function') {
-						resolvedMediaUpload = window.wp.mediaUtils.uploadMedia;
-					} else if (window.wp.editor && typeof window.wp.editor.mediaUpload === 'function') {
-						resolvedMediaUpload = window.wp.editor.mediaUpload;
-					}
-				}
-
-				return Object.assign({}, base, {
-					allowedBlockTypes: true,
-					templateLock: false,
-					hasFixedToolbar: false,
-					mediaUpload: resolvedMediaUpload,
-					__experimentalCanUserUseUnfilteredHTML: Boolean(
-						base.__experimentalCanUserUseUnfilteredHTML || props.canUnfilteredHtml
-					),
-				});
-			}, [props.canUnfilteredHtml, props.canUploadFiles]);
-
-			const handleBlocksUpdate = useMemo(
-				() => (nextBlocks) => {
-					setBlocks(nextBlocks);
-					let serialized = '';
-					if (window.wp && window.wp.blocks && typeof window.wp.blocks.serialize === 'function') {
-						try {
-							serialized = window.wp.blocks.serialize(nextBlocks);
-						} catch (e) {}
-					}
-					props.onChangeBlocks(serialized);
-				},
-				[props.onChangeBlocks]
-			);
-
-			const firstClientId = blocks && blocks[0] ? blocks[0].clientId : null;
-
-			return h(
-				SlotFillProvider,
-				null,
-				h(
-					BlockEditorProvider,
-					{
-						value: blocks,
-						onInput: handleBlocksUpdate,
-						onChange: handleBlocksUpdate,
-						settings: editorSettings,
-					},
-					h(WidgetAutoSelector, { clientId: firstClientId }),
-					h(
-						BlockTools,
-						null,
-						h(
-							'div',
-							{ className: 'collection-widget-block-shell' },
-							BlockToolbar
-								? h('div', { className: 'collection-widget-block-toolbar' }, h(BlockToolbar, { hideDragHandle: true }))
-								: null,
-							h(
-								'div',
-								{ className: 'collection-widget-block-canvas editor-styles-wrapper' },
-								h(BlockList)
-							),
-							BlockInspector
-								? h(
-										'div',
-										{ className: 'collection-widget-block-inspector' },
-										h(BlockInspector, { showNoBlockSelectedMessage: false })
-								  )
-								: null
-						)
-					),
-					Popover && Popover.Slot ? h(Popover.Slot) : null
-				)
-			);
-		}
-
-		function buildWidgetConfigDrawer(item, index, card) {
-			const drawer = createEl('div', 'collection-override-drawer collection-widget-config-drawer');
-			const mountNode = createEl('div', 'collection-widget-block-host');
-			drawer.appendChild(mountNode);
-
-			const footer = createEl('div', 'collection-override-footer');
-			const leftActions = createEl('div', 'collection-override-footer-left');
-
-			const resetBtn = createEl('button', 'components-button is-tertiary is-destructive', 'Reset');
-			resetBtn.type = 'button';
-			resetBtn.hidden = !item.content && (!item.instance || Object.keys(item.instance).length === 0);
-			resetBtn.addEventListener('click', () => {
-				let defaultContent = '';
-				const resetBlockName = item.blockName || (item.legacyId || (item.widgetId && item.widgetId.indexOf('/') === -1) ? 'core/legacy-widget' : item.widgetId);
-				const resetAttrs = item.initialAttributes || (resetBlockName === 'core/legacy-widget' && (item.legacyId || item.widgetId) ? { idBase: item.legacyId || item.widgetId, instance: {} } : {});
-				if (window.wp && window.wp.blocks && typeof window.wp.blocks.createBlock === 'function' && typeof window.wp.blocks.serialize === 'function') {
-					try {
-						const blk = window.wp.blocks.createBlock(resetBlockName, resetAttrs);
-						if (blk) {
-							defaultContent = window.wp.blocks.serialize([blk]);
-						}
-					} catch (e) {}
-				}
-				state.selectedItems = state.selectedItems.map((entry) =>
-					entry.key === item.key ? Object.assign({}, entry, { blockName: resetBlockName, content: defaultContent, instance: {} }) : entry
-				);
-				syncHiddenField(true);
-				renderTargetList();
-			});
-			leftActions.appendChild(resetBtn);
-
-			const doneBtn = createEl('button', 'components-button is-secondary', 'Done');
-			doneBtn.type = 'button';
-			doneBtn.addEventListener('click', () => {
-				state.editingKey = null;
-				renderTargetList();
-			});
-
-			footer.appendChild(leftActions);
-			footer.appendChild(doneBtn);
-			drawer.appendChild(footer);
-
-			if (!window.wp || !window.wp.element || !window.wp.blockEditor || !window.wp.blocks) {
-				mountNode.appendChild(createEl('p', 'collection-widget-status', 'WordPress Block Editor packages are required to configure widgets.'));
-				return drawer;
-			}
-
-			ensureCoreWidgetBlocksRegistered();
-
-			const onChangeBlocks = (serializedContent) => {
-				state.selectedItems = state.selectedItems.map((entry) =>
-					entry.key === item.key ? Object.assign({}, entry, { content: serializedContent }) : entry
-				);
-				syncHiddenField(true);
-				if (resetBtn.isConnected) {
-					resetBtn.hidden = !serializedContent;
-				}
-			};
-
-			const element = window.wp.element.createElement(WidgetBlockEditorApp, {
-				item: item,
-				canUnfilteredHtml: Boolean(config.canUnfilteredHtml),
-				canUploadFiles: Boolean(config.canUploadFiles),
-				onChangeBlocks: onChangeBlocks,
-			});
-
-			if (typeof window.wp.element.createRoot === 'function') {
-				const root = window.wp.element.createRoot(mountNode);
-				root.render(element);
-				activeReactRoots.push({ unmount: () => root.unmount(), container: mountNode });
-			} else if (typeof window.wp.element.render === 'function') {
-				window.wp.element.render(element, mountNode);
-				activeReactRoots.push({ container: mountNode });
-			}
-
-			return drawer;
 		}
 
 		function buildOverrideDrawer(item, index, card) {
@@ -1524,8 +1137,8 @@
 			const unitLabel =
 				state.sourceType === 'collection'
 					? 'collections'
-					: state.sourceType === 'widget'
-						? 'widgets'
+					: state.sourceType === 'sidebar'
+						? 'sidebars'
 						: 'posts';
 			paginationStatus.textContent =
 				state.total > 0
@@ -1545,8 +1158,7 @@
 			}
 
 			state.availableItems.forEach((item) => {
-				const isWidget = item.type === 'widget';
-				const isAdded = !isWidget && selectedKeys.has(item.key);
+				const isAdded = selectedKeys.has(item.key);
 				const resolved = item.type === 'post' ? resolvePostDisplay(item) : { title: item.title, thumbnail: item.thumbnail, scope: 'original' };
 
 				const card = createEl('div', 'collection-card' + (isAdded ? ' is-added' : ''));
@@ -1572,6 +1184,13 @@
 				);
 
 				const actions = createEl('div', 'collection-card-actions');
+				if (item.type === 'sidebar') {
+					const editWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Widgets ↗');
+					editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
+					editWidgetsLink.target = '_blank';
+					editWidgetsLink.rel = 'noopener noreferrer';
+					actions.appendChild(editWidgetsLink);
+				}
 				const addBtn = createEl('button', 'components-button is-secondary collection-add-btn');
 				addBtn.type = 'button';
 
@@ -1579,12 +1198,7 @@
 					addBtn.textContent = 'Added';
 					addBtn.disabled = true;
 				} else {
-					const targetMatchId = item.legacyId || item.blockName || item.widgetId;
-					const placedCount = isWidget
-						? state.selectedItems.filter((entry) => entry.type === 'widget' && (entry.legacyId || entry.blockName || entry.widgetId) === targetMatchId).length
-						: 0;
-					const countSuffix = placedCount > 0 ? 'Add (' + placedCount + ')' : 'Add';
-					addBtn.innerHTML = ICONS.plus + '<span>' + countSuffix + '</span>';
+					addBtn.innerHTML = ICONS.plus + '<span>Add</span>';
 					addBtn.setAttribute('aria-label', 'Add ' + resolved.title);
 					addBtn.addEventListener('click', () => {
 						state.selectedItems = insertItemKeepingPinned(
@@ -1624,7 +1238,6 @@
 		}
 
 		function renderTargetList() {
-			cleanupWidgetEditors(targetList);
 			selectedBadge.textContent = String(state.selectedItems.length);
 			targetList.innerHTML = '';
 
@@ -1632,22 +1245,15 @@
 				const emptyZone = createEl(
 					'div',
 					'collection-empty-state',
-					'Drag posts, collections, or widgets here from the left, or click Add.'
+					'Drag posts, collections, or sidebars here from the left, or click Add.'
 				);
 				targetList.appendChild(emptyZone);
 				return;
 			}
 
 			state.selectedItems.forEach((item, index) => {
-				const isEditing = (item.type === 'post' || item.type === 'widget') && state.editingKey === item.key;
-				const resolved =
-					item.type === 'post'
-						? resolvePostDisplay(item)
-						: {
-								title: item.type === 'widget' ? getWidgetDisplayTitle(item) : item.title,
-								thumbnail: item.thumbnail,
-								scope: 'original',
-						  };
+				const isEditing = item.type === 'post' && state.editingKey === item.key;
+				const resolved = item.type === 'post' ? resolvePostDisplay(item) : { title: item.title, thumbnail: item.thumbnail, scope: 'original' };
 
 				const classes = ['collection-card'];
 				if (item.pinned) {
@@ -1688,18 +1294,20 @@
 
 				const actions = createEl('div', 'collection-card-actions');
 
-				if (item.type === 'post' || item.type === 'widget') {
+				if (item.type === 'sidebar') {
+					const editWidgetsLink = createEl('a', 'components-button is-link collection-sidebar-edit-link', 'Widgets ↗');
+					editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
+					editWidgetsLink.target = '_blank';
+					editWidgetsLink.rel = 'noopener noreferrer';
+					actions.appendChild(editWidgetsLink);
+				} else if (item.type === 'post') {
 					const editBtn = createEl(
 						'button',
 						'components-button has-icon collection-btn-edit' + (isEditing ? ' is-pressed' : '')
 					);
 					editBtn.type = 'button';
 					editBtn.innerHTML = ICONS.edit;
-					editBtn.title = isEditing
-						? 'Close configuration panel'
-						: item.type === 'widget'
-							? 'Configure widget options'
-							: 'Customize headline, image, or excerpt';
+					editBtn.title = isEditing ? 'Close override panel' : 'Customize headline, image, or excerpt';
 					editBtn.setAttribute('aria-expanded', isEditing ? 'true' : 'false');
 					editBtn.setAttribute('aria-label', editBtn.title);
 					editBtn.addEventListener('click', () => {
@@ -1746,11 +1354,7 @@
 				card.appendChild(mainRow);
 
 				if (isEditing) {
-					if (item.type === 'widget') {
-						card.appendChild(buildWidgetConfigDrawer(item, index, card));
-					} else {
-						card.appendChild(buildOverrideDrawer(item, index, card));
-					}
+					card.appendChild(buildOverrideDrawer(item, index, card));
 				}
 
 				if (!item.pinned && !isEditing) {
@@ -1863,22 +1467,6 @@
 		});
 
 		function fetchSourceItems(sourceType, searchTerm, pageNum, append) {
-			if (sourceType === 'widget' && window.wp && window.wp.blocks) {
-				if (state.activeController) {
-					state.activeController.abort();
-					state.activeController = null;
-				}
-				state.loading = false;
-				const widgetPayload = queryClientWidgetBlocks(searchTerm, pageNum, 12);
-				state.availableItems = append ? state.availableItems.concat(widgetPayload.items) : widgetPayload.items;
-				state.page = widgetPayload.page;
-				state.maxPages = widgetPayload.maxPages;
-				state.total = widgetPayload.total;
-				state.hasMore = widgetPayload.hasMore;
-				renderSourceList();
-				return;
-			}
-
 			if (!state.ajaxUrl) {
 				return;
 			}

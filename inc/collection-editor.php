@@ -522,6 +522,41 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 			$item_type = isset( $entry['type'] ) ? sanitize_key( (string) $entry['type'] ) : 'post';
 			$pinned    = ! empty( $entry['pinned'] );
 
+			if ( 'sidebar' === $item_type ) {
+				global $wp_registered_sidebars;
+
+				$raw_sidebar_id = isset( $entry['sidebarId'] ) ? $entry['sidebarId'] : ( isset( $entry['sidebar_id'] ) ? $entry['sidebar_id'] : '' );
+				$sidebar_id     = sanitize_key( (string) $raw_sidebar_id );
+				if ( '' === $sidebar_id ) {
+					continue;
+				}
+
+				$is_registered = is_array( $wp_registered_sidebars ) && isset( $wp_registered_sidebars[ $sidebar_id ] );
+				if ( ! $is_registered && function_exists( 'get_custom_sidebar_definitions' ) ) {
+					foreach ( get_custom_sidebar_definitions() as $def ) {
+						if ( $def['id'] === $sidebar_id ) {
+							$is_registered = true;
+							break;
+						}
+					}
+				}
+				if ( ! $is_registered ) {
+					continue;
+				}
+
+				$dedupe_key = 'sidebar:' . $sidebar_id;
+				if ( isset( $seen_keys[ $dedupe_key ] ) ) {
+					continue;
+				}
+				$seen_keys[ $dedupe_key ] = true;
+				$sanitized[]              = array(
+					'type'       => 'sidebar',
+					'sidebar_id' => $sidebar_id,
+					'pinned'     => $pinned,
+				);
+				continue;
+			}
+
 			if ( 'widget' === $item_type ) {
 				$raw_widget_id = isset( $entry['widgetId'] ) ? $entry['widgetId'] : ( isset( $entry['widget_id'] ) ? $entry['widget_id'] : '' );
 				$widget_id     = sanitize_collection_widget_type( $raw_widget_id );
@@ -712,54 +747,29 @@ if ( ! function_exists( 'query_collection_source_items' ) ) {
 	 * @return array{items:array<int,array<string,mixed>>,page:int,maxPages:int,total:int,hasMore:bool,sourceType:string}
 	 */
 	function query_collection_source_items( $source_type = 'post', $search = '', $page = 1, $per_page = 12, $exclude_id = 0 ) {
-		$allowed_types = array( 'post', 'collection', 'widget' );
+		$allowed_types = array( 'post', 'collection', 'sidebar' );
 		$type          = in_array( $source_type, $allowed_types, true ) ? $source_type : 'post';
 		$current_page  = max( 1, absint( $page ) );
 		$limit         = max( 1, min( 50, absint( $per_page ) ) );
 		$trimmed       = trim( (string) $search );
 
-		if ( 'widget' === $type ) {
-			$all_widgets = array_values( get_available_collection_widgets() );
-			if ( '' !== $trimmed ) {
-				$all_widgets = array_values(
-					array_filter(
-						$all_widgets,
-						function ( $widget ) use ( $trimmed ) {
-							return false !== stripos( $widget['title'], $trimmed )
-								|| false !== stripos( $widget['description'], $trimmed )
-								|| false !== stripos( $widget['widgetId'], $trimmed );
-						}
-					)
-				);
-			}
+		if ( 'sidebar' === $type ) {
+			$all_sidebars = function_exists( 'get_registered_custom_sidebar_summaries' )
+				? get_registered_custom_sidebar_summaries( $trimmed )
+				: array();
 
-			$total     = count( $all_widgets );
+			$total     = count( $all_sidebars );
 			$max_pages = max( 1, (int) ceil( $total / $limit ) );
 			$offset    = ( $current_page - 1 ) * $limit;
-			$slice     = array_slice( $all_widgets, $offset, $limit );
-
-			$items = array_map(
-				function ( $widget ) {
-					return array(
-						'key'       => $widget['key'],
-						'type'      => 'widget',
-						'widgetId'  => $widget['widgetId'],
-						'title'     => $widget['title'],
-						'meta'      => $widget['description'],
-						'badge'     => $widget['isTheme'] ? __( 'Theme Widget', 'prothom-alo' ) : __( 'Widget', 'prothom-alo' ),
-						'thumbnail' => '',
-					);
-				},
-				$slice
-			);
+			$slice     = array_slice( $all_sidebars, $offset, $limit );
 
 			return array(
-				'items'      => $items,
+				'items'      => $slice,
 				'page'       => $current_page,
 				'maxPages'   => $max_pages,
 				'total'      => $total,
 				'hasMore'    => $current_page < $max_pages && $total > 0,
-				'sourceType' => 'widget',
+				'sourceType' => 'sidebar',
 			);
 		}
 
@@ -824,6 +834,42 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 
 		foreach ( $items as $item ) {
 			$item_type = isset( $item['type'] ) ? $item['type'] : 'post';
+
+			if ( 'sidebar' === $item_type ) {
+				global $wp_registered_sidebars;
+
+				$sidebar_id = isset( $item['sidebar_id'] ) ? sanitize_key( (string) $item['sidebar_id'] ) : '';
+				if ( '' === $sidebar_id || ! is_array( $wp_registered_sidebars ) || ! isset( $wp_registered_sidebars[ $sidebar_id ] ) ) {
+					continue;
+				}
+
+				$sb_args          = $wp_registered_sidebars[ $sidebar_id ];
+				$sidebars_widgets = wp_get_sidebars_widgets();
+				$widget_count     = ( is_array( $sidebars_widgets ) && isset( $sidebars_widgets[ $sidebar_id ] ) && is_array( $sidebars_widgets[ $sidebar_id ] ) )
+					? count( $sidebars_widgets[ $sidebar_id ] )
+					: 0;
+
+				$custom_ids = function_exists( 'get_custom_sidebar_definitions' )
+					? array_column( get_custom_sidebar_definitions(), 'id' )
+					: array();
+				$is_custom  = in_array( $sidebar_id, $custom_ids, true );
+
+				$summary           = function_exists( 'format_registered_sidebar_summary' )
+					? format_registered_sidebar_summary( $sb_args, $is_custom, $widget_count )
+					: array(
+						'key'        => 'sidebar:' . $sidebar_id,
+						'type'       => 'sidebar',
+						'sidebarId'  => $sidebar_id,
+						'title'      => wp_strip_all_tags( (string) ( $sb_args['name'] ?? $sidebar_id ) ),
+						'meta'       => $sidebar_id,
+						'badge'      => __( 'Sidebar', 'prothom-alo' ),
+						'widgetsUrl' => admin_url( 'widgets.php' ),
+						'thumbnail'  => '',
+					);
+				$summary['pinned'] = ! empty( $item['pinned'] );
+				$enriched[]        = $summary;
+				continue;
+			}
 
 			if ( 'widget' === $item_type ) {
 				$widget_id = isset( $item['widget_id'] ) ? (string) $item['widget_id'] : '';
@@ -910,6 +956,14 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		$selected_items = get_saved_collection_items( $collection_id );
 		$stored_value   = array_map(
 			function ( $item ) {
+				if ( 'sidebar' === $item['type'] ) {
+					return array(
+						'type'       => 'sidebar',
+						'sidebar_id' => $item['sidebarId'],
+						'pinned'     => ! empty( $item['pinned'] ),
+					);
+				}
+
 				if ( 'widget' === $item['type'] ) {
 					$widget_payload = array(
 						'type'        => 'widget',
@@ -965,8 +1019,9 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 			'collectionId'      => $collection_id,
 			'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
 			'nonce'             => wp_create_nonce( 'theme_collection_editor_nonce' ),
-			'canUnfilteredHtml' => current_user_can( 'unfiltered_html' ),
-			'canUploadFiles'    => current_user_can( 'upload_files' ),
+			'canManageSidebars' => current_user_can( 'edit_theme_options' ),
+			'widgetsUrl'        => admin_url( 'widgets.php' ),
+			'customSidebarsUrl' => admin_url( 'themes.php?page=theme-custom-sidebars' ),
 			'initialQuery'      => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
 			'selected'          => $selected_items,
 		);
@@ -1055,7 +1110,7 @@ add_action( 'wp_ajax_query_collection_sources', 'handle_query_collection_sources
 
 if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 	/**
-	 * Enqueue the WordPress Media Library, Block Editor widget packages, and curator JS on Collection edit screens.
+	 * Enqueue the WordPress Media Library and vanilla JS curator script on Collection edit screens.
 	 */
 	function enqueue_collection_curator_script() {
 		if ( ! function_exists( 'is_collection_editor_screen' ) || ! is_collection_editor_screen() ) {
@@ -1063,26 +1118,6 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 		}
 
 		wp_enqueue_media();
-		wp_enqueue_style( 'wp-components' );
-		wp_enqueue_style( 'wp-block-editor' );
-		wp_enqueue_style( 'wp-block-library' );
-		wp_enqueue_style( 'wp-edit-blocks' );
-		wp_enqueue_style( 'wp-widgets' );
-
-		if ( class_exists( 'WP_Block_Type_Registry' ) ) {
-			foreach ( WP_Block_Type_Registry::get_instance()->get_all_registered() as $block_type ) {
-				if ( ! empty( $block_type->editor_style_handles ) && is_array( $block_type->editor_style_handles ) ) {
-					foreach ( $block_type->editor_style_handles as $style_handle ) {
-						wp_enqueue_style( $style_handle );
-					}
-				}
-				if ( ! empty( $block_type->style_handles ) && is_array( $block_type->style_handles ) ) {
-					foreach ( $block_type->style_handles as $style_handle ) {
-						wp_enqueue_style( $style_handle );
-					}
-				}
-			}
-		}
 
 		$rel_path = '/assets/js/collection-editor.js';
 		$abs_path = get_template_directory() . $rel_path;
@@ -1090,24 +1125,10 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 			return;
 		}
 
-		$script_deps = array(
-			'wp-element',
-			'wp-blocks',
-			'wp-block-editor',
-			'wp-components',
-			'wp-data',
-			'wp-widgets',
-		);
-		foreach ( array( 'wp-editor', 'wp-media-utils', 'wp-block-library', 'wp-edit-post' ) as $optional_dep ) {
-			if ( wp_script_is( $optional_dep, 'registered' ) ) {
-				$script_deps[] = $optional_dep;
-			}
-		}
-
 		wp_enqueue_script(
 			'theme-collection-curator',
 			get_template_directory_uri() . $rel_path,
-			$script_deps,
+			array(),
 			(string) filemtime( $abs_path ),
 			true
 		);

@@ -97,6 +97,21 @@ endif;
 				continue;
 			endif;
 
+			if ( 'sidebar' === $item_type ) :
+				$sidebar_id   = isset( $item['sidebarId'] ) ? sanitize_key( (string) $item['sidebarId'] ) : '';
+				$sidebar_html = ( '' !== $sidebar_id && function_exists( 'render_embedded_collection_sidebar' ) )
+					? render_embedded_collection_sidebar( $sidebar_id )
+					: '';
+				if ( '' !== trim( $sidebar_html ) ) :
+					?>
+					<div class="collection-widget-item collection-widget-embedded-sidebar">
+						<?php echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+					</div>
+					<?php
+				endif;
+				continue;
+			endif;
+
 			if ( 'widget' === $item_type ) :
 				$widget_id       = isset( $item['widgetId'] ) ? (string) $item['widgetId'] : '';
 				$widget_instance = isset( $item['instance'] ) && is_array( $item['instance'] ) ? $item['instance'] : array();

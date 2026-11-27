@@ -16,6 +16,7 @@ $theme_modules = array(
 	'/inc/demo-setup.php',
 	'/inc/widgets.php',
 	'/inc/header-widget.php',
+	'/inc/custom-sidebars.php',
 	'/inc/svg-upload.php',
 	'/inc/customizer.php',
 	'/inc/integrations.php',

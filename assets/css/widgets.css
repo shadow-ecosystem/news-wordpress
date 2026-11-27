@@ -93,7 +93,8 @@
 }
 
 .collection-widget-nested,
-.collection-widget-embedded-widget {
+.collection-widget-embedded-widget,
+.collection-widget-embedded-sidebar {
 	grid-column: 1 / -1;
 }
 
