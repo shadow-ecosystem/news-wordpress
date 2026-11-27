@@ -91,53 +91,52 @@ $images_uri      = get_template_directory_uri() . '/assets/images/';
 						</table>
 					</div>
 				<?php endif; ?>
-
-				<?php if ( $mobile_epaper || $mobile_globe ) : ?>
-					<div class="drawer-mobile-footer">
-						<?php if ( $mobile_epaper ) : ?>
-							<?php
-							$epaper_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_epaper, 'header-icon-epaper' ) : '';
-							$epaper_color     = function_exists( 'build_menu_color_attributes' )
-								? build_menu_color_attributes(
-									isset( $mobile_epaper['bg_color'] ) ? $mobile_epaper['bg_color'] : '',
-									isset( $mobile_epaper['text_color'] ) ? $mobile_epaper['text_color'] : ''
-								)
-								: array( 'classes' => array(), 'style' => '' );
-							$epaper_cls       = array_merge(
-								array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-epaper' ),
-								'' === $epaper_icon_html ? array( 'no-icon' ) : array(),
-								$epaper_color['classes']
-							);
-							?>
-							<a class="<?php echo esc_attr( implode( ' ', $epaper_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_epaper['url'], 'target' => $mobile_epaper['target'], 'rel' => $mobile_epaper['rel'] ) ); ?><?php echo $epaper_color['style']; ?>>
-								<?php echo $epaper_icon_html; ?>
-								<span><?php echo esc_html( $mobile_epaper['title'] ); ?></span>
-							</a>
-						<?php endif; ?>
-						<?php if ( $mobile_globe ) : ?>
-							<?php
-							$globe_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_globe, 'header-icon-globe' ) : '';
-							$globe_bg        = ( empty( $mobile_globe['fallback_footer_plain'] ) && isset( $mobile_globe['bg_color'] ) ) ? $mobile_globe['bg_color'] : '';
-							$globe_color     = function_exists( 'build_menu_color_attributes' )
-								? build_menu_color_attributes(
-									$globe_bg,
-									isset( $mobile_globe['text_color'] ) ? $mobile_globe['text_color'] : ''
-								)
-								: array( 'classes' => array(), 'style' => '' );
-							$globe_cls       = array_merge(
-								array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-eng' ),
-								'' === $globe_icon_html ? array( 'no-icon' ) : array(),
-								$globe_color['classes']
-							);
-							?>
-							<a class="<?php echo esc_attr( implode( ' ', $globe_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_globe['url'], 'target' => $mobile_globe['target'], 'rel' => $mobile_globe['rel'] ) ); ?><?php echo $globe_color['style']; ?>>
-								<?php echo $globe_icon_html; ?>
-								<span><?php echo esc_html( $mobile_globe['title'] ); ?></span>
-							</a>
-						<?php endif; ?>
-					</div>
-				<?php endif; ?>
 			</div>
+
+			<?php if ( $mobile_epaper || $mobile_globe ) : ?>
+				<div class="drawer-mobile-footer">
+					<?php if ( $mobile_epaper ) : ?>
+						<?php
+						$epaper_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_epaper, 'header-icon-epaper' ) : '';
+						$epaper_color     = function_exists( 'build_menu_color_attributes' )
+							? build_menu_color_attributes(
+								isset( $mobile_epaper['bg_color'] ) ? $mobile_epaper['bg_color'] : '',
+								isset( $mobile_epaper['text_color'] ) ? $mobile_epaper['text_color'] : ''
+							)
+							: array( 'classes' => array(), 'style' => '' );
+						$epaper_cls       = array_merge(
+							array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-epaper' ),
+							'' === $epaper_icon_html ? array( 'no-icon' ) : array(),
+							$epaper_color['classes']
+						);
+						?>
+						<a class="<?php echo esc_attr( implode( ' ', $epaper_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_epaper['url'], 'target' => $mobile_epaper['target'], 'rel' => $mobile_epaper['rel'] ) ); ?><?php echo $epaper_color['style']; ?>>
+							<?php echo $epaper_icon_html; ?>
+							<span><?php echo esc_html( $mobile_epaper['title'] ); ?></span>
+						</a>
+					<?php endif; ?>
+					<?php if ( $mobile_globe ) : ?>
+						<?php
+						$globe_icon_html = function_exists( 'get_action_icon_markup' ) ? get_action_icon_markup( $mobile_globe, 'header-icon-globe' ) : '';
+						$globe_color     = function_exists( 'build_menu_color_attributes' )
+							? build_menu_color_attributes(
+								'',
+								isset( $mobile_globe['text_color'] ) ? $mobile_globe['text_color'] : ''
+							)
+							: array( 'classes' => array(), 'style' => '' );
+						$globe_cls       = array_merge(
+							array( 'drawer-mobile-footer-link', 'drawer-mobile-footer-eng' ),
+							'' === $globe_icon_html ? array( 'no-icon' ) : array(),
+							$globe_color['classes']
+						);
+						?>
+						<a class="<?php echo esc_attr( implode( ' ', $globe_cls ) ); ?>"<?php echo format_link_attributes( array( 'href' => $mobile_globe['url'], 'target' => $mobile_globe['target'], 'rel' => $mobile_globe['rel'] ) ); ?><?php echo $globe_color['style']; ?>>
+							<?php echo $globe_icon_html; ?>
+							<span><?php echo esc_html( $mobile_globe['title'] ); ?></span>
+						</a>
+					<?php endif; ?>
+				</div>
+			<?php endif; ?>
 
 			<aside class="drawer-sidebar" aria-label="<?php esc_attr_e( 'Additional Information', 'prothom-alo' ); ?>">
 				<div class="drawer-sidebar-inner">

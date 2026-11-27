@@ -303,7 +303,6 @@ body.drawer-open {
 
 .drawer-mobile-footer {
 	display: flex;
-	align-items: center;
 	gap: var(--space3_2);
 	border-top: var(--border1-0_38);
 	padding: var(--space1_6) 0;
@@ -338,6 +337,7 @@ body.drawer-open {
 	grid-template-columns: 20px auto;
 	gap: var(--space0_6);
 	padding: 0 var(--space0_8);
+	background-color: var(--white);
 	font-family: Roboto, var(--font-3);
 	font-size: var(--fs-16);
 }
