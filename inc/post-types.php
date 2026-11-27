@@ -79,11 +79,15 @@ if ( ! function_exists( 'is_collection_editor_screen' ) ) {
 		if ( function_exists( 'get_current_screen' ) ) {
 			$screen = get_current_screen();
 			if ( $screen instanceof WP_Screen ) {
-				return 'collection' === $screen->post_type;
+				return 'post' === $screen->base && 'collection' === $screen->post_type;
 			}
 		}
 
-		global $post;
+		global $pagenow, $post;
+		if ( ! empty( $pagenow ) && ! in_array( $pagenow, array( 'post.php', 'post-new.php' ), true ) ) {
+			return false;
+		}
+
 		if ( $post instanceof WP_Post ) {
 			return 'collection' === $post->post_type;
 		}

@@ -6,6 +6,7 @@
 $theme_modules = array(
 	'/inc/theme-setup.php',
 	'/inc/post-types.php',
+	'/inc/collection-editor.php',
 	'/inc/post-templates.php',
 	'/inc/icons.php',
 	'/inc/assets.php',
