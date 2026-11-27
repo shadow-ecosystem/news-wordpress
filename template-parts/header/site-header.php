@@ -27,12 +27,21 @@ $mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attrib
 <div class="header-headroom-wrap" data-sticky-header="<?php echo esc_attr( $sticky_enabled ); ?>">
 	<div class="header-headroom-spacer" aria-hidden="true"></div>
 	<header class="site-header headroom--unfixed">
-		<!-- Row 1: Logo + Mobile Search/Login -->
+		<!-- Row 1: Logo + Header Right Widget Area + Mobile Search/Login -->
 		<div class="header-brand-row">
 			<div class="header-brand-inner">
 				<?php
 				if ( function_exists( 'render_brand_logo' ) ) {
 					render_brand_logo( 'header' );
+				}
+
+				if ( function_exists( 'render_header_right_widget_slot' ) ) {
+					$desktop_widget = render_header_right_widget_slot( 'desktop' );
+					if ( '' !== $desktop_widget ) {
+						echo $desktop_widget; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					} elseif ( is_customize_preview() ) {
+						echo '<div class="header-right-widget-area" hidden></div>';
+					}
 				}
 				?>
 
@@ -92,6 +101,16 @@ $mobile_login_color = $mobile_login && function_exists( 'build_menu_color_attrib
 			</div>
 		</div>
 	</header>
+	<?php
+	if ( function_exists( 'render_header_right_widget_slot' ) ) {
+		$mobile_widget = render_header_right_widget_slot( 'mobile' );
+		if ( '' !== $mobile_widget ) {
+			echo $mobile_widget; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} elseif ( is_customize_preview() ) {
+			echo '<div class="header-mobile-widget-strip" hidden></div>';
+		}
+	}
+	?>
 </div>
 
 <?php get_template_part( 'template-parts/header/header', 'drawer', array( 'header_actions' => $header_actions ) ); ?>
