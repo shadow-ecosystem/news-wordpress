@@ -122,17 +122,13 @@
 				? items.map( function ( col ) {
 						var isSelected = Number( col.id ) === Number( selectedId );
 						return el(
-							'button',
+							'div',
 							{
 								key: col.id,
-								type: 'button',
 								className: 'collection-picker-item' + ( isSelected ? ' is-selected' : '' ),
-								onClick: function () {
-									onSelect( col );
-								},
 							},
 							el(
-								'span',
+								'div',
 								{ className: 'collection-picker-item-main' },
 								el( 'span', { className: 'collection-picker-item-title' }, col.title ),
 								el(
@@ -144,8 +140,13 @@
 								)
 							),
 							el(
-								'span',
-								{ className: 'collection-picker-item-action' },
+								Button,
+								{
+									variant: isSelected ? 'primary' : 'secondary',
+									onClick: function () {
+										onSelect( col );
+									},
+								},
 								isSelected ? 'Selected' : 'Select'
 							)
 						);
@@ -184,7 +185,7 @@
 							{ className: 'collection-picker-footer' },
 							el(
 								Button,
-								{ variant: 'tertiary', isSmall: true, onClick: onCancel },
+								{ variant: 'secondary', onClick: onCancel },
 								'Cancel'
 							)
 					  )
@@ -299,7 +300,6 @@
 							Button,
 							{
 								variant: 'secondary',
-								isSmall: true,
 								onClick: function () {
 									setPickerOpen( ! isPickerOpen );
 								},
@@ -389,7 +389,6 @@
 						Button,
 						{
 							variant: 'secondary',
-							isSmall: true,
 							onClick: function () {
 								setPickerOpen( true );
 							},
