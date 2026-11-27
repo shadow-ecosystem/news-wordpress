@@ -12,13 +12,15 @@
  * - 'is_editor'     (bool)
  */
 
-$collection_id = isset( $args['collection_id'] ) ? absint( $args['collection_id'] ) : 0;
-$items         = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['items'] : array();
-$visited_ids   = isset( $args['visited_ids'] ) && is_array( $args['visited_ids'] ) ? $args['visited_ids'] : array();
-$is_editor     = ! empty( $args['is_editor'] );
-$col_title     = isset( $args['title'] ) ? (string) $args['title'] : '';
-$section_name  = isset( $args['section_name'] ) ? trim( (string) $args['section_name'] ) : '';
-$section_url   = isset( $args['section_url'] ) ? trim( (string) $args['section_url'] ) : '';
+$collection_id   = isset( $args['collection_id'] ) ? absint( $args['collection_id'] ) : 0;
+$items           = isset( $args['items'] ) && is_array( $args['items'] ) ? $args['items'] : array();
+$visited_ids     = isset( $args['visited_ids'] ) && is_array( $args['visited_ids'] ) ? $args['visited_ids'] : array();
+$is_editor       = ! empty( $args['is_editor'] );
+$col_title       = isset( $args['title'] ) ? (string) $args['title'] : '';
+$section_name    = isset( $args['section_name'] ) ? trim( (string) $args['section_name'] ) : '';
+$section_url     = isset( $args['section_url'] ) ? trim( (string) $args['section_url'] ) : '';
+$open_in_new_tab = ! empty( $args['open_in_new_tab'] );
+$link_target     = $open_in_new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
 
 if ( $collection_id <= 0 ) :
 	if ( $is_editor ) :
@@ -39,7 +41,7 @@ if ( empty( $items ) ) :
 				<div class="collection-widget-header">
 					<h2 class="collection-widget-heading">
 						<?php if ( '' !== $section_url ) : ?>
-							<a href="<?php echo esc_url( $section_url ); ?>"><?php echo esc_html( $section_name ); ?></a>
+							<a href="<?php echo esc_url( $section_url ); ?>"<?php echo $link_target; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html( $section_name ); ?></a>
 						<?php else : ?>
 							<?php echo esc_html( $section_name ); ?>
 						<?php endif; ?>
@@ -68,7 +70,7 @@ endif;
 		<div class="collection-widget-header">
 			<h2 class="collection-widget-heading">
 				<?php if ( '' !== $section_url ) : ?>
-					<a href="<?php echo esc_url( $section_url ); ?>"><?php echo esc_html( $section_name ); ?></a>
+					<a href="<?php echo esc_url( $section_url ); ?>"<?php echo $link_target; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>><?php echo esc_html( $section_name ); ?></a>
 				<?php else : ?>
 					<?php echo esc_html( $section_name ); ?>
 				<?php endif; ?>

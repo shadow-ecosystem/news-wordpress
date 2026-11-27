@@ -12,12 +12,12 @@
 	var BlockControls = wp.blockEditor.BlockControls;
 	var PanelBody = wp.components.PanelBody;
 	var TextControl = wp.components.TextControl;
+	var CheckboxControl = wp.components.CheckboxControl;
 	var SearchControl = wp.components.SearchControl;
 	var Button = wp.components.Button;
 	var ToolbarGroup = wp.components.ToolbarGroup;
 	var ToolbarButton = wp.components.ToolbarButton;
 	var Placeholder = wp.components.Placeholder;
-	var ServerSideRender = wp.serverSideRender && ( wp.serverSideRender.default || wp.serverSideRender );
 
 	function getInitialCollections() {
 		var config = window.themeCollectionWidgetData || {};
@@ -204,6 +204,10 @@
 				type: 'integer',
 				default: 0,
 			},
+			collectionLabel: {
+				type: 'string',
+				default: '',
+			},
 			sectionName: {
 				type: 'string',
 				default: '',
@@ -211,6 +215,10 @@
 			sectionUrl: {
 				type: 'string',
 				default: '',
+			},
+			openInNewTab: {
+				type: 'boolean',
+				default: false,
 			},
 			limit: {
 				type: 'integer',
@@ -221,8 +229,10 @@
 			var blockProps = useBlockProps();
 			var attrs = props.attributes;
 			var collectionId = Math.max( 0, parseInt( attrs.collectionId || 0, 10 ) || 0 );
+			var collectionLabel = String( attrs.collectionLabel || '' );
 			var sectionName = String( attrs.sectionName || '' );
 			var sectionUrl = String( attrs.sectionUrl || '' );
+			var openInNewTab = Boolean( attrs.openInNewTab );
 			var limit = Math.max( 0, parseInt( attrs.limit || 0, 10 ) || 0 );
 
 			var pickerOpenState = useState( false );
@@ -233,9 +243,15 @@
 			var activeCollection = preloaded.find( function ( c ) {
 				return Number( c.id ) === collectionId;
 			} );
+			var resolvedCollectionName = activeCollection
+				? activeCollection.title
+				: collectionLabel || ( collectionId > 0 ? 'Collection #' + collectionId : '' );
 
 			function handleSelectCollection( col ) {
-				props.setAttributes( { collectionId: Number( col.id ) || 0 } );
+				props.setAttributes( {
+					collectionId: Number( col.id ) || 0,
+					collectionLabel: String( col.title || '' ),
+				} );
 				setPickerOpen( false );
 			}
 
@@ -247,13 +263,17 @@
 							el(
 								ToolbarGroup,
 								null,
-								el( ToolbarButton, {
-									label: 'Change collection',
-									isPressed: isPickerOpen,
-									onClick: function () {
-										setPickerOpen( ! isPickerOpen );
+								el(
+									ToolbarButton,
+									{
+										label: 'Change collection',
+										isPressed: isPickerOpen,
+										onClick: function () {
+											setPickerOpen( ! isPickerOpen );
+										},
 									},
-								}, isPickerOpen ? 'Close picker' : 'Change collection' )
+									isPickerOpen ? 'Close picker' : 'Change collection'
+								)
 							)
 					  )
 					: null;
@@ -267,19 +287,13 @@
 					el(
 						'div',
 						{ className: 'collection-inspector-selected' },
-						el(
-							'div',
-							{ className: 'collection-inspector-label' },
-							'Selected Collection'
-						),
+						el( 'div', { className: 'collection-inspector-label' }, 'Selected Collection' ),
 						el(
 							'div',
 							{ className: 'collection-inspector-current' },
-							activeCollection
-								? activeCollection.title + ' (' + activeCollection.slug + ')'
-								: collectionId > 0
-									? 'Collection #' + collectionId
-									: 'None selected'
+							resolvedCollectionName
+								? resolvedCollectionName + ( activeCollection && activeCollection.slug ? ' (' + activeCollection.slug + ')' : '' )
+								: 'None selected'
 						),
 						el(
 							Button,
@@ -296,7 +310,7 @@
 					el( TextControl, {
 						label: 'Name',
 						value: sectionName,
-						placeholder: activeCollection ? activeCollection.title : 'Optional heading name...',
+						placeholder: resolvedCollectionName || 'Optional heading name...',
 						onChange: function ( val ) {
 							props.setAttributes( { sectionName: val || '' } );
 						},
@@ -311,6 +325,13 @@
 							props.setAttributes( { sectionUrl: val || '' } );
 						},
 						help: 'Optional link URL on the heading name.',
+					} ),
+					el( CheckboxControl, {
+						label: 'Open in a new tab',
+						checked: openInNewTab,
+						onChange: function ( checked ) {
+							props.setAttributes( { openInNewTab: Boolean( checked ) } );
+						},
 					} ),
 					el( TextControl, {
 						label: 'Limit',
@@ -334,25 +355,47 @@
 				contentNode = el( CollectionPickerList, {
 					selectedId: collectionId,
 					onSelect: handleSelectCollection,
-					onCancel: collectionId > 0 ? function () {
-						setPickerOpen( false );
-					} : null,
-				} );
-			} else if ( ServerSideRender ) {
-				contentNode = el( ServerSideRender, {
-					block: 'theme/collection-display',
-					attributes: {
-						collectionId: collectionId,
-						sectionName: sectionName,
-						sectionUrl: sectionUrl,
-						limit: limit,
-					},
+					onCancel:
+						collectionId > 0
+							? function () {
+									setPickerOpen( false );
+							  }
+							: null,
 				} );
 			} else {
+				var summaryParts = [];
+				if ( activeCollection && activeCollection.slug ) {
+					summaryParts.push( activeCollection.slug );
+				}
+				if ( sectionName ) {
+					summaryParts.push( 'Heading: ' + sectionName );
+				}
+				if ( sectionUrl ) {
+					summaryParts.push( 'URL: ' + sectionUrl + ( openInNewTab ? ' (new tab)' : '' ) );
+				}
+				summaryParts.push( limit > 0 ? 'Limit: ' + limit : 'Limit: All' );
+
 				contentNode = el(
 					'div',
-					{ className: 'theme-widget theme-widget-collection' },
-					el( 'p', null, 'Collection: ' + ( activeCollection ? activeCollection.title : '#' + collectionId ) )
+					{ className: 'collection-editor-card' },
+					el(
+						'div',
+						{ className: 'collection-editor-card-main' },
+						el( 'span', { className: 'collection-editor-card-badge' }, 'Collection' ),
+						el( 'div', { className: 'collection-editor-card-title' }, resolvedCollectionName ),
+						el( 'div', { className: 'collection-editor-card-meta' }, summaryParts.join( ' • ' ) )
+					),
+					el(
+						Button,
+						{
+							variant: 'secondary',
+							isSmall: true,
+							onClick: function () {
+								setPickerOpen( true );
+							},
+						},
+						'Change'
+					)
 				);
 			}
 

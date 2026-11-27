@@ -111,10 +111,11 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			$visited_ids = array();
 		}
 
-		$is_editor    = defined( 'REST_REQUEST' ) && REST_REQUEST;
-		$section_name = isset( $options['sectionName'] ) ? sanitize_text_field( (string) $options['sectionName'] ) : '';
-		$section_url  = isset( $options['sectionUrl'] ) ? esc_url_raw( trim( (string) $options['sectionUrl'] ) ) : '';
-		$limit        = isset( $options['limit'] ) ? absint( $options['limit'] ) : 0;
+		$is_editor       = defined( 'REST_REQUEST' ) && REST_REQUEST;
+		$section_name    = isset( $options['sectionName'] ) ? sanitize_text_field( (string) $options['sectionName'] ) : '';
+		$section_url     = isset( $options['sectionUrl'] ) ? esc_url_raw( trim( (string) $options['sectionUrl'] ) ) : '';
+		$open_in_new_tab = ! empty( $options['openInNewTab'] );
+		$limit           = isset( $options['limit'] ) ? absint( $options['limit'] ) : 0;
 
 		if ( $collection_id <= 0 ) {
 			ob_start();
@@ -122,13 +123,14 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 				'template-parts/widgets/widget',
 				'collection',
 				array(
-					'collection_id' => 0,
-					'title'         => '',
-					'section_name'  => $section_name,
-					'section_url'   => $section_url,
-					'items'         => array(),
-					'visited_ids'   => $visited_ids,
-					'is_editor'     => $is_editor,
+					'collection_id'   => 0,
+					'title'           => '',
+					'section_name'    => $section_name,
+					'section_url'     => $section_url,
+					'open_in_new_tab' => $open_in_new_tab,
+					'items'           => array(),
+					'visited_ids'     => $visited_ids,
+					'is_editor'       => $is_editor,
 				)
 			);
 			return ob_get_clean();
@@ -160,13 +162,14 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 			'template-parts/widgets/widget',
 			'collection',
 			array(
-				'collection_id' => $collection_id,
-				'title'         => $col_title,
-				'section_name'  => $section_name,
-				'section_url'   => $section_url,
-				'items'         => $items,
-				'visited_ids'   => $visited_ids,
-				'is_editor'     => $is_editor,
+				'collection_id'   => $collection_id,
+				'title'           => $col_title,
+				'section_name'    => $section_name,
+				'section_url'     => $section_url,
+				'open_in_new_tab' => $open_in_new_tab,
+				'items'           => $items,
+				'visited_ids'     => $visited_ids,
+				'is_editor'       => $is_editor,
 			)
 		);
 		return ob_get_clean();
@@ -187,9 +190,10 @@ if ( ! function_exists( 'render_collection_widget_block' ) ) {
 		return render_collection_widget_markup(
 			$collection_id,
 			array(
-				'sectionName' => isset( $attrs['sectionName'] ) ? (string) $attrs['sectionName'] : '',
-				'sectionUrl'  => isset( $attrs['sectionUrl'] ) ? (string) $attrs['sectionUrl'] : '',
-				'limit'       => isset( $attrs['limit'] ) ? absint( $attrs['limit'] ) : 0,
+				'sectionName'  => isset( $attrs['sectionName'] ) ? (string) $attrs['sectionName'] : '',
+				'sectionUrl'   => isset( $attrs['sectionUrl'] ) ? (string) $attrs['sectionUrl'] : '',
+				'openInNewTab' => ! empty( $attrs['openInNewTab'] ),
+				'limit'        => isset( $attrs['limit'] ) ? absint( $attrs['limit'] ) : 0,
 			),
 			array()
 		);
@@ -224,7 +228,6 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 				'wp-element',
 				'wp-block-editor',
 				'wp-components',
-				'wp-server-side-render',
 			),
 			$col_block_ver,
 			true
@@ -242,19 +245,27 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 				'editor_style'    => 'theme-widgets',
 				'style'           => 'theme-widgets',
 				'attributes'      => array(
-					'collectionId' => array(
+					'collectionId'    => array(
 						'type'    => 'integer',
 						'default' => 0,
 					),
-					'sectionName'  => array(
+					'collectionLabel' => array(
 						'type'    => 'string',
 						'default' => '',
 					),
-					'sectionUrl'   => array(
+					'sectionName'     => array(
 						'type'    => 'string',
 						'default' => '',
 					),
-					'limit'        => array(
+					'sectionUrl'      => array(
+						'type'    => 'string',
+						'default' => '',
+					),
+					'openInNewTab'    => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+					'limit'           => array(
 						'type'    => 'integer',
 						'default' => 0,
 					),
@@ -346,9 +357,10 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 			$content       = render_collection_widget_markup(
 				$collection_id,
 				array(
-					'sectionName' => isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '',
-					'sectionUrl'  => isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '',
-					'limit'       => isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0,
+					'sectionName'  => isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '',
+					'sectionUrl'   => isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '',
+					'openInNewTab' => ! empty( $instance['open_in_new_tab'] ),
+					'limit'        => isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0,
 				),
 				array()
 			);
@@ -367,11 +379,12 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		 * @param array $instance Current widget settings.
 		 */
 		public function form( $instance ) {
-			$selected_id  = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
-			$section_name = isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '';
-			$section_url  = isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '';
-			$limit        = isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0;
-			$choices      = get_collection_widget_choices( '', 50 );
+			$selected_id     = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
+			$section_name    = isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '';
+			$section_url     = isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '';
+			$open_in_new_tab = ! empty( $instance['open_in_new_tab'] );
+			$limit           = isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0;
+			$choices         = get_collection_widget_choices( '', 50 );
 			?>
 			<p>
 				<label for="<?php echo esc_attr( $this->get_field_id( 'collection_id' ) ); ?>"><?php esc_html_e( 'Collection:', 'prothom-alo' ); ?></label>
@@ -393,6 +406,10 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 				<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'section_url' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'section_url' ) ); ?>" type="url" value="<?php echo esc_attr( $section_url ); ?>">
 			</p>
 			<p>
+				<input class="checkbox" type="checkbox" <?php checked( $open_in_new_tab ); ?> id="<?php echo esc_attr( $this->get_field_id( 'open_in_new_tab' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'open_in_new_tab' ) ); ?>">
+				<label for="<?php echo esc_attr( $this->get_field_id( 'open_in_new_tab' ) ); ?>"><?php esc_html_e( 'Open in a new tab', 'prothom-alo' ); ?></label>
+			</p>
+			<p>
 				<label for="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>"><?php esc_html_e( 'Limit (0 = all):', 'prothom-alo' ); ?></label>
 				<input class="tiny-text" id="<?php echo esc_attr( $this->get_field_id( 'limit' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'limit' ) ); ?>" type="number" min="0" step="1" value="<?php echo esc_attr( (string) $limit ); ?>">
 			</p>
@@ -404,14 +421,15 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		 *
 		 * @param array $new_instance Incoming widget settings.
 		 * @param array $old_instance Previous widget settings.
-		 * @return array{collection_id:int,section_name:string,section_url:string,limit:int}
+		 * @return array{collection_id:int,section_name:string,section_url:string,open_in_new_tab:bool,limit:int}
 		 */
 		public function update( $new_instance, $old_instance ) {
 			return array(
-				'collection_id' => ! empty( $new_instance['collection_id'] ) ? absint( $new_instance['collection_id'] ) : 0,
-				'section_name'  => isset( $new_instance['section_name'] ) ? sanitize_text_field( (string) $new_instance['section_name'] ) : '',
-				'section_url'   => isset( $new_instance['section_url'] ) ? esc_url_raw( trim( (string) $new_instance['section_url'] ) ) : '',
-				'limit'         => isset( $new_instance['limit'] ) ? absint( $new_instance['limit'] ) : 0,
+				'collection_id'   => ! empty( $new_instance['collection_id'] ) ? absint( $new_instance['collection_id'] ) : 0,
+				'section_name'    => isset( $new_instance['section_name'] ) ? sanitize_text_field( (string) $new_instance['section_name'] ) : '',
+				'section_url'     => isset( $new_instance['section_url'] ) ? esc_url_raw( trim( (string) $new_instance['section_url'] ) ) : '',
+				'open_in_new_tab' => ! empty( $new_instance['open_in_new_tab'] ),
+				'limit'           => isset( $new_instance['limit'] ) ? absint( $new_instance['limit'] ) : 0,
 			);
 		}
 	}
