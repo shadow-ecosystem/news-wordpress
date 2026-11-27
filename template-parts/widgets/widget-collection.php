@@ -98,10 +98,11 @@ endif;
 			endif;
 
 			if ( 'widget' === $item_type ) :
-				$widget_id       = isset( $item['widgetId'] ) ? sanitize_key( (string) $item['widgetId'] ) : '';
+				$widget_id       = isset( $item['widgetId'] ) ? (string) $item['widgetId'] : '';
 				$widget_instance = isset( $item['instance'] ) && is_array( $item['instance'] ) ? $item['instance'] : array();
+				$widget_content  = isset( $item['content'] ) ? (string) $item['content'] : '';
 				$widget_html     = ( '' !== $widget_id && function_exists( 'render_embedded_collection_widget' ) )
-					? render_embedded_collection_widget( $widget_id, $widget_instance )
+					? render_embedded_collection_widget( $widget_id, $widget_instance, $widget_content )
 					: '';
 				if ( '' !== trim( $widget_html ) ) :
 					?>

@@ -22,6 +22,171 @@
 	];
 
 	let widgetCounter = 1;
+	let legacyWidgetsRegistered = false;
+
+	const PRIORITY_WIDGET_BLOCKS = [
+		'core/html',
+		'core/search',
+		'core/latest-posts',
+		'core/categories',
+		'core/archives',
+		'core/calendar',
+		'core/latest-comments',
+		'core/page-list',
+		'core/rss',
+		'core/tag-cloud',
+		'core/shortcode',
+		'core/social-links',
+		'core/paragraph',
+		'core/heading',
+		'core/list',
+		'core/image',
+		'core/gallery',
+		'core/audio',
+		'core/video',
+		'core/quote',
+		'core/buttons',
+		'core/separator',
+		'core/spacer',
+		'core/embed',
+	];
+
+	const EXCLUDED_WIDGET_BLOCKS = new Set([
+		'theme/collection-display',
+		'core/widget-group',
+		'core/legacy-widget',
+		'core/more',
+		'core/nextpage',
+		'core/missing',
+		'core/block',
+		'core/freeform',
+		'core/template-part',
+		'core/query',
+		'core/navigation',
+		'core/navigation-link',
+		'core/navigation-submenu',
+	]);
+
+	function ensureCoreWidgetBlocksRegistered() {
+		if (legacyWidgetsRegistered || !window.wp || !window.wp.blocks) {
+			return;
+		}
+		legacyWidgetsRegistered = true;
+		try {
+			if (window.wp.widgets) {
+				if (typeof window.wp.widgets.registerLegacyWidgetBlock === 'function' && !window.wp.blocks.getBlockType('core/legacy-widget')) {
+					window.wp.widgets.registerLegacyWidgetBlock();
+				}
+				if (typeof window.wp.widgets.registerLegacyWidgetVariations === 'function') {
+					window.wp.widgets.registerLegacyWidgetVariations();
+				}
+			}
+		} catch (e) {}
+	}
+
+	function getAvailableBlockWidgets() {
+		ensureCoreWidgetBlocksRegistered();
+		if (!window.wp || !window.wp.blocks || typeof window.wp.blocks.getBlockTypes !== 'function') {
+			return [];
+		}
+
+		const blockTypes = window.wp.blocks.getBlockTypes();
+		const allowedCategories = new Set(['widgets', 'media', 'text', 'design', 'embed']);
+		const entries = [];
+		const seenNames = new Set();
+
+		function pushBlockEntry(bt) {
+			if (!bt || !bt.name || seenNames.has(bt.name) || EXCLUDED_WIDGET_BLOCKS.has(bt.name)) {
+				return;
+			}
+			if (bt.supports && bt.supports.inserter === false) {
+				return;
+			}
+			seenNames.add(bt.name);
+			entries.push({
+				key: 'widget:' + bt.name,
+				type: 'widget',
+				widgetId: bt.name,
+				blockName: bt.name,
+				legacyId: '',
+				title: bt.title || bt.name,
+				meta: bt.description || '',
+				keywords: Array.isArray(bt.keywords) ? bt.keywords.join(' ') : '',
+				badge: bt.category === 'widgets' ? 'Widget' : 'Block',
+				thumbnail: '',
+				initialAttributes: null,
+			});
+		}
+
+		PRIORITY_WIDGET_BLOCKS.forEach((name) => {
+			pushBlockEntry(window.wp.blocks.getBlockType(name));
+		});
+
+		blockTypes.forEach((bt) => {
+			if (!bt || !bt.name || seenNames.has(bt.name)) {
+				return;
+			}
+			if (allowedCategories.has(bt.category) || bt.name.indexOf('core/') !== 0) {
+				pushBlockEntry(bt);
+			}
+		});
+
+		const legacyType = window.wp.blocks.getBlockType('core/legacy-widget');
+		if (legacyType && typeof window.wp.blocks.getBlockVariations === 'function') {
+			const variations = window.wp.blocks.getBlockVariations('core/legacy-widget') || [];
+			variations.forEach((v) => {
+				if (!v || !v.name || v.name === 'theme_collection_widget') {
+					return;
+				}
+				entries.push({
+					key: 'widget:legacy:' + v.name,
+					type: 'widget',
+					widgetId: 'core/legacy-widget',
+					blockName: 'core/legacy-widget',
+					legacyId: v.name,
+					title: v.title || v.name,
+					meta: v.description || 'Legacy WordPress widget',
+					keywords: v.name,
+					badge: 'Legacy Widget',
+					thumbnail: '',
+					initialAttributes: v.attributes || { idBase: v.name, instance: {} },
+				});
+			});
+		}
+
+		return entries;
+	}
+
+	function queryClientWidgetBlocks(searchTerm, pageNum, perPage) {
+		const all = getAvailableBlockWidgets();
+		const q = (searchTerm || '').trim().toLowerCase();
+		const filtered = q
+			? all.filter((item) => {
+					return (
+						(item.title && item.title.toLowerCase().indexOf(q) !== -1) ||
+						(item.blockName && item.blockName.toLowerCase().indexOf(q) !== -1) ||
+						(item.legacyId && item.legacyId.toLowerCase().indexOf(q) !== -1) ||
+						(item.meta && item.meta.toLowerCase().indexOf(q) !== -1) ||
+						(item.keywords && item.keywords.toLowerCase().indexOf(q) !== -1)
+					);
+			  })
+			: all;
+
+		const total = filtered.length;
+		const limit = Math.max(1, perPage || 12);
+		const maxPages = Math.max(1, Math.ceil(total / limit));
+		const currentPage = Math.max(1, Math.min(pageNum || 1, maxPages));
+		const start = (currentPage - 1) * limit;
+
+		return {
+			items: filtered.slice(start, start + limit),
+			page: currentPage,
+			maxPages: maxPages,
+			total: total,
+			hasMore: currentPage < maxPages && total > 0,
+			sourceType: 'widget',
+		};
+	}
 
 	function emptyOverrideState() {
 		return { title: '', imageId: 0, imageUrl: '', excerpt: '' };
@@ -82,17 +247,33 @@
 
 	function generateWidgetInstance(sourceItem, existingItems) {
 		const usedKeys = new Set(existingItems.map((entry) => entry.key));
-		let candidateId = sourceItem.widgetId + '_' + widgetCounter;
+		const baseSlug = String(sourceItem.legacyId || sourceItem.blockName || sourceItem.widgetId || 'widget').replace(/[^a-z0-9_-]/gi, '_');
+		let candidateId = baseSlug + '_' + widgetCounter;
 		while (usedKeys.has('widget:' + candidateId)) {
 			widgetCounter++;
-			candidateId = sourceItem.widgetId + '_' + widgetCounter;
+			candidateId = baseSlug + '_' + widgetCounter;
 		}
 		widgetCounter++;
+
+		let initialContent = '';
+		const targetBlockName = sourceItem.blockName || sourceItem.widgetId;
+		if (window.wp && window.wp.blocks && typeof window.wp.blocks.createBlock === 'function' && typeof window.wp.blocks.serialize === 'function') {
+			try {
+				const blk = window.wp.blocks.createBlock(targetBlockName, sourceItem.initialAttributes || {});
+				if (blk) {
+					initialContent = window.wp.blocks.serialize([blk]);
+				}
+			} catch (e) {}
+		}
 
 		return Object.assign({}, sourceItem, {
 			instanceId: candidateId,
 			key: 'widget:' + candidateId,
+			blockName: targetBlockName,
+			legacyId: sourceItem.legacyId || '',
+			label: sourceItem.title || targetBlockName,
 			pinned: false,
+			content: initialContent,
 			instance: {},
 		});
 	}
@@ -334,6 +515,7 @@
 	function initCollectionCurator() {
 		ensureMetaBoxesPaneOpen();
 		syncTitleCanvasHeight();
+		ensureCoreWidgetBlocksRegistered();
 		const rootEl = document.getElementById('collection-curator-root');
 		const stateField = document.getElementById('collection-items-input');
 		if (!rootEl || !stateField || rootEl.dataset.initialized === '1') {
@@ -483,6 +665,15 @@
 						instance_id: entry.instanceId,
 						pinned: Boolean(entry.pinned),
 					};
+					if (typeof entry.content === 'string' && entry.content !== '') {
+						serializedWidget.content = entry.content;
+					}
+					if (entry.label) {
+						serializedWidget.label = String(entry.label);
+					}
+					if (entry.legacyId) {
+						serializedWidget.legacy_id = String(entry.legacyId);
+					}
 					if (entry.instance && typeof entry.instance === 'object' && Object.keys(entry.instance).length > 0) {
 						serializedWidget.instance = entry.instance;
 					}
@@ -764,66 +955,197 @@
 			}
 		}
 
+		const activeReactRoots = [];
+
 		function cleanupWidgetEditors(containerEl) {
-			if (!containerEl || !window.tinymce || typeof window.tinymce.get !== 'function') {
-				return;
+			while (activeReactRoots.length > 0) {
+				const handle = activeReactRoots.pop();
+				try {
+					if (handle && typeof handle.unmount === 'function') {
+						handle.unmount();
+					} else if (handle && handle.container && window.wp && window.wp.element && typeof window.wp.element.unmountComponentAtNode === 'function') {
+						window.wp.element.unmountComponentAtNode(handle.container);
+					}
+				} catch (e) {}
 			}
-			containerEl.querySelectorAll('textarea[id]').forEach((ta) => {
-				const editor = window.tinymce.get(ta.id);
-				if (editor && typeof editor.remove === 'function') {
-					editor.remove();
-				}
-			});
 		}
 
-		function executeInlineScripts(containerEl) {
-			containerEl.querySelectorAll('script').forEach((oldScript) => {
-				if (oldScript.type && oldScript.type !== 'text/javascript' && oldScript.type !== 'application/javascript') {
-					return;
+		function parseWidgetBlockState(item) {
+			if (!window.wp || !window.wp.blocks) {
+				return [];
+			}
+			const { parse, createBlock } = window.wp.blocks;
+			if (item.content && typeof parse === 'function') {
+				try {
+					const parsed = parse(item.content);
+					if (Array.isArray(parsed) && parsed.length > 0) {
+						return parsed;
+					}
+				} catch (e) {}
+			}
+			const targetName = item.blockName || item.widgetId;
+			let initAttrs = item.initialAttributes || {};
+			if (targetName === 'core/legacy-widget' && (!initAttrs || !initAttrs.idBase) && item.legacyId) {
+				initAttrs = {
+					idBase: item.legacyId,
+					instance: item.instance && Object.keys(item.instance).length > 0 ? { raw: item.instance } : {},
+				};
+			} else if (targetName && targetName.indexOf('/') === -1 && typeof createBlock === 'function') {
+				try {
+					const legacyBlk = createBlock('core/legacy-widget', {
+						idBase: targetName,
+						instance: item.instance && Object.keys(item.instance).length > 0 ? { raw: item.instance } : {},
+					});
+					return legacyBlk ? [legacyBlk] : [];
+				} catch (e) {
+					return [];
 				}
-				const nextScript = document.createElement('script');
-				Array.from(oldScript.attributes).forEach((attr) => {
-					nextScript.setAttribute(attr.name, attr.value);
-				});
-				nextScript.textContent = oldScript.textContent;
-				oldScript.parentNode.replaceChild(nextScript, oldScript);
-			});
+			}
+			if (targetName && typeof createBlock === 'function') {
+				try {
+					const blk = createBlock(targetName, initAttrs);
+					return blk ? [blk] : [];
+				} catch (e) {}
+			}
+			return [];
 		}
 
 		function getWidgetDisplayTitle(item) {
-			const customTitle = item && item.instance && typeof item.instance.title === 'string' ? item.instance.title.trim() : '';
-			return customTitle ? item.title + ' — ' + customTitle : item.title;
+			const baseTitle = item.label || item.title || item.widgetId;
+			if (item.instance && typeof item.instance.title === 'string' && item.instance.title.trim()) {
+				return baseTitle + ' — ' + item.instance.title.trim();
+			}
+			return baseTitle;
 		}
 
-		function updateWidgetCardSummary(card, item) {
-			const titleEl = card.querySelector('.collection-card-title');
-			if (titleEl) {
-				titleEl.textContent = getWidgetDisplayTitle(item);
-			}
+		function WidgetAutoSelector(props) {
+			const { useEffect } = window.wp.element;
+			const { useSelect, useDispatch } = window.wp.data;
+			const firstClientId = props.clientId;
+			const selectedId = useSelect((select) => {
+				const store = select('core/block-editor');
+				return store && typeof store.getSelectedBlockClientId === 'function' ? store.getSelectedBlockClientId() : null;
+			}, []);
+			const { selectBlock } = useDispatch('core/block-editor');
+
+			useEffect(() => {
+				if (firstClientId && !selectedId && typeof selectBlock === 'function') {
+					selectBlock(firstClientId);
+				}
+			}, [firstClientId]);
+
+			return null;
 		}
 
-		function hasWidgetInstanceValues(instance) {
-			if (!instance || typeof instance !== 'object') {
-				return false;
-			}
-			return Object.keys(instance).some((k) => {
-				const val = instance[k];
-				return val !== '' && val !== false && val !== 0 && val !== null && typeof val !== 'undefined';
-			});
+		function WidgetBlockEditorApp(props) {
+			const { createElement: h, useState, useMemo } = window.wp.element;
+			const { BlockEditorProvider, BlockTools, BlockList, BlockToolbar, BlockInspector } = window.wp.blockEditor;
+			const { SlotFillProvider, Popover } = window.wp.components;
+			const { useSelect } = window.wp.data;
+
+			const [blocks, setBlocks] = useState(() => parseWidgetBlockState(props.item));
+
+			const editorSettings = useSelect((select) => {
+				let base = {};
+				const editPost = select('core/edit-post');
+				const blockEditor = select('core/block-editor');
+				if (editPost && typeof editPost.getEditorSettings === 'function') {
+					base = Object.assign({}, editPost.getEditorSettings());
+				} else if (blockEditor && typeof blockEditor.getSettings === 'function') {
+					base = Object.assign({}, blockEditor.getSettings());
+				}
+				return Object.assign({}, base, {
+					allowedBlockTypes: true,
+					templateLock: false,
+					hasFixedToolbar: false,
+				});
+			}, []);
+
+			const handleBlocksUpdate = useMemo(
+				() => (nextBlocks) => {
+					setBlocks(nextBlocks);
+					let serialized = '';
+					if (window.wp && window.wp.blocks && typeof window.wp.blocks.serialize === 'function') {
+						try {
+							serialized = window.wp.blocks.serialize(nextBlocks);
+						} catch (e) {}
+					}
+					props.onChangeBlocks(serialized);
+				},
+				[props.onChangeBlocks]
+			);
+
+			const firstClientId = blocks && blocks[0] ? blocks[0].clientId : null;
+
+			return h(
+				SlotFillProvider,
+				null,
+				h(
+					BlockEditorProvider,
+					{
+						value: blocks,
+						onInput: handleBlocksUpdate,
+						onChange: handleBlocksUpdate,
+						settings: editorSettings,
+					},
+					h(WidgetAutoSelector, { clientId: firstClientId }),
+					h(
+						BlockTools,
+						null,
+						h(
+							'div',
+							{ className: 'collection-widget-block-shell' },
+							BlockToolbar
+								? h('div', { className: 'collection-widget-block-toolbar' }, h(BlockToolbar, { hideDragHandle: true }))
+								: null,
+							h(
+								'div',
+								{ className: 'collection-widget-block-canvas editor-styles-wrapper' },
+								h(BlockList)
+							),
+							BlockInspector
+								? h(
+										'div',
+										{ className: 'collection-widget-block-inspector' },
+										h(BlockInspector, { showNoBlockSelectedMessage: false })
+								  )
+								: null
+						)
+					),
+					Popover && Popover.Slot ? h(Popover.Slot) : null
+				)
+			);
 		}
 
 		function buildWidgetConfigDrawer(item, index, card) {
 			const drawer = createEl('div', 'collection-override-drawer collection-widget-config-drawer');
-			const formHost = createEl('div', 'collection-widget-form-host');
-			formHost.appendChild(createEl('p', 'collection-widget-status', 'Loading widget options...'));
-			drawer.appendChild(formHost);
+			const mountNode = createEl('div', 'collection-widget-block-host');
+			drawer.appendChild(mountNode);
 
 			const footer = createEl('div', 'collection-override-footer');
 			const leftActions = createEl('div', 'collection-override-footer-left');
 
 			const resetBtn = createEl('button', 'components-button is-tertiary is-destructive', 'Reset');
 			resetBtn.type = 'button';
-			resetBtn.hidden = !hasWidgetInstanceValues(item.instance);
+			resetBtn.hidden = !item.content && (!item.instance || Object.keys(item.instance).length === 0);
+			resetBtn.addEventListener('click', () => {
+				let defaultContent = '';
+				const resetBlockName = item.blockName || (item.legacyId || (item.widgetId && item.widgetId.indexOf('/') === -1) ? 'core/legacy-widget' : item.widgetId);
+				const resetAttrs = item.initialAttributes || (resetBlockName === 'core/legacy-widget' && (item.legacyId || item.widgetId) ? { idBase: item.legacyId || item.widgetId, instance: {} } : {});
+				if (window.wp && window.wp.blocks && typeof window.wp.blocks.createBlock === 'function' && typeof window.wp.blocks.serialize === 'function') {
+					try {
+						const blk = window.wp.blocks.createBlock(resetBlockName, resetAttrs);
+						if (blk) {
+							defaultContent = window.wp.blocks.serialize([blk]);
+						}
+					} catch (e) {}
+				}
+				state.selectedItems = state.selectedItems.map((entry) =>
+					entry.key === item.key ? Object.assign({}, entry, { blockName: resetBlockName, content: defaultContent, instance: {} }) : entry
+				);
+				syncHiddenField(true);
+				renderTargetList();
+			});
 			leftActions.appendChild(resetBtn);
 
 			const doneBtn = createEl('button', 'components-button is-secondary', 'Done');
@@ -837,232 +1159,36 @@
 			footer.appendChild(doneBtn);
 			drawer.appendChild(footer);
 
-			let sanitizeTimer = null;
-			let sanitizeController = null;
-			const formSeq = ++state.widgetFormSeq;
-			const formController = typeof AbortController === 'function' ? new AbortController() : null;
-
-			resetBtn.addEventListener('click', () => {
-				state.flushActiveWidgetSync = null;
-				if (sanitizeTimer) {
-					window.clearTimeout(sanitizeTimer);
-					sanitizeTimer = null;
-				}
-				if (sanitizeController) {
-					sanitizeController.abort();
-					sanitizeController = null;
-				}
-				state.selectedItems = state.selectedItems.map((entry, idx) =>
-					idx === index ? Object.assign({}, entry, { instance: {} }) : entry
-				);
-				syncHiddenField(true);
-				renderTargetList();
-			});
-
-			const body = new URLSearchParams({
-				action: 'render_collection_widget_form',
-				nonce: state.nonce,
-				widget_id: item.widgetId,
-				number: String(formSeq),
-				instance: JSON.stringify(item.instance && typeof item.instance === 'object' ? item.instance : {}),
-			});
-
-			const fetchOpts = {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
-				body: body.toString(),
-			};
-			if (formController) {
-				fetchOpts.signal = formController.signal;
+			if (!window.wp || !window.wp.element || !window.wp.blockEditor || !window.wp.blocks) {
+				mountNode.appendChild(createEl('p', 'collection-widget-status', 'WordPress Block Editor packages are required to configure widgets.'));
+				return drawer;
 			}
 
-			window
-				.fetch(state.ajaxUrl, fetchOpts)
-				.then((r) => r.json())
-				.then((res) => {
-					if (!drawer.isConnected || state.editingKey !== item.key) {
-						return;
-					}
-					formHost.innerHTML = '';
-					if (!res || !res.success || !res.data) {
-						formHost.appendChild(createEl('p', 'collection-widget-status', 'Could not load widget options.'));
-						return;
-					}
+			ensureCoreWidgetBlocksRegistered();
 
-					const resolvedWidgetId = res.data.widgetId || (item.widgetId + '-' + formSeq);
-					const resolvedIdBase = res.data.idBase || item.widgetId;
-					const resolvedNumber = String(res.data.number || formSeq);
+			const onChangeBlocks = (serializedContent) => {
+				state.selectedItems = state.selectedItems.map((entry) =>
+					entry.key === item.key ? Object.assign({}, entry, { content: serializedContent }) : entry
+				);
+				syncHiddenField(true);
+				if (resetBtn.isConnected) {
+					resetBtn.hidden = !serializedContent;
+				}
+			};
 
-					const widgetWrap = createEl('div', 'widget open collection-widget-form-wrap');
-					widgetWrap.id = 'widget-' + resolvedWidgetId;
+			const element = window.wp.element.createElement(WidgetBlockEditorApp, {
+				item: item,
+				onChangeBlocks: onChangeBlocks,
+			});
 
-					const widgetInside = createEl('div', 'widget-inside');
-					widgetInside.style.display = 'block';
-
-					const formEl = createEl('form', 'collection-widget-native-form');
-					const contentEl = createEl('div', 'widget-content');
-					contentEl.innerHTML = res.data.html || '';
-
-					const widgetIdInput = createEl('input', 'widget-id');
-					widgetIdInput.type = 'hidden';
-					widgetIdInput.name = 'widget-id';
-					widgetIdInput.value = resolvedWidgetId;
-
-					const idBaseInput = createEl('input', 'id_base');
-					idBaseInput.type = 'hidden';
-					idBaseInput.name = 'id_base';
-					idBaseInput.value = resolvedIdBase;
-
-					const multiNumInput = createEl('input', 'multi_number');
-					multiNumInput.type = 'hidden';
-					multiNumInput.name = 'multi_number';
-					multiNumInput.value = resolvedNumber;
-
-					const addNewInput = createEl('input', 'add_new');
-					addNewInput.type = 'hidden';
-					addNewInput.name = 'add_new';
-					addNewInput.value = '';
-
-					const hiddenSubmit = createEl('input', 'widget-control-save');
-					hiddenSubmit.type = 'submit';
-					hiddenSubmit.name = 'savewidget';
-					hiddenSubmit.value = 'Save';
-					hiddenSubmit.hidden = true;
-
-					formEl.appendChild(contentEl);
-					formEl.appendChild(widgetIdInput);
-					formEl.appendChild(idBaseInput);
-					formEl.appendChild(multiNumInput);
-					formEl.appendChild(addNewInput);
-					formEl.appendChild(hiddenSubmit);
-					formEl.addEventListener('submit', (e) => e.preventDefault());
-
-					widgetInside.appendChild(formEl);
-					widgetWrap.appendChild(widgetInside);
-					formHost.appendChild(widgetWrap);
-
-					try {
-						executeInlineScripts(contentEl);
-					} catch (e) {}
-
-					if (window.jQuery) {
-						try {
-							window.jQuery(document).trigger('widget-added', [window.jQuery(widgetWrap)]);
-						} catch (e) {}
-					}
-
-					// Fallback for Custom HTML / Text sync-input fields if core script enhancement did not render fields container
-					const enhancedFields = contentEl.querySelector('.custom-html-widget-fields, .text-widget-fields');
-					if (!enhancedFields) {
-						contentEl.querySelectorAll('textarea.sync-input[hidden], textarea.sync-input[style*="display: none"], input.sync-input[type="hidden"]').forEach((field) => {
-							if (field.tagName === 'TEXTAREA') {
-								field.hidden = false;
-								field.style.display = 'block';
-								field.classList.add('widefat');
-							} else if (field.classList.contains('title')) {
-								field.type = 'text';
-								field.classList.add('widefat');
-							}
-						});
-					}
-
-					window.setTimeout(() => {
-						formHost.querySelectorAll('.CodeMirror').forEach((cmEl) => {
-							if (cmEl.CodeMirror && typeof cmEl.CodeMirror.refresh === 'function') {
-								cmEl.CodeMirror.refresh();
-							}
-						});
-					}, 50);
-
-					const syncWidgetFields = (delayMs) => {
-						if (sanitizeTimer) {
-							window.clearTimeout(sanitizeTimer);
-							sanitizeTimer = null;
-						}
-						if (sanitizeController) {
-							sanitizeController.abort();
-						}
-
-						const runSync = () => {
-							if (!formEl.isConnected) {
-								return;
-							}
-							if (window.tinymce && typeof window.tinymce.triggerSave === 'function') {
-								window.tinymce.triggerSave();
-							}
-
-							const formData = new FormData(formEl);
-							formData.set('action', 'sanitize_collection_widget_instance');
-							formData.set('nonce', state.nonce);
-							formData.set('widget_id', item.widgetId);
-
-							const sController = typeof AbortController === 'function' ? new AbortController() : null;
-							sanitizeController = sController;
-
-							const sOpts = {
-								method: 'POST',
-								credentials: 'same-origin',
-								body: formData,
-							};
-							if (sController) {
-								sOpts.signal = sController.signal;
-							}
-
-							window
-								.fetch(state.ajaxUrl, sOpts)
-								.then((r) => r.json())
-								.then((sRes) => {
-									if (!sRes || !sRes.success || !sRes.data) {
-										return;
-									}
-									const targetItem = state.selectedItems.find((entry) => entry.key === item.key);
-									if (!targetItem) {
-										return;
-									}
-									const nextInstance = sRes.data.instance || {};
-									state.selectedItems = state.selectedItems.map((entry) =>
-										entry.key === item.key ? Object.assign({}, entry, { instance: nextInstance }) : entry
-									);
-									syncHiddenField(true);
-									const liveCard = card.isConnected
-										? card
-										: Array.from(targetList.querySelectorAll('.collection-card')).find((el) => el.dataset.itemKey === item.key);
-									if (liveCard) {
-										updateWidgetCardSummary(liveCard, Object.assign({}, targetItem, { instance: nextInstance }));
-									}
-									if (resetBtn.isConnected) {
-										resetBtn.hidden = !hasWidgetInstanceValues(nextInstance);
-									}
-								})
-								.catch(() => {});
-						};
-
-						if (!delayMs) {
-							runSync();
-							return;
-						}
-
-						sanitizeTimer = window.setTimeout(runSync, delayMs);
-					};
-
-					state.flushActiveWidgetSync = () => syncWidgetFields(0);
-
-					if (window.jQuery) {
-						window.jQuery(formEl).on('input', () => syncWidgetFields(220));
-						window.jQuery(formEl).on('change', () => syncWidgetFields(0));
-					} else {
-						formEl.addEventListener('input', () => syncWidgetFields(220));
-						formEl.addEventListener('change', () => syncWidgetFields(0));
-					}
-				})
-				.catch((err) => {
-					if (!drawer.isConnected || (err && err.name === 'AbortError')) {
-						return;
-					}
-					formHost.innerHTML = '';
-					formHost.appendChild(createEl('p', 'collection-widget-status', 'Could not load widget options.'));
-				});
+			if (typeof window.wp.element.createRoot === 'function') {
+				const root = window.wp.element.createRoot(mountNode);
+				root.render(element);
+				activeReactRoots.push({ unmount: () => root.unmount(), container: mountNode });
+			} else if (typeof window.wp.element.render === 'function') {
+				window.wp.element.render(element, mountNode);
+				activeReactRoots.push({ container: mountNode });
+			}
 
 			return drawer;
 		}
@@ -1437,9 +1563,11 @@
 					addBtn.textContent = 'Added';
 					addBtn.disabled = true;
 				} else {
-					const countSuffix = isWidget && getWidgetPlacementCount(item.widgetId) > 0
-						? 'Add (' + getWidgetPlacementCount(item.widgetId) + ')'
-						: 'Add';
+					const targetMatchId = item.legacyId || item.blockName || item.widgetId;
+					const placedCount = isWidget
+						? state.selectedItems.filter((entry) => entry.type === 'widget' && (entry.legacyId || entry.blockName || entry.widgetId) === targetMatchId).length
+						: 0;
+					const countSuffix = placedCount > 0 ? 'Add (' + placedCount + ')' : 'Add';
 					addBtn.innerHTML = ICONS.plus + '<span>' + countSuffix + '</span>';
 					addBtn.setAttribute('aria-label', 'Add ' + resolved.title);
 					addBtn.addEventListener('click', () => {
@@ -1480,10 +1608,6 @@
 		}
 
 		function renderTargetList() {
-			if (typeof state.flushActiveWidgetSync === 'function') {
-				state.flushActiveWidgetSync();
-				state.flushActiveWidgetSync = null;
-			}
 			cleanupWidgetEditors(targetList);
 			selectedBadge.textContent = String(state.selectedItems.length);
 			targetList.innerHTML = '';
@@ -1723,6 +1847,22 @@
 		});
 
 		function fetchSourceItems(sourceType, searchTerm, pageNum, append) {
+			if (sourceType === 'widget' && window.wp && window.wp.blocks) {
+				if (state.activeController) {
+					state.activeController.abort();
+					state.activeController = null;
+				}
+				state.loading = false;
+				const widgetPayload = queryClientWidgetBlocks(searchTerm, pageNum, 12);
+				state.availableItems = append ? state.availableItems.concat(widgetPayload.items) : widgetPayload.items;
+				state.page = widgetPayload.page;
+				state.maxPages = widgetPayload.maxPages;
+				state.total = widgetPayload.total;
+				state.hasMore = widgetPayload.hasMore;
+				renderSourceList();
+				return;
+			}
+
 			if (!state.ajaxUrl) {
 				return;
 			}

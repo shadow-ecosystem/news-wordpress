@@ -96,13 +96,19 @@ if ( ! function_exists( 'find_registered_widget_by_id' ) ) {
 
 if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 	/**
-	 * Render a registered WordPress widget placed inside a Collection with its saved instance settings.
+	 * Render a widget/block item placed inside a Collection via WordPress do_blocks() or legacy the_widget().
 	 *
-	 * @param string               $widget_id Registered widget id_base.
-	 * @param array<string, mixed> $instance  Optional saved widget configuration array.
+	 * @param string               $widget_id     Registered block name or widget id_base.
+	 * @param array<string, mixed> $instance      Optional saved legacy widget configuration array.
+	 * @param string               $block_content Optional serialized Gutenberg block markup.
 	 * @return string
 	 */
-	function render_embedded_collection_widget( $widget_id, $instance = array() ) {
+	function render_embedded_collection_widget( $widget_id, $instance = array(), $block_content = '' ) {
+		$trimmed_content = trim( (string) $block_content );
+		if ( '' !== $trimmed_content ) {
+			return trim( (string) do_blocks( $trimmed_content ) );
+		}
+
 		$found = find_registered_widget_by_id( $widget_id );
 		if ( ! $found ) {
 			return '';

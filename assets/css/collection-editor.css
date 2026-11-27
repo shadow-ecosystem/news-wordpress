@@ -1,8 +1,8 @@
 /* Modern WordPress 7.x Block Editor alignment, single-scroll canvas, and Collection Items Curator UI. */
-.is-root-container.block-editor-block-list__layout,
-.block-editor-default-block-appender,
-.block-editor-writing-flow__click-redirect,
-.block-list-appender,
+.editor-styles-wrapper:not(.collection-widget-block-canvas) .is-root-container.block-editor-block-list__layout,
+.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-editor-default-block-appender,
+.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-editor-writing-flow__click-redirect,
+.editor-styles-wrapper:not(.collection-widget-block-canvas) .block-list-appender,
 .editor-document-tools__inserter-toggle,
 .edit-post-header-toolbar__inserter-toggle,
 .editor-header__inserter-toggle,
@@ -15,7 +15,7 @@
 }
 
 /* Remove inner scrollbar inside editor-canvas iframe and match container width */
-html:has(.editor-styles-wrapper) {
+html:has(body.editor-styles-wrapper) {
 	overflow: hidden !important;
 	height: auto !important;
 	min-height: 0 !important;
@@ -24,8 +24,7 @@ html:has(.editor-styles-wrapper) {
 	background-color: #ffffff !important;
 }
 
-body.editor-styles-wrapper,
-.editor-styles-wrapper {
+body.editor-styles-wrapper:not(.collection-widget-block-canvas) {
 	min-height: 0 !important;
 	height: auto !important;
 	padding: 28px 24px 12px !important;
@@ -836,48 +835,53 @@ body.editor-styles-wrapper,
 	flex-shrink: 0;
 }
 
-/* Native WordPress widget configuration inside Collection Items drawer */
-.collection-widget-status {
-	margin: 0;
-	font-size: 13px;
-	color: #757575;
+/* Embedded native WordPress Block Editor for Widgets inside Collection Items drawer */
+.collection-widget-block-shell {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
 }
 
-.collection-widget-form-wrap.widget {
-	margin: 0;
-	border: 0;
-	box-shadow: none;
-	background: transparent;
-}
-
-.collection-widget-form-wrap .widget-inside {
-	display: block;
-	padding: 0;
-	border: 0;
-	box-shadow: none;
-	background: transparent;
-}
-
-.collection-widget-form-wrap .widget-content p {
-	margin: 0 0 12px;
-	font-size: 13px;
-	line-height: 1.45;
-}
-
-.collection-widget-form-wrap .widget-content p:last-child {
-	margin-bottom: 0;
-}
-
-.collection-widget-form-wrap .widget-content label {
-	display: inline-block;
-	margin-bottom: 4px;
-	font-size: 13px;
-	font-weight: 400;
-	color: #1e1e1e;
-}
-
-.collection-widget-form-wrap .CodeMirror {
-	height: 180px;
-	border: 1px solid #949494;
+.collection-widget-block-toolbar {
+	border: 1px solid #e0e0e0;
 	border-radius: 2px;
+	background-color: #ffffff;
+	overflow-x: auto;
+}
+
+.collection-widget-block-toolbar .block-editor-block-toolbar {
+	border: 0;
+}
+
+.collection-widget-block-canvas {
+	padding: 12px;
+	border: 1px solid #e0e0e0;
+	border-radius: 2px;
+	background-color: #ffffff;
+	min-height: 72px;
+}
+
+.collection-widget-block-canvas .block-editor-block-list__layout {
+	margin: 0;
+	padding: 0;
+}
+
+.collection-widget-block-canvas .wp-block {
+	margin-top: 0;
+	margin-bottom: 0;
+	max-width: none;
+}
+
+.collection-widget-block-inspector {
+	border: 1px solid #e0e0e0;
+	border-radius: 2px;
+	background-color: #ffffff;
+}
+
+.collection-widget-block-inspector .block-editor-block-inspector__card {
+	border-bottom: 1px solid #e0e0e0;
+}
+
+.collection-widget-block-inspector .components-panel__body:last-child {
+	border-bottom: 0;
 }
