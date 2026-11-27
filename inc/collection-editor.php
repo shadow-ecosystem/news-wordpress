@@ -32,7 +32,20 @@ if ( ! function_exists( 'register_collection_items_meta' ) ) {
 				'auth_callback'     => function () {
 					return current_user_can( 'edit_posts' );
 				},
-				'sanitize_callback' => 'sanitize_collection_override_fields',
+				'sanitize_callback' => 'sanitize_global_collection_override_meta',
+			)
+		);
+
+		register_post_meta(
+			'post',
+			'_theme_collection_global_history',
+			array(
+				'type'          => 'object',
+				'single'        => true,
+				'default'       => array(),
+				'auth_callback' => function () {
+					return current_user_can( 'edit_posts' );
+				},
 			)
 		);
 	}
@@ -67,6 +80,26 @@ if ( ! function_exists( 'sanitize_collection_override_fields' ) ) {
 			'title'    => trim( $title ),
 			'image_id' => $image_id,
 			'excerpt'  => trim( $excerpt ),
+		);
+	}
+}
+
+if ( ! function_exists( 'sanitize_global_collection_override_meta' ) ) {
+	/**
+	 * Sanitize the post-level global override meta while preserving its version integer.
+	 *
+	 * @param mixed $raw_override Raw global override meta value.
+	 * @return array{version:int,title:string,image_id:int,excerpt:string}
+	 */
+	function sanitize_global_collection_override_meta( $raw_override ) {
+		$fields  = sanitize_collection_override_fields( $raw_override );
+		$version = is_array( $raw_override ) && isset( $raw_override['version'] ) ? absint( $raw_override['version'] ) : 0;
+
+		return array(
+			'version'  => $version,
+			'title'    => $fields['title'],
+			'image_id' => $fields['image_id'],
+			'excerpt'  => $fields['excerpt'],
 		);
 	}
 }
@@ -109,16 +142,49 @@ if ( ! function_exists( 'get_attachment_preview_url' ) ) {
 
 if ( ! function_exists( 'get_post_global_collection_override' ) ) {
 	/**
-	 * Retrieve the global collection override stored on a post, enriched with preview image URL.
+	 * Retrieve either the latest shared override or a specific version snapshot for a post.
 	 *
-	 * @param int $post_id Standard post ID.
-	 * @return array{title:string,imageId:int,imageUrl:string,excerpt:string}
+	 * @param int      $post_id Standard post ID.
+	 * @param int|null $version Null for latest version, 0 for original (none), or >= 1 for a snapshot version.
+	 * @return array{version:int,title:string,imageId:int,imageUrl:string,excerpt:string}
 	 */
-	function get_post_global_collection_override( $post_id ) {
-		$raw        = get_post_meta( $post_id, '_theme_collection_global_override', true );
-		$normalized = sanitize_collection_override_fields( $raw );
+	function get_post_global_collection_override( $post_id, $version = null ) {
+		if ( 0 === $version ) {
+			return array(
+				'version'  => 0,
+				'title'    => '',
+				'imageId'  => 0,
+				'imageUrl' => '',
+				'excerpt'  => '',
+			);
+		}
+
+		$latest_raw     = get_post_meta( $post_id, '_theme_collection_global_override', true );
+		$latest_version = is_array( $latest_raw ) && ! empty( $latest_raw['version'] )
+			? absint( $latest_raw['version'] )
+			: ( has_non_empty_override_fields( sanitize_collection_override_fields( $latest_raw ) ) ? 1 : 0 );
+
+		$target_data    = $latest_raw;
+		$target_version = $latest_version;
+
+		if ( null !== $version && $version > 0 ) {
+			$history = get_post_meta( $post_id, '_theme_collection_global_history', true );
+			if ( is_array( $history ) && isset( $history[ $version ] ) && is_array( $history[ $version ] ) ) {
+				$target_data    = $history[ $version ];
+				$target_version = (int) $version;
+			} elseif ( $version === $latest_version ) {
+				$target_data    = $latest_raw;
+				$target_version = $latest_version;
+			} else {
+				$target_data    = array();
+				$target_version = 0;
+			}
+		}
+
+		$normalized = sanitize_collection_override_fields( $target_data );
 
 		return array(
+			'version'  => $target_version,
 			'title'    => $normalized['title'],
 			'imageId'  => $normalized['image_id'],
 			'imageUrl' => get_attachment_preview_url( $normalized['image_id'] ),
@@ -127,15 +193,149 @@ if ( ! function_exists( 'get_post_global_collection_override' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_post_collection_usage_counts' ) ) {
+	/**
+	 * Count how many collections (excluding one optional collection) contain each post ID.
+	 *
+	 * @param int $exclude_collection_id Optional collection ID to exclude from counts.
+	 * @return array<int, int> Map of post_id => count of other collections.
+	 */
+	function get_post_collection_usage_counts( $exclude_collection_id = 0 ) {
+		$collection_ids = get_posts(
+			array(
+				'post_type'      => 'collection',
+				'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+				'posts_per_page' => 200,
+				'fields'         => 'ids',
+				'no_found_rows'  => true,
+			)
+		);
+
+		$counts = array();
+		foreach ( $collection_ids as $cid ) {
+			if ( $exclude_collection_id > 0 && (int) $cid === (int) $exclude_collection_id ) {
+				continue;
+			}
+
+			$raw_items = get_post_meta( (int) $cid, '_theme_collection_items', true );
+			if ( ! is_array( $raw_items ) ) {
+				continue;
+			}
+
+			$seen_in_col = array();
+			foreach ( $raw_items as $item ) {
+				if ( ! is_array( $item ) ) {
+					continue;
+				}
+				$type = isset( $item['type'] ) ? $item['type'] : 'post';
+				if ( 'post' !== $type || empty( $item['id'] ) ) {
+					continue;
+				}
+				$pid = absint( $item['id'] );
+				if ( $pid > 0 && ! isset( $seen_in_col[ $pid ] ) ) {
+					$seen_in_col[ $pid ] = true;
+					$counts[ $pid ]      = isset( $counts[ $pid ] ) ? $counts[ $pid ] + 1 : 1;
+				}
+			}
+		}
+
+		return $counts;
+	}
+}
+
+if ( ! function_exists( 'save_versioned_global_post_override' ) ) {
+	/**
+	 * Save a new global override snapshot on a post and optionally update earlier collection placements.
+	 *
+	 * @param int                                          $post_id               Target post ID.
+	 * @param array{title:string,image_id:int,excerpt:string} $new_fields         Submitted override fields.
+	 * @param int                                          $current_collection_id Collection currently being saved.
+	 * @param bool                                         $update_previous       Whether to update earlier collections too.
+	 * @return int Newly assigned global override version number.
+	 */
+	function save_versioned_global_post_override( $post_id, $new_fields, $current_collection_id, $update_previous ) {
+		$prev_latest = get_post_global_collection_override( $post_id, null );
+		$history     = get_post_meta( $post_id, '_theme_collection_global_history', true );
+		if ( ! is_array( $history ) ) {
+			$history = array();
+		}
+
+		if ( $prev_latest['version'] > 0 && ! isset( $history[ $prev_latest['version'] ] ) ) {
+			$history[ $prev_latest['version'] ] = array(
+				'title'    => $prev_latest['title'],
+				'image_id' => $prev_latest['imageId'],
+				'excerpt'  => $prev_latest['excerpt'],
+			);
+		}
+
+		$merged = array(
+			'title'    => '' !== $new_fields['title'] ? $new_fields['title'] : $prev_latest['title'],
+			'image_id' => $new_fields['image_id'] > 0 ? $new_fields['image_id'] : $prev_latest['imageId'],
+			'excerpt'  => '' !== $new_fields['excerpt'] ? $new_fields['excerpt'] : $prev_latest['excerpt'],
+		);
+
+		$next_version             = $prev_latest['version'] + 1;
+		$history[ $next_version ] = $merged;
+
+		update_post_meta( $post_id, '_theme_collection_global_history', $history );
+		update_post_meta(
+			$post_id,
+			'_theme_collection_global_override',
+			array_merge( $merged, array( 'version' => $next_version ) )
+		);
+
+		if ( $update_previous ) {
+			$other_collections = get_posts(
+				array(
+					'post_type'      => 'collection',
+					'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+					'post__not_in'   => $current_collection_id > 0 ? array( (int) $current_collection_id ) : array(),
+					'posts_per_page' => 200,
+					'fields'         => 'ids',
+					'no_found_rows'  => true,
+				)
+			);
+
+			foreach ( $other_collections as $other_cid ) {
+				$raw_items = get_post_meta( (int) $other_cid, '_theme_collection_items', true );
+				if ( ! is_array( $raw_items ) ) {
+					continue;
+				}
+
+				$changed = false;
+				foreach ( $raw_items as &$entry ) {
+					if ( ! is_array( $entry ) ) {
+						continue;
+					}
+					$type = isset( $entry['type'] ) ? $entry['type'] : 'post';
+					if ( 'post' === $type && isset( $entry['id'] ) && (int) $entry['id'] === (int) $post_id ) {
+						$entry['global_version'] = $next_version;
+						$changed                 = true;
+					}
+				}
+				unset( $entry );
+
+				if ( $changed ) {
+					update_post_meta( (int) $other_cid, '_theme_collection_items', $raw_items );
+				}
+			}
+		}
+
+		return $next_version;
+	}
+}
+
 if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 	/**
-	 * Resolve final post title, image, and excerpt using hierarchy: Local Override -> Global Override -> Original Post.
+	 * Resolve final post title, image, and excerpt using hierarchy: Local Override -> Bound Global Version -> Original Post.
 	 *
-	 * @param WP_Post              $post_obj   Post instance.
-	 * @param array<string, mixed> $local_data Optional per-collection override fields.
+	 * @param WP_Post              $post_obj              Post instance.
+	 * @param array<string, mixed> $local_data            Optional per-collection override fields.
+	 * @param int|null             $bound_global_version  Optional collection-bound global version (null = latest).
+	 * @param int                  $other_collection_count Count of other collections containing this post.
 	 * @return array<string, mixed>
 	 */
-	function resolve_collection_post_display_data( $post_obj, $local_data = array() ) {
+	function resolve_collection_post_display_data( $post_obj, $local_data = array(), $bound_global_version = null, $other_collection_count = 0 ) {
 		$post_id      = (int) $post_obj->ID;
 		$orig_title   = wp_strip_all_tags( get_the_title( $post_id ) );
 		$orig_title   = '' !== $orig_title ? $orig_title : sprintf( __( '(Untitled #%d)', 'prothom-alo' ), $post_id );
@@ -146,7 +346,9 @@ if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 			$orig_excerpt = wp_trim_words( wp_strip_all_tags( strip_shortcodes( (string) $post_obj->post_content ) ), 24 );
 		}
 
-		$global_override = get_post_global_collection_override( $post_id );
+		$latest_global   = get_post_global_collection_override( $post_id, null );
+		$effective_ver   = null !== $bound_global_version ? (int) $bound_global_version : $latest_global['version'];
+		$global_override = get_post_global_collection_override( $post_id, $effective_ver );
 		$local_norm      = sanitize_collection_override_fields( $local_data );
 		$local_override  = array(
 			'title'    => $local_norm['title'],
@@ -178,23 +380,26 @@ if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 		$cat_name   = ! empty( $categories ) && ! is_wp_error( $categories ) ? $categories[0]->name : __( 'News', 'prothom-alo' );
 
 		return array(
-			'key'            => 'post:' . $post_id,
-			'type'           => 'post',
-			'id'             => $post_id,
-			'title'          => $resolved_title,
-			'excerpt'        => $resolved_excerpt,
-			'imageId'        => $resolved_img_id,
-			'thumbnail'      => $resolved_img_url,
-			'meta'           => $cat_name . ' • ' . get_the_date( 'M j, Y', $post_id ),
-			'badge'          => __( 'Post', 'prothom-alo' ),
-			'original'       => array(
+			'key'                  => 'post:' . $post_id,
+			'type'                 => 'post',
+			'id'                   => $post_id,
+			'title'                => $resolved_title,
+			'excerpt'              => $resolved_excerpt,
+			'imageId'              => $resolved_img_id,
+			'thumbnail'            => $resolved_img_url,
+			'meta'                 => $cat_name . ' • ' . get_the_date( 'M j, Y', $post_id ),
+			'badge'                => __( 'Post', 'prothom-alo' ),
+			'globalVersion'        => $global_override['version'],
+			'latestGlobalVersion'  => $latest_global['version'],
+			'otherCollectionCount' => (int) $other_collection_count,
+			'original'             => array(
 				'title'    => $orig_title,
 				'imageId'  => $orig_img_id,
 				'imageUrl' => $orig_img_url,
 				'excerpt'  => $orig_excerpt,
 			),
-			'globalOverride' => $global_override,
-			'localOverride'  => $local_override,
+			'globalOverride'       => $global_override,
+			'localOverride'        => $local_override,
 		);
 	}
 }
@@ -347,21 +552,21 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 			}
 			$seen_keys[ $dedupe_key ] = true;
 
-			$raw_override   = isset( $entry['override'] ) && is_array( $entry['override'] ) ? $entry['override'] : array();
-			$local_override = sanitize_collection_override_fields( $raw_override );
-			$save_global    = ! empty( $entry['save_global'] );
-			$clear_global   = ! empty( $entry['clear_global'] );
+			$raw_override    = isset( $entry['override'] ) && is_array( $entry['override'] ) ? $entry['override'] : array();
+			$local_override  = sanitize_collection_override_fields( $raw_override );
+			$has_bound_ver   = array_key_exists( 'global_version', $entry );
+			$bound_version   = $has_bound_ver ? absint( $entry['global_version'] ) : null;
+			$save_global     = ! empty( $entry['save_global'] );
+			$update_previous = ! empty( $entry['update_previous'] );
+			$clear_global    = ! empty( $entry['clear_global'] );
 
 			if ( $apply_global_sync && current_user_can( 'edit_post', $target_id ) ) {
 				if ( $clear_global ) {
 					delete_post_meta( $target_id, '_theme_collection_global_override' );
-				} elseif ( $save_global ) {
-					if ( has_non_empty_override_fields( $local_override ) ) {
-						update_post_meta( $target_id, '_theme_collection_global_override', $local_override );
-					} else {
-						delete_post_meta( $target_id, '_theme_collection_global_override' );
-					}
-					// Global override saved onto the post; clear local override on this collection so it tracks Global unless manually diverged.
+					delete_post_meta( $target_id, '_theme_collection_global_history' );
+					$bound_version = 0;
+				} elseif ( $save_global && has_non_empty_override_fields( $local_override ) ) {
+					$bound_version  = save_versioned_global_post_override( $target_id, $local_override, $current_collection, $update_previous );
 					$local_override = array(
 						'title'    => '',
 						'image_id' => 0,
@@ -375,6 +580,9 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 				'id'     => $target_id,
 				'pinned' => $pinned,
 			);
+			if ( null !== $bound_version ) {
+				$saved_entry['global_version'] = (int) $bound_version;
+			}
 			if ( has_non_empty_override_fields( $local_override ) ) {
 				$saved_entry['override'] = $local_override;
 			}
@@ -394,7 +602,7 @@ if ( ! function_exists( 'format_collection_post_summary' ) ) {
 	 * @param array<string, mixed> $local_data Optional per-collection override fields.
 	 * @return array<string, mixed>
 	 */
-	function format_collection_post_summary( $post_obj, $local_data = array() ) {
+	function format_collection_post_summary( $post_obj, $local_data = array(), $bound_global_version = null, $other_collection_count = 0 ) {
 		$post_id   = (int) $post_obj->ID;
 		$post_type = (string) $post_obj->post_type;
 
@@ -420,7 +628,7 @@ if ( ! function_exists( 'format_collection_post_summary' ) ) {
 			);
 		}
 
-		return resolve_collection_post_display_data( $post_obj, $local_data );
+		return resolve_collection_post_display_data( $post_obj, $local_data, $bound_global_version, $other_collection_count );
 	}
 }
 
@@ -505,13 +713,15 @@ if ( ! function_exists( 'query_collection_source_items' ) ) {
 			$query_args['s'] = $trimmed;
 		}
 
-		$query = new WP_Query( $query_args );
-		$items = array();
+		$query        = new WP_Query( $query_args );
+		$usage_counts = 'post' === $type ? get_post_collection_usage_counts( $exclude_id ) : array();
+		$items        = array();
 
 		if ( ! empty( $query->posts ) ) {
 			foreach ( $query->posts as $post_obj ) {
 				if ( $post_obj instanceof WP_Post ) {
-					$items[] = format_collection_post_summary( $post_obj );
+					$other_cnt = isset( $usage_counts[ (int) $post_obj->ID ] ) ? $usage_counts[ (int) $post_obj->ID ] : 0;
+					$items[]   = format_collection_post_summary( $post_obj, array(), null, $other_cnt );
 				}
 			}
 		}
@@ -541,6 +751,7 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 		$raw_meta          = get_post_meta( $collection_id, '_theme_collection_items', true );
 		$items             = sanitize_collection_items_payload( $raw_meta, $collection_id, false );
 		$available_widgets = get_available_collection_widgets();
+		$usage_counts      = get_post_collection_usage_counts( $collection_id );
 		$enriched          = array();
 
 		foreach ( $items as $item ) {
@@ -572,7 +783,9 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 			}
 
 			$local_data        = isset( $item['override'] ) && is_array( $item['override'] ) ? $item['override'] : array();
-			$summary           = format_collection_post_summary( $post_obj, $local_data );
+			$bound_ver         = array_key_exists( 'global_version', $item ) ? (int) $item['global_version'] : null;
+			$other_cnt         = isset( $usage_counts[ (int) $post_obj->ID ] ) ? $usage_counts[ (int) $post_obj->ID ] : 0;
+			$summary           = format_collection_post_summary( $post_obj, $local_data, $bound_ver, $other_cnt );
 			$summary['pinned'] = ! empty( $item['pinned'] );
 			$enriched[]        = $summary;
 		}
@@ -627,9 +840,10 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 				}
 
 				$entry = array(
-					'type'   => 'post',
-					'id'     => (int) $item['id'],
-					'pinned' => ! empty( $item['pinned'] ),
+					'type'           => 'post',
+					'id'             => (int) $item['id'],
+					'pinned'         => ! empty( $item['pinned'] ),
+					'global_version' => isset( $item['globalVersion'] ) ? (int) $item['globalVersion'] : 0,
 				);
 				if ( ! empty( $item['localOverride'] ) ) {
 					$local = $item['localOverride'];

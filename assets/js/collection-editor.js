@@ -128,13 +128,18 @@
 	 * @return {Array<Object>}
 	 */
 	function insertItemKeepingPinned(items, sourceItem, targetIndex) {
+		const initialGlobalVer = sourceItem.globalOverride && sourceItem.globalOverride.version
+			? Number(sourceItem.globalOverride.version)
+			: Number(sourceItem.latestGlobalVersion || 0);
 		const itemToInsert =
 			sourceItem.type === 'widget'
 				? generateWidgetInstance(sourceItem, items)
 				: Object.assign({}, sourceItem, {
 						pinned: false,
+						globalVersion: initialGlobalVer,
 						localOverride: emptyOverrideState(),
 						saveGlobal: false,
+						updatePrevious: false,
 						clearGlobal: false,
 					});
 
@@ -486,6 +491,7 @@
 					type: 'post',
 					id: entry.id,
 					pinned: Boolean(entry.pinned),
+					global_version: typeof entry.globalVersion === 'number' ? entry.globalVersion : Number(entry.latestGlobalVersion || 0),
 				};
 
 				if (hasOverrideValues(local)) {
@@ -494,9 +500,12 @@
 						image_id: local.imageId || 0,
 						excerpt: local.excerpt,
 					};
-				}
-				if (entry.saveGlobal) {
-					serialized.save_global = true;
+					if (entry.saveGlobal) {
+						serialized.save_global = true;
+						if (entry.updatePrevious) {
+							serialized.update_previous = true;
+						}
+					}
 				}
 				if (entry.clearGlobal) {
 					serialized.clear_global = true;
@@ -513,7 +522,7 @@
 			}
 		}
 
-		// Sync client state after Gutenberg completes metabox save so Global flags match server persistence
+		// Sync client state after Gutenberg completes metabox save so versioned Global overrides stay accurate
 		if (window.wp && window.wp.data && window.wp.data.subscribe) {
 			let wasSavingMetaBoxes = false;
 			window.wp.data.subscribe(() => {
@@ -527,20 +536,34 @@
 								return entry;
 							}
 							if (entry.clearGlobal) {
-								const nextGlobal = emptyOverrideState();
-								updatedGlobals.set(entry.id, nextGlobal);
+								const nextGlobal = Object.assign(emptyOverrideState(), { version: 0 });
+								updatedGlobals.set(entry.id, { version: 0, override: nextGlobal });
 								return Object.assign({}, entry, {
+									globalVersion: 0,
+									latestGlobalVersion: 0,
 									globalOverride: nextGlobal,
 									clearGlobal: false,
 								});
 							}
-							if (entry.saveGlobal) {
+							if (entry.saveGlobal && hasOverrideValues(entry.localOverride)) {
+								const curGlobal = Object.assign(emptyOverrideState(), entry.globalOverride || {});
 								const local = Object.assign(emptyOverrideState(), entry.localOverride || {});
-								updatedGlobals.set(entry.id, local);
+								const nextVer = Math.max(entry.globalVersion || 0, entry.latestGlobalVersion || 0) + 1;
+								const mergedGlobal = {
+									version: nextVer,
+									title: local.title || curGlobal.title || '',
+									imageId: local.imageId || curGlobal.imageId || 0,
+									imageUrl: (local.imageId ? local.imageUrl : curGlobal.imageUrl) || '',
+									excerpt: local.excerpt || curGlobal.excerpt || '',
+								};
+								updatedGlobals.set(entry.id, { version: nextVer, override: mergedGlobal });
 								return Object.assign({}, entry, {
-									globalOverride: local,
+									globalVersion: nextVer,
+									latestGlobalVersion: nextVer,
+									globalOverride: mergedGlobal,
 									localOverride: emptyOverrideState(),
 									saveGlobal: false,
+									updatePrevious: false,
 								});
 							}
 							return entry;
@@ -548,8 +571,11 @@
 						if (updatedGlobals.size > 0) {
 							state.availableItems = state.availableItems.map((avail) => {
 								if (avail.type === 'post' && updatedGlobals.has(avail.id)) {
+									const info = updatedGlobals.get(avail.id);
 									return Object.assign({}, avail, {
-										globalOverride: updatedGlobals.get(avail.id),
+										globalVersion: info.version,
+										latestGlobalVersion: info.version,
+										globalOverride: info.override,
 										clearGlobal: false,
 									});
 								}
@@ -753,10 +779,46 @@
 			drawer.appendChild(banner);
 
 			let resetLocalBtn = null;
+			let globalSyncGroup = null;
+			let globalCheckbox = null;
+			let prevSwitchRow = null;
+			let toggleBtn = null;
+			let toggleHelp = null;
 			function syncDrawerChrome(currentItem) {
-				bannerSpan.textContent = getBannerText(currentItem);
+				let activeItem = currentItem;
+				const isModified = hasOverrideValues(activeItem.localOverride);
+				bannerSpan.textContent = getBannerText(activeItem);
 				if (resetLocalBtn) {
-					resetLocalBtn.hidden = !hasOverrideValues(currentItem.localOverride);
+					resetLocalBtn.hidden = !isModified;
+				}
+				if (!isModified && (activeItem.saveGlobal || activeItem.updatePrevious)) {
+					updatePostOverrideItem(index, (copy) => {
+						copy.saveGlobal = false;
+						copy.updatePrevious = false;
+						return copy;
+					});
+					activeItem = state.selectedItems[index];
+				}
+				if (globalCheckbox) {
+					globalCheckbox.checked = Boolean(activeItem.saveGlobal);
+				}
+				if (toggleBtn && toggleHelp) {
+					const isPrevOn = Boolean(activeItem.updatePrevious);
+					toggleBtn.classList.toggle('is-checked', isPrevOn);
+					toggleBtn.setAttribute('aria-checked', isPrevOn ? 'true' : 'false');
+					toggleHelp.textContent = isPrevOn
+						? 'Previous collections without custom edits will update to this override.'
+						: 'Previous collections keep their earlier content; new collections will use this update.';
+				}
+				if (globalSyncGroup) {
+					globalSyncGroup.hidden = !isModified;
+				}
+				if (prevSwitchRow) {
+					const hasEarlierPlacements =
+						Number(activeItem.latestGlobalVersion || 0) > 0 ||
+						Number(activeItem.otherCollectionCount || 0) > 0 ||
+						hasOverrideValues(activeItem.globalOverride);
+					prevSwitchRow.hidden = !(isModified && activeItem.saveGlobal && hasEarlierPlacements);
 				}
 			}
 
@@ -870,9 +932,18 @@
 			excerptField.appendChild(excerptInput);
 			drawer.appendChild(excerptField);
 
-			// Apply to other collections checkbox
+			// Save for other collections too (visible ONLY when content has been modified)
+			const hasModified = hasOverrideValues(local);
+			const hasPriorOrOtherCollections =
+				Number(item.latestGlobalVersion || 0) > 0 ||
+				Number(item.otherCollectionCount || 0) > 0 ||
+				hasOverrideValues(globalOv);
+
+			globalSyncGroup = createEl('div', 'collection-global-sync-group');
+			globalSyncGroup.hidden = !hasModified;
+
 			const checkRow = createEl('label', 'collection-override-checkbox-row');
-			const globalCheckbox = createEl('input');
+			globalCheckbox = createEl('input');
 			globalCheckbox.type = 'checkbox';
 			globalCheckbox.checked = Boolean(item.saveGlobal);
 			globalCheckbox.addEventListener('change', () => {
@@ -880,36 +951,67 @@
 					copy.saveGlobal = globalCheckbox.checked;
 					if (globalCheckbox.checked) {
 						copy.clearGlobal = false;
-						const nextLocal = Object.assign(emptyOverrideState(), copy.localOverride || {});
-						const curGlobal = Object.assign(emptyOverrideState(), copy.globalOverride || {});
-						if (!nextLocal.title && curGlobal.title) {
-							nextLocal.title = curGlobal.title;
-						}
-						if (!nextLocal.imageId && curGlobal.imageId) {
-							nextLocal.imageId = curGlobal.imageId;
-							nextLocal.imageUrl = curGlobal.imageUrl;
-						}
-						if (!nextLocal.excerpt && curGlobal.excerpt) {
-							nextLocal.excerpt = curGlobal.excerpt;
-						}
-						copy.localOverride = nextLocal;
+					} else {
+						copy.updatePrevious = false;
 					}
 					return copy;
 				});
 				renderTargetList();
 			});
 
-			const checkTextWrap = createEl('span', 'collection-override-checkbox-text', 'Apply to other collections');
+			const checkTextWrap = createEl('span', 'collection-override-checkbox-text', 'Save for other collections too');
 			checkTextWrap.appendChild(
 				createEl(
 					'span',
 					'collection-override-checkbox-help',
-					'Other collections inherit this unless set separately.'
+					'Shared for future placements unless overridden locally.'
 				)
 			);
 			checkRow.appendChild(globalCheckbox);
 			checkRow.appendChild(checkTextWrap);
-			drawer.appendChild(checkRow);
+			globalSyncGroup.appendChild(checkRow);
+
+			// Switch asking whether previous collections should also update to this override
+			prevSwitchRow = createEl('div', 'collection-toggle-row');
+			prevSwitchRow.hidden = !(hasModified && item.saveGlobal && hasPriorOrOtherCollections);
+
+			toggleBtn = createEl(
+				'button',
+				'collection-toggle-switch' + (item.updatePrevious ? ' is-checked' : '')
+			);
+			toggleBtn.type = 'button';
+			toggleBtn.setAttribute('role', 'switch');
+			toggleBtn.setAttribute('aria-checked', item.updatePrevious ? 'true' : 'false');
+			toggleBtn.setAttribute('aria-label', 'Update previous collections too');
+
+			const toggleTextWrap = createEl('span', 'collection-override-checkbox-text', 'Update previous collections too');
+			toggleHelp = createEl(
+				'span',
+				'collection-override-checkbox-help',
+				item.updatePrevious
+					? 'Previous collections without custom edits will update to this override.'
+					: 'Previous collections keep their earlier content; new collections will use this update.'
+			);
+			toggleTextWrap.appendChild(toggleHelp);
+
+			const flipPreviousToggle = () => {
+				updatePostOverrideItem(index, (copy) => {
+					copy.updatePrevious = !copy.updatePrevious;
+					return copy;
+				});
+				renderTargetList();
+			};
+			toggleBtn.addEventListener('click', flipPreviousToggle);
+			prevSwitchRow.addEventListener('click', (event) => {
+				if (event.target !== toggleBtn) {
+					flipPreviousToggle();
+				}
+			});
+
+			prevSwitchRow.appendChild(toggleBtn);
+			prevSwitchRow.appendChild(toggleTextWrap);
+			globalSyncGroup.appendChild(prevSwitchRow);
+			drawer.appendChild(globalSyncGroup);
 
 			// Footer actions
 			const footer = createEl('div', 'collection-override-footer');
@@ -917,11 +1019,12 @@
 
 			resetLocalBtn = createEl('button', 'collection-link-btn is-danger', 'Reset');
 			resetLocalBtn.type = 'button';
-			resetLocalBtn.hidden = !hasOverrideValues(local);
+			resetLocalBtn.hidden = !hasModified;
 			resetLocalBtn.addEventListener('click', () => {
 				updatePostOverrideItem(index, (copy) => {
 					copy.localOverride = emptyOverrideState();
 					copy.saveGlobal = false;
+					copy.updatePrevious = false;
 					return copy;
 				});
 				renderTargetList();
