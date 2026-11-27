@@ -7,7 +7,10 @@
 .edit-post-header-toolbar__inserter-toggle,
 .editor-header__inserter-toggle,
 .editor-document-tools__document-overview-toggle,
-.edit-post-header-toolbar__document-overview-toggle {
+.edit-post-header-toolbar__document-overview-toggle,
+.editor-preview-dropdown,
+.editor-post-url,
+.edit-post-post-link__preview-label {
 	display: none !important;
 }
 

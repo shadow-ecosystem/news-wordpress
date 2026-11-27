@@ -17,8 +17,6 @@ if ( ! function_exists( 'register_collection_post_type' ) ) {
 			'add_new_item'          => __( 'Add New Collection', 'prothom-alo' ),
 			'new_item'              => __( 'New Collection', 'prothom-alo' ),
 			'edit_item'             => __( 'Edit Collection', 'prothom-alo' ),
-			'view_item'             => __( 'View Collection', 'prothom-alo' ),
-			'view_items'            => __( 'View Collections', 'prothom-alo' ),
 			'all_items'             => __( 'All Collections', 'prothom-alo' ),
 			'search_items'          => __( 'Search Collections', 'prothom-alo' ),
 			'parent_item_colon'     => __( 'Parent Collections:', 'prothom-alo' ),
@@ -205,6 +203,66 @@ if ( ! function_exists( 'seed_default_collections' ) ) {
 	}
 }
 add_action( 'init', 'seed_default_collections', 20 );
+
+if ( ! function_exists( 'remove_collection_view_actions' ) ) {
+	/**
+	 * Remove any View row action on Collection posts in admin tables.
+	 *
+	 * @param array<string, string> $actions Existing row actions.
+	 * @param WP_Post               $post    Current post object.
+	 * @return array<string, string>
+	 */
+	function remove_collection_view_actions( $actions, $post ) {
+		if ( $post instanceof WP_Post && 'collection' === $post->post_type ) {
+			unset( $actions['view'] );
+		}
+
+		return $actions;
+	}
+}
+add_filter( 'post_row_actions', 'remove_collection_view_actions', 10, 2 );
+
+if ( ! function_exists( 'disable_collection_preview_link' ) ) {
+	/**
+	 * Disable frontend preview links for Collection posts.
+	 *
+	 * @param string  $preview_link Preview URL.
+	 * @param WP_Post $post         Post object.
+	 * @return string
+	 */
+	function disable_collection_preview_link( $preview_link, $post ) {
+		if ( $post instanceof WP_Post && 'collection' === $post->post_type ) {
+			return '';
+		}
+
+		return $preview_link;
+	}
+}
+add_filter( 'preview_post_link', 'disable_collection_preview_link', 10, 2 );
+
+if ( ! function_exists( 'restrict_collection_rest_access' ) ) {
+	/**
+	 * Restrict REST API reads for Collection posts to authenticated editors only.
+	 *
+	 * @param mixed           $result  Pre-dispatched REST result.
+	 * @param WP_REST_Server  $server  REST server instance.
+	 * @param WP_REST_Request $request Incoming REST request.
+	 * @return mixed
+	 */
+	function restrict_collection_rest_access( $result, $server, $request ) {
+		$route = (string) $request->get_route();
+		if ( 0 === strpos( $route, '/wp/v2/collection' ) && ! current_user_can( 'edit_posts' ) ) {
+			return new WP_Error(
+				'rest_forbidden',
+				__( 'Collections are not publicly accessible.', 'prothom-alo' ),
+				array( 'status' => rest_authorization_required_code() )
+			);
+		}
+
+		return $result;
+	}
+}
+add_filter( 'rest_pre_dispatch', 'restrict_collection_rest_access', 10, 3 );
 
 if ( ! function_exists( 'flush_post_types_rewrite_rules' ) ) {
 	/**
