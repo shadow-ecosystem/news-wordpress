@@ -43,9 +43,9 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 
 		wp_enqueue_style(
 			'theme-header',
-			$theme_uri . '/assets/css/header-a.css',
+			$theme_uri . '/assets/css/header.css',
 			array( 'theme-fonts', 'theme-style' ),
-			get_theme_asset_version( '/assets/css/header-a.css' )
+			get_theme_asset_version( '/assets/css/header.css' )
 		);
 
 		wp_enqueue_style(
@@ -64,9 +64,9 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 
 		wp_enqueue_script(
 			'theme-header',
-			$theme_uri . '/assets/js/header-a.js',
+			$theme_uri . '/assets/js/header.js',
 			array(),
-			get_theme_asset_version( '/assets/js/header-a.js' ),
+			get_theme_asset_version( '/assets/js/header.js' ),
 			true
 		);
 	}
