@@ -122,6 +122,10 @@
 	padding-left: var(--space0_6, 5.994px);
 }
 
+.is-variant-b .hero-caption-credit:first-child {
+	margin-left: 0;
+}
+
 .is-variant-b .hero-caption-credit::before {
 	content: "";
 	position: absolute;

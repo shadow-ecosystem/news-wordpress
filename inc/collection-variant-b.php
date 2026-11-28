@@ -84,30 +84,27 @@ if ( ! function_exists( 'resolve_collection_hero_caption_parts' ) ) {
 			$caption = trim( (string) wp_get_attachment_caption( $image_id ) );
 		}
 
-		if ( '' === $caption ) {
-			return array(
-				'text'   => '',
-				'credit' => '',
-			);
+		$credit = '';
+		if ( '' !== $caption ) {
+			if ( preg_match( '/^(.*?)\s*\|\s*(ছবি[:ঃ]?.*)$/u', $caption, $matches ) ) {
+				$caption = trim( $matches[1] );
+				$credit  = trim( $matches[2] );
+			} elseif ( preg_match( '/^(.*?[।!?]?)\s+(ছবি[:ঃ].*)$/u', $caption, $matches ) ) {
+				$caption = trim( $matches[1] );
+				$credit  = trim( $matches[2] );
+			}
 		}
 
-		if ( preg_match( '/^(.*?)\s*\|\s*(ছবি[:ঃ]?.*)$/u', $caption, $matches ) ) {
-			return array(
-				'text'   => trim( $matches[1] ),
-				'credit' => trim( $matches[2] ),
-			);
-		}
-
-		if ( preg_match( '/^(.*?[।!?]?)\s+(ছবি[:ঃ].*)$/u', $caption, $matches ) ) {
-			return array(
-				'text'   => trim( $matches[1] ),
-				'credit' => trim( $matches[2] ),
-			);
+		if ( '' === $credit && $image_id > 0 && function_exists( 'get_post_meta' ) ) {
+			$media_source = trim( (string) get_post_meta( $image_id, '_theme_media_source', true ) );
+			if ( '' !== $media_source ) {
+				$credit = $media_source;
+			}
 		}
 
 		return array(
 			'text'   => $caption,
-			'credit' => '',
+			'credit' => $credit,
 		);
 	}
 }

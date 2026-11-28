@@ -376,10 +376,13 @@ if ( ! function_exists( 'resolve_collection_post_display_data' ) ) {
 			? $local_override['excerpt']
 			: ( '' !== $global_override['excerpt'] ? $global_override['excerpt'] : $orig_excerpt );
 
+		$resolved_kicker = trim( (string) get_post_meta( $post_id, 'theme_story_kicker', true ) );
+
 		return array(
 			'key'                  => 'post:' . $post_id,
 			'type'                 => 'post',
 			'id'                   => $post_id,
+			'kicker'               => $resolved_kicker,
 			'title'                => $resolved_title,
 			'excerpt'              => $resolved_excerpt,
 			'imageId'              => $resolved_img_id,

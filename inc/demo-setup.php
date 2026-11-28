@@ -906,6 +906,58 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 				<?php wp_nonce_field( 'theme_populate_demo_action', 'theme_populate_demo_nonce' ); ?>
 				<?php submit_button( __( 'Populate Demo Categories, Pages & Menus', 'prothom-alo' ), 'primary', 'submit', true ); ?>
 			</form>
+
+			<?php if ( function_exists( 'get_demo_lead_posts_manifest' ) ) : ?>
+				<?php
+				$lead_manifest = get_demo_lead_posts_manifest();
+				$collections   = get_posts(
+					array(
+						'post_type'      => 'collection',
+						'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+						'posts_per_page' => 50,
+						'orderby'        => 'ID',
+						'order'          => 'DESC',
+					)
+				);
+				$default_col_id = 0;
+				foreach ( $collections as $col_obj ) {
+					if ( 'header-pinned' !== $col_obj->post_name ) {
+						$default_col_id = (int) $col_obj->ID;
+						break;
+					}
+				}
+				?>
+				<hr style="margin: 28px 0;">
+				<h2><?php esc_html_e( 'Prothom Alo Lead Section Posts', 'prothom-alo' ); ?></h2>
+				<p>
+					<?php
+					echo esc_html(
+						sprintf(
+							__( 'Import all %d current Lead section stories with Shoulder, Title, Full-Sized Featured Image, Image Caption, Source credit, Author, Excerpt, and sync them in display order.', 'prothom-alo' ),
+							count( $lead_manifest )
+						)
+					);
+					?>
+				</p>
+				<p>
+					<label for="theme-import-lead-collection"><strong><?php esc_html_e( 'Target Hero Collection:', 'prothom-alo' ); ?></strong></label>
+					<select id="theme-import-lead-collection">
+						<option value="0"><?php esc_html_e( 'Create / Update "Home Lead" Collection', 'prothom-alo' ); ?></option>
+						<?php foreach ( $collections as $col_obj ) : ?>
+							<option value="<?php echo esc_attr( (string) $col_obj->ID ); ?>"<?php selected( $default_col_id, (int) $col_obj->ID ); ?>>
+								<?php echo esc_html( $col_obj->post_title . ' (#' . $col_obj->ID . ')' ); ?>
+							</option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p>
+					<button type="button" id="theme-import-lead-btn" class="button button-secondary">
+						<?php esc_html_e( 'Import All 20 Lead Section Posts', 'prothom-alo' ); ?>
+					</button>
+					<span id="theme-import-lead-status" style="margin-left: 12px; font-weight: 600;"></span>
+				</p>
+				<ul id="theme-import-lead-log" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
+			<?php endif; ?>
 		</div>
 		<?php
 	}

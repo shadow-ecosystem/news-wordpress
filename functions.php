@@ -6,6 +6,8 @@
 $theme_modules = array(
 	'/inc/theme-setup.php',
 	'/inc/post-types.php',
+	'/inc/post-editor-fields.php',
+	'/inc/media-fields.php',
 	'/inc/collection-editor.php',
 	'/inc/post-templates.php',
 	'/inc/icons.php',
@@ -15,6 +17,7 @@ $theme_modules = array(
 	'/inc/footer-navigation.php',
 	'/inc/menu-item-fields.php',
 	'/inc/demo-setup.php',
+	'/inc/demo-lead-posts.php',
 	'/inc/widgets.php',
 	'/inc/collection-variant-b.php',
 	'/inc/header-widget.php',
