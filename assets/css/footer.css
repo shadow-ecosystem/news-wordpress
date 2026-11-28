@@ -23,6 +23,7 @@
 }
 
 .footer-menu-group {
+	align-items: center;
 	display: flex;
 	flex-flow: wrap;
 	justify-content: center;
@@ -36,8 +37,35 @@
 	transition: all var(--trans-duration);
 }
 
-.footer-menu-item:hover {
+.footer-menu-item:not(.is-unlinked):hover {
 	color: var(--lochmara-blue);
+}
+
+.site-footer .footer-menu-item.has-menu-bg {
+	background-color: var(--menu-item-bg);
+	border-radius: 4px;
+	justify-self: start;
+	margin-bottom: calc(var(--space0_8) - 2px);
+	margin-top: calc(var(--space0_8) - 2px);
+	padding: 2px 6px;
+	width: fit-content;
+}
+
+.site-footer .footer-menu-item.has-menu-color {
+	color: var(--menu-item-color);
+}
+
+.site-footer .footer-menu-item.has-menu-color:not(.has-menu-bg):not(.is-unlinked):hover {
+	color: var(--lochmara-blue);
+}
+
+.site-footer .footer-menu-item.has-menu-bg.has-menu-color:not(.is-unlinked):hover {
+	color: var(--menu-item-color);
+	opacity: 0.85;
+}
+
+.site-footer .footer-menu-item.is-unlinked {
+	cursor: text;
 }
 
 .footer-row-primary,
@@ -156,8 +184,12 @@
 	margin-right: var(--space3_2);
 }
 
-.footer-bottom-nav .footer-menu-item:hover {
+.footer-bottom-nav .footer-menu-item:not(.is-unlinked):hover {
 	color: var(--lochmara-blue);
+}
+
+.footer-bottom-nav .footer-menu-item.has-menu-bg:not(:last-child)::after {
+	padding-left: calc(var(--space1_2) + 6px);
 }
 
 .footer-bottom-nav .footer-menu-item:not(:last-child)::after {
@@ -312,6 +344,10 @@
 
 	.footer-links-section .footer-menu-item {
 		margin-bottom: calc(var(--space0_8) - 0.25px);
+	}
+
+	.site-footer .footer-links-section .footer-menu-item.has-menu-bg {
+		margin-bottom: calc(var(--space0_8) - 2.25px);
 	}
 }
 

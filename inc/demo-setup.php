@@ -214,6 +214,7 @@ if ( ! function_exists( 'get_demo_page_definitions' ) ) {
 			array( 'title' => 'যোগাযোগ', 'slug' => 'contact', 'content' => '<p>যোগাযোগ ডেমো পাতা।</p>' ),
 			array( 'title' => 'নীতি ও শর্ত', 'slug' => 'terms', 'content' => '<p>নীতি ও শর্তাবলি ডেমো পাতা।</p>' ),
 			array( 'title' => 'নিউজলেটার', 'slug' => 'newsletter', 'content' => '<p>নিউজলেটার সাবস্ক্রিপশন ডেমো পাতা।</p>' ),
+			array( 'title' => 'মোবাইল ভ্যাস', 'slug' => 'mobile-vas', 'content' => '<p>মোবাইল ভ্যাস ডেমো পাতা।</p>' ),
 		);
 	}
 }
@@ -284,14 +285,18 @@ if ( ! function_exists( 'seed_demo_categories' ) ) {
 
 if ( ! function_exists( 'seed_demo_pages' ) ) {
 	/**
-	 * Create all demo WordPress pages idempotently by slug.
+	 * Create demo WordPress pages idempotently by slug.
 	 *
+	 * @param array<int, string> $target_slugs Optional subset of page slugs to create.
 	 * @return array<string, int> Map of page slug => post ID.
 	 */
-	function seed_demo_pages() {
+	function seed_demo_pages( $target_slugs = array() ) {
 		$page_ids = array();
 
 		foreach ( get_demo_page_definitions() as $page ) {
+			if ( ! empty( $target_slugs ) && ! in_array( $page['slug'], $target_slugs, true ) ) {
+				continue;
+			}
 			$existing = get_page_by_path( $page['slug'] );
 			if ( $existing && isset( $existing->ID ) && 'trash' !== $existing->post_status ) {
 				$page_ids[ $page['slug'] ] = (int) $existing->ID;
@@ -329,14 +334,23 @@ if ( ! function_exists( 'create_demo_menu_item' ) ) {
 	 * @param string $object    Object type ('page' or 'category').
 	 * @param string $url       URL for custom links.
 	 * @param int    $parent_id Parent menu item ID.
+	 * @param string $target    Optional link target (e.g. '_blank').
+	 * @param string $xfn       Optional link relationship (rel/XFN).
 	 * @return int Inserted menu item ID or 0.
 	 */
-	function create_demo_menu_item( $menu_id, $title, $type, $object_id = 0, $object = '', $url = '', $parent_id = 0 ) {
+	function create_demo_menu_item( $menu_id, $title, $type, $object_id = 0, $object = '', $url = '', $parent_id = 0, $target = '', $xfn = '' ) {
 		$args = array(
 			'menu-item-title'     => $title,
 			'menu-item-status'    => 'publish',
 			'menu-item-parent-id' => (int) $parent_id,
 		);
+
+		if ( '' !== (string) $target ) {
+			$args['menu-item-target'] = (string) $target;
+		}
+		if ( '' !== (string) $xfn ) {
+			$args['menu-item-xfn'] = (string) $xfn;
+		}
 
 		if ( 'post_type' === $type && $object_id > 0 ) {
 			$args['menu-item-type']      = 'post_type';
@@ -533,10 +547,259 @@ if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 			$assigned_locations['mobile-header-actions'] = $mobile_actions_menu_id;
 		}
 
+		// 5-6. Footer Menu ('footer-menu') & Legal Menu ('legal-menu')
+		$assigned_locations = seed_footer_demo_menus( $page_ids, $assigned_locations, true );
+
 		set_theme_mod( 'nav_menu_locations', $assigned_locations );
+		if ( function_exists( 'update_option' ) && ! empty( $assigned_locations['footer-menu'] ) && ! empty( $assigned_locations['legal-menu'] ) ) {
+			update_option( 'theme_footer_menus_seeded', '1', false );
+		}
 		return $assigned_locations;
 	}
 }
+
+if ( ! function_exists( 'get_footer_demo_menu_specs' ) ) {
+	/**
+	 * Define default items for the Footer Menu location.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	function get_footer_demo_menu_specs() {
+		return array(
+			array(
+				'title'  => 'নাগরিক সংবাদ',
+				'type'   => 'custom',
+				'url'    => 'https://nagorik.prothomalo.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'কিশোর আলো',
+				'type'   => 'custom',
+				'url'    => 'https://www.kishoralo.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'বিজ্ঞানচিন্তা',
+				'type'   => 'custom',
+				'url'    => 'https://www.bigganchinta.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'প্রথম আলো ট্রাস্ট',
+				'type'   => 'custom',
+				'url'    => 'https://trust.prothomalo.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'বন্ধুসভা',
+				'type'   => 'custom',
+				'url'    => 'https://www.bondhushava.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'চিরন্তন ১৯৭১',
+				'type'   => 'custom',
+				'url'    => 'https://1971.prothomalo.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'ইপেপার',
+				'type'   => 'custom',
+				'url'    => 'https://epaper.prothomalo.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'  => 'প্রথমা',
+				'type'   => 'custom',
+				'url'    => 'https://www.prothoma.com/',
+				'target' => '_blank',
+				'xfn'    => 'noopener noreferrer',
+			),
+			array(
+				'title'        => 'মোবাইল ভ্যাস',
+				'type'         => 'page',
+				'slug'         => 'mobile-vas',
+				'fallback_url' => home_url( '/mobile-vas' ),
+			),
+			array(
+				'title'        => 'প্রথম আলো গেমস',
+				'type'         => 'page',
+				'slug'         => 'games',
+				'fallback_url' => home_url( '/games' ),
+			),
+		);
+	}
+}
+
+if ( ! function_exists( 'get_legal_demo_menu_specs' ) ) {
+	/**
+	 * Define default items for the Legal Menu location.
+	 *
+	 * @return array<int, array<string, string>>
+	 */
+	function get_legal_demo_menu_specs() {
+		return array(
+			array(
+				'title'        => 'আমাদের সম্পর্কে',
+				'type'         => 'page',
+				'slug'         => 'about',
+				'fallback_url' => home_url( '/about' ),
+			),
+			array(
+				'title'        => 'বিজ্ঞাপন',
+				'type'         => 'page',
+				'slug'         => 'advertise',
+				'fallback_url' => home_url( '/advertise' ),
+			),
+			array(
+				'title'        => 'সার্কুলেশন',
+				'type'         => 'page',
+				'slug'         => 'circulation',
+				'fallback_url' => home_url( '/circulation' ),
+			),
+			array(
+				'title'        => 'নীতি ও শর্ত',
+				'type'         => 'page',
+				'slug'         => 'terms',
+				'fallback_url' => home_url( '/terms' ),
+			),
+			array(
+				'title'        => 'যোগাযোগ',
+				'type'         => 'page',
+				'slug'         => 'contact',
+				'fallback_url' => home_url( '/contact' ),
+			),
+			array(
+				'title'        => 'নিউজলেটার',
+				'type'         => 'page',
+				'slug'         => 'newsletter',
+				'fallback_url' => home_url( '/newsletter' ),
+			),
+		);
+	}
+}
+
+if ( ! function_exists( 'populate_demo_menu_from_specs' ) ) {
+	/**
+	 * Populate menu items from a list of demo item definitions.
+	 *
+	 * @param int                         $menu_id  Target nav menu ID.
+	 * @param array<int, array<string, string>> $specs    Item definitions.
+	 * @param array<string, int>          $page_ids Seeded page slug => ID map.
+	 */
+	function populate_demo_menu_from_specs( $menu_id, $specs, $page_ids ) {
+		foreach ( $specs as $spec ) {
+			$type   = isset( $spec['type'] ) ? $spec['type'] : 'custom';
+			$title  = isset( $spec['title'] ) ? $spec['title'] : '';
+			$target = isset( $spec['target'] ) ? $spec['target'] : '';
+			$xfn    = isset( $spec['xfn'] ) ? $spec['xfn'] : '';
+
+			if ( 'page' === $type && ! empty( $spec['slug'] ) && ! empty( $page_ids[ $spec['slug'] ] ) ) {
+				create_demo_menu_item( $menu_id, $title, 'post_type', $page_ids[ $spec['slug'] ], 'page', '', 0, $target, $xfn );
+			} else {
+				$url = ! empty( $spec['url'] ) ? $spec['url'] : ( ! empty( $spec['fallback_url'] ) ? $spec['fallback_url'] : '#' );
+				create_demo_menu_item( $menu_id, $title, 'custom', 0, '', $url, 0, $target, $xfn );
+			}
+		}
+	}
+}
+
+if ( ! function_exists( 'seed_footer_demo_menus' ) ) {
+	/**
+	 * Create/assign Footer Menu and Legal Menu either freshly ($recreate=true) or only when missing.
+	 *
+	 * @param array<string, int> $page_ids           Seeded page slug => ID map.
+	 * @param array<string, int> $assigned_locations Current nav_menu_locations theme mod.
+	 * @param bool               $recreate           Whether to recreate existing menus.
+	 * @return array<string, int> Updated nav_menu_locations map.
+	 */
+	function seed_footer_demo_menus( $page_ids, $assigned_locations, $recreate = false ) {
+		$menu_definitions = array(
+			'footer-menu' => array(
+				'name'  => 'Footer Menu',
+				'specs' => get_footer_demo_menu_specs(),
+			),
+			'legal-menu'  => array(
+				'name'  => 'Legal Menu',
+				'specs' => get_legal_demo_menu_specs(),
+			),
+		);
+
+		foreach ( $menu_definitions as $location => $definition ) {
+			if ( $recreate ) {
+				$menu_id = recreate_demo_nav_menu( $definition['name'] );
+				if ( $menu_id > 0 ) {
+					populate_demo_menu_from_specs( $menu_id, $definition['specs'], $page_ids );
+					$assigned_locations[ $location ] = $menu_id;
+				}
+				continue;
+			}
+
+			if ( ! empty( $assigned_locations[ $location ] ) && wp_get_nav_menu_object( (int) $assigned_locations[ $location ] ) ) {
+				continue;
+			}
+
+			$existing = wp_get_nav_menu_object( $definition['name'] );
+			if ( $existing && isset( $existing->term_id ) ) {
+				$menu_id        = (int) $existing->term_id;
+				$existing_items = wp_get_nav_menu_items( $menu_id );
+				if ( empty( $existing_items ) ) {
+					populate_demo_menu_from_specs( $menu_id, $definition['specs'], $page_ids );
+				}
+				$assigned_locations[ $location ] = $menu_id;
+				continue;
+			}
+
+			$created_id = wp_create_nav_menu( $definition['name'] );
+			if ( ! is_wp_error( $created_id ) && $created_id > 0 ) {
+				populate_demo_menu_from_specs( (int) $created_id, $definition['specs'], $page_ids );
+				$assigned_locations[ $location ] = (int) $created_id;
+			}
+		}
+
+		return $assigned_locations;
+	}
+}
+
+if ( ! function_exists( 'ensure_demo_footer_menus' ) ) {
+	/**
+	 * Lazily seed and assign Footer Menu and Legal Menu once if missing in the database.
+	 */
+	function ensure_demo_footer_menus() {
+		if ( ! function_exists( 'get_option' ) || ! function_exists( 'update_option' ) ) {
+			return;
+		}
+		if ( ( function_exists( 'wp_installing' ) && wp_installing() ) || get_option( 'theme_footer_menus_seeded' ) ) {
+			return;
+		}
+		if ( ! function_exists( 'wp_create_nav_menu' ) || ! function_exists( 'wp_get_nav_menu_object' ) ) {
+			return;
+		}
+
+		$page_ids           = seed_demo_pages( array( 'mobile-vas', 'games', 'about', 'advertise', 'circulation', 'terms', 'contact', 'newsletter' ) );
+		$assigned_locations = get_theme_mod( 'nav_menu_locations', array() );
+		if ( ! is_array( $assigned_locations ) ) {
+			$assigned_locations = array();
+		}
+
+		$updated_locations = seed_footer_demo_menus( $page_ids, $assigned_locations, false );
+		if ( $updated_locations !== $assigned_locations ) {
+			set_theme_mod( 'nav_menu_locations', $updated_locations );
+		}
+
+		if ( ! empty( $updated_locations['footer-menu'] ) && ! empty( $updated_locations['legal-menu'] ) ) {
+			update_option( 'theme_footer_menus_seeded', '1', false );
+		}
+	}
+}
+add_action( 'init', 'ensure_demo_footer_menus', 20 );
 
 if ( ! function_exists( 'populate_demo_site_content' ) ) {
 	/**
@@ -625,7 +888,7 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 						<?php
 						echo esc_html(
 							sprintf(
-								__( 'Demo populated successfully: %1$d categories, %2$d pages, and 4 navigation menus assigned (Main Menu, Hamburger Menu, Header Actions, Mobile Header Actions).', 'prothom-alo' ),
+								__( 'Demo populated successfully: %1$d categories, %2$d pages, and 6 navigation menus assigned (Main Menu, Hamburger Menu, Header Actions, Mobile Header Actions, Footer Menu, Legal Menu).', 'prothom-alo' ),
 								$cat_count,
 								$pg_count
 							)
@@ -634,7 +897,7 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					</p>
 				</div>
 			<?php endif; ?>
-			<p><?php esc_html_e( 'Populate Prothom Alo demo categories, subcategories, pages (such as সর্বশেষ), and assign Main Menu, Hamburger Menu, Header Actions, and Mobile Header Actions.', 'prothom-alo' ); ?></p>
+			<p><?php esc_html_e( 'Populate Prothom Alo demo categories, subcategories, pages (such as সর্বশেষ), and assign Main Menu, Hamburger Menu, Header Actions, Mobile Header Actions, Footer Menu, and Legal Menu.', 'prothom-alo' ); ?></p>
 			<?php if ( $last_run ) : ?>
 				<p><strong><?php esc_html_e( 'Last populated:', 'prothom-alo' ); ?></strong> <?php echo esc_html( $last_run ); ?></p>
 			<?php endif; ?>
@@ -666,7 +929,7 @@ if ( ! function_exists( 'render_demo_admin_notice' ) ) {
 		?>
 		<div class="notice notice-info is-dismissible">
 			<p>
-				<?php esc_html_e( 'Prothom Alo demo content is ready to install (categories, pages including সর্বশেষ, and Main / Hamburger / Header Actions / Mobile Header Actions menus).', 'prothom-alo' ); ?>
+				<?php esc_html_e( 'Prothom Alo demo content is ready to install (categories, pages including সর্বশেষ, and Main / Hamburger / Header Actions / Mobile Header Actions / Footer / Legal menus).', 'prothom-alo' ); ?>
 				<a href="<?php echo esc_url( $setup_url ); ?>"><?php esc_html_e( 'Go to Appearance -> Demo Setup', 'prothom-alo' ); ?></a>
 			</p>
 		</div>

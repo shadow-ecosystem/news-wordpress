@@ -15,20 +15,14 @@
 				</a>
 			</div>
 
-			<div class="footer-links-section">
-				<div class="footer-menu-group">
-					<a target="_blank" rel="noopener noreferrer" href="https://nagorik.prothomalo.com/" aria-label="নাগরিক সংবাদ" class="footer-menu-item">নাগরিক সংবাদ</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://www.kishoralo.com/" aria-label="কিশোর আলো" class="footer-menu-item">কিশোর আলো</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://www.bigganchinta.com/" aria-label="বিজ্ঞানচিন্তা" class="footer-menu-item">বিজ্ঞানচিন্তা</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://trust.prothomalo.com/" aria-label="প্রথম আলো ট্রাস্ট" class="footer-menu-item">প্রথম আলো ট্রাস্ট</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://www.bondhushava.com/" aria-label="বন্ধুসভা" class="footer-menu-item">বন্ধুসভা</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://1971.prothomalo.com/" aria-label="চিরন্তন ১৯৭১" class="footer-menu-item">চিরন্তন ১৯৭১</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://epaper.prothomalo.com/" aria-label="ইপেপার" class="footer-menu-item">ইপেপার</a>
-					<a target="_blank" rel="noopener noreferrer" href="https://www.prothoma.com/" aria-label="প্রথমা" class="footer-menu-item">প্রথমা</a>
-					<a target="_self" aria-label="মোবাইল ভ্যাস" href="https://www.prothomalo.com/mobile-vas" class="footer-menu-item">মোবাইল ভ্যাস</a>
-					<a target="_self" aria-label="প্রথম আলো গেমস" href="https://www.prothomalo.com/games" class="footer-menu-item">প্রথম আলো গেমস</a>
+			<?php
+			$footer_menu_items = function_exists( 'get_footer_menu_items' ) ? get_footer_menu_items( 'footer-menu' ) : array();
+			if ( ! empty( $footer_menu_items ) ) :
+				?>
+				<div class="footer-links-section">
+					<?php render_footer_menu_group( $footer_menu_items ); ?>
 				</div>
-			</div>
+			<?php endif; ?>
 		</div>
 
 		<div class="footer-row-secondary">
@@ -192,16 +186,14 @@
 			</div>
 		</div>
 
-		<div class="footer-bottom-nav">
-			<div class="footer-menu-group">
-				<a target="_blank" rel="noopener noreferrer" href="https://prothomalo.com/about" aria-label="আমাদের সম্পর্কে" class="footer-menu-item">আমাদের সম্পর্কে</a>
-				<a target="_blank" rel="noopener noreferrer" href="https://prothomalo.com/advertise" aria-label="বিজ্ঞাপন" class="footer-menu-item">বিজ্ঞাপন</a>
-				<a target="_self" aria-label="সার্কুলেশন" href="https://www.prothomalo.com/circulation" class="footer-menu-item">সার্কুলেশন</a>
-				<a target="_blank" rel="noopener noreferrer" href="https://prothomalo.com/terms" aria-label="নীতি ও শর্ত" class="footer-menu-item">নীতি ও শর্ত</a>
-				<a target="_blank" rel="noopener noreferrer" href="https://prothomalo.com/contact" aria-label="যোগাযোগ" class="footer-menu-item">যোগাযোগ</a>
-				<a target="_blank" rel="noopener noreferrer" href="https://mailchi.mp/prothomalo/prothom-alo-newsletter-landing" aria-label="নিউজলেটার" class="footer-menu-item">নিউজলেটার</a>
+		<?php
+		$legal_menu_items = function_exists( 'get_footer_menu_items' ) ? get_footer_menu_items( 'legal-menu' ) : array();
+		if ( ! empty( $legal_menu_items ) ) :
+			?>
+			<div class="footer-bottom-nav">
+				<?php render_footer_menu_group( $legal_menu_items ); ?>
 			</div>
-		</div>
+		<?php endif; ?>
 
 		<div class="footer-legal-row">
 			<div class="footer-copyright">স্বত্ব © ১৯৯৮-২০২৬ প্রথম আলো</div>

@@ -14,6 +14,8 @@ if ( ! function_exists( 'register_navigation_menus' ) ) {
 				'hamburger'             => __( 'Hamburger Menu', 'prothom-alo' ),
 				'header-actions'        => __( 'Header Actions', 'prothom-alo' ),
 				'mobile-header-actions' => __( 'Mobile Header Actions', 'prothom-alo' ),
+				'footer-menu'           => __( 'Footer Menu', 'prothom-alo' ),
+				'legal-menu'            => __( 'Legal Menu', 'prothom-alo' ),
 			)
 		);
 	}

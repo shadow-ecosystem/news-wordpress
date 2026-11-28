@@ -12,6 +12,7 @@ $theme_modules = array(
 	'/inc/assets.php',
 	'/inc/navigation.php',
 	'/inc/header-navigation.php',
+	'/inc/footer-navigation.php',
 	'/inc/menu-item-fields.php',
 	'/inc/demo-setup.php',
 	'/inc/widgets.php',
