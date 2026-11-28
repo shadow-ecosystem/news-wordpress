@@ -12,6 +12,7 @@
 	var BlockControls = wp.blockEditor.BlockControls;
 	var PanelBody = wp.components.PanelBody;
 	var TextControl = wp.components.TextControl;
+	var SelectControl = wp.components.SelectControl;
 	var CheckboxControl = wp.components.CheckboxControl;
 	var SearchControl = wp.components.SearchControl;
 	var Button = wp.components.Button;
@@ -19,9 +20,37 @@
 	var ToolbarButton = wp.components.ToolbarButton;
 	var Placeholder = wp.components.Placeholder;
 
+	var FALLBACK_VARIANTS = [
+		{ value: 'default', label: 'Default' },
+		{ value: 'variant-a', label: 'Variant A' },
+	];
+
 	function getInitialCollections() {
 		var config = window.themeCollectionWidgetData || {};
 		return Array.isArray( config.collections ) ? config.collections : [];
+	}
+
+	function getVariantChoices() {
+		var config = window.themeCollectionWidgetData || {};
+		if ( Array.isArray( config.variants ) && config.variants.length > 0 ) {
+			return config.variants;
+		}
+		return FALLBACK_VARIANTS;
+	}
+
+	function resolveSelectedVariant( choices, rawVariant ) {
+		var key = String( rawVariant || '' ).trim();
+		var matched = choices.find( function ( item ) {
+			return item.value === key;
+		} );
+		return matched ? matched.value : choices[ 0 ].value;
+	}
+
+	function resolveVariantLabel( choices, key ) {
+		var matched = choices.find( function ( item ) {
+			return item.value === key;
+		} );
+		return matched ? matched.label : 'Default';
 	}
 
 	function filterCollectionsLocal( list, query ) {
@@ -225,6 +254,10 @@
 				type: 'integer',
 				default: 0,
 			},
+			variant: {
+				type: 'string',
+				default: '',
+			},
 		},
 		edit: function ( props ) {
 			var blockProps = useBlockProps();
@@ -235,6 +268,9 @@
 			var sectionUrl = String( attrs.sectionUrl || '' );
 			var openInNewTab = Boolean( attrs.openInNewTab );
 			var limit = Math.max( 0, parseInt( attrs.limit || 0, 10 ) || 0 );
+			var variantChoices = getVariantChoices();
+			var selectedVariant = resolveSelectedVariant( variantChoices, attrs.variant );
+			var resolvedVariantLabel = resolveVariantLabel( variantChoices, selectedVariant );
 
 			var pickerOpenState = useState( false );
 			var isPickerOpen = pickerOpenState[ 0 ];
@@ -307,6 +343,17 @@
 							isPickerOpen ? 'Cancel' : collectionId > 0 ? 'Change' : 'Select'
 						)
 					),
+					el( SelectControl, {
+						label: 'Variant',
+						value: selectedVariant,
+						options: variantChoices,
+						onChange: function ( val ) {
+							props.setAttributes( {
+								variant: val && val !== 'default' ? String( val ) : '',
+							} );
+						},
+						help: 'Choose layout style. Variant A matches the Header Right strip.',
+					} ),
 					el( TextControl, {
 						label: 'Name',
 						value: sectionName,
@@ -367,6 +414,7 @@
 				if ( activeCollection && activeCollection.slug ) {
 					summaryParts.push( activeCollection.slug );
 				}
+				summaryParts.push( 'Variant: ' + resolvedVariantLabel );
 				if ( sectionName ) {
 					summaryParts.push( 'Heading: ' + sectionName );
 				}

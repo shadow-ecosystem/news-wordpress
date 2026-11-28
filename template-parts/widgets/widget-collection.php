@@ -7,6 +7,7 @@
  * - 'title'         (string)
  * - 'section_name'  (string)
  * - 'section_url'   (string)
+ * - 'variant'       (string)
  * - 'items'         (array<int, array<string, mixed>>)
  * - 'visited_ids'   (array<int, int>)
  * - 'is_editor'     (bool)
@@ -20,12 +21,16 @@ $col_title       = isset( $args['title'] ) ? (string) $args['title'] : '';
 $section_name    = isset( $args['section_name'] ) ? trim( (string) $args['section_name'] ) : '';
 $section_url     = isset( $args['section_url'] ) ? trim( (string) $args['section_url'] ) : '';
 $open_in_new_tab = ! empty( $args['open_in_new_tab'] );
+$variant         = function_exists( 'sanitize_collection_widget_variant' )
+	? sanitize_collection_widget_variant( isset( $args['variant'] ) ? (string) $args['variant'] : '' )
+	: 'default';
+$variant_class   = 'is-' . sanitize_html_class( $variant );
 $link_target     = $open_in_new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
 
 if ( $collection_id <= 0 ) :
 	if ( $is_editor ) :
 		?>
-		<div class="theme-widget theme-widget-collection is-empty">
+		<div class="theme-widget theme-widget-collection is-empty <?php echo esc_attr( $variant_class ); ?>" data-variant="<?php echo esc_attr( $variant ); ?>">
 			<p><?php esc_html_e( 'Select a collection to display on this page.', 'prothom-alo' ); ?></p>
 		</div>
 		<?php
@@ -36,7 +41,7 @@ endif;
 if ( empty( $items ) ) :
 	if ( $is_editor ) :
 		?>
-		<div class="theme-widget theme-widget-collection is-empty" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+		<div class="theme-widget theme-widget-collection is-empty <?php echo esc_attr( $variant_class ); ?>" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>" data-variant="<?php echo esc_attr( $variant ); ?>">
 			<?php if ( '' !== $section_name ) : ?>
 				<div class="collection-widget-header">
 					<h2 class="collection-widget-heading">
@@ -65,7 +70,7 @@ if ( empty( $items ) ) :
 	return;
 endif;
 ?>
-<section class="theme-widget theme-widget-collection" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>">
+<section class="theme-widget theme-widget-collection <?php echo esc_attr( $variant_class ); ?>" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>" data-variant="<?php echo esc_attr( $variant ); ?>">
 	<?php if ( '' !== $section_name ) : ?>
 		<div class="collection-widget-header">
 			<h2 class="collection-widget-heading">

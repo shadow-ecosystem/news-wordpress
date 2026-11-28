@@ -182,12 +182,63 @@ if ( ! function_exists( 'render_embedded_collection_widget' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_collection_widget_variants' ) ) {
+	/**
+	 * Return registered display variant keys mapped to labels for the Collection block and widget.
+	 *
+	 * @return array<string, string>
+	 */
+	function get_collection_widget_variants() {
+		return array(
+			'default'   => __( 'Default', 'prothom-alo' ),
+			'variant-a' => __( 'Variant A', 'prothom-alo' ),
+		);
+	}
+}
+
+if ( ! function_exists( 'get_collection_widget_variant_choices' ) ) {
+	/**
+	 * Format registered Collection display variants as option objects for the Block Editor.
+	 *
+	 * @return array<int, array{value:string,label:string}>
+	 */
+	function get_collection_widget_variant_choices() {
+		$choices = array();
+		foreach ( get_collection_widget_variants() as $key => $label ) {
+			$choices[] = array(
+				'value' => (string) $key,
+				'label' => (string) $label,
+			);
+		}
+
+		return $choices;
+	}
+}
+
+if ( ! function_exists( 'sanitize_collection_widget_variant' ) ) {
+	/**
+	 * Validate and normalize a Collection display variant key, falling back to 'default'.
+	 *
+	 * @param string $variant Raw variant slug.
+	 * @return string
+	 */
+	function sanitize_collection_widget_variant( $variant ) {
+		$clean    = sanitize_key( (string) $variant );
+		$variants = get_collection_widget_variants();
+		if ( '' !== $clean && isset( $variants[ $clean ] ) ) {
+			return $clean;
+		}
+
+		return 'default';
+	}
+}
+
 if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 	/**
-	 * Render a selected Collection with optional heading name, URL, limit, and cycle protection.
+	 * Render a selected Collection with optional heading name, URL, limit, variant, and cycle protection.
 	 *
 	 * @param int                  $collection_id Collection post ID.
-	 * @param array<string, mixed> $options       Optional display settings ('sectionName', 'sectionUrl', 'limit').
+	 * @param array<string, mixed> $options       Optional display settings ('sectionName', 'sectionUrl', 'limit', 'variant').
 	 * @param array<int, int>      $visited_ids   Recursion guard for nested collections.
 	 * @return string
 	 */
@@ -207,6 +258,7 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 		$section_url     = isset( $options['sectionUrl'] ) ? esc_url_raw( trim( (string) $options['sectionUrl'] ) ) : '';
 		$open_in_new_tab = ! empty( $options['openInNewTab'] );
 		$limit           = isset( $options['limit'] ) ? absint( $options['limit'] ) : 0;
+		$variant         = sanitize_collection_widget_variant( isset( $options['variant'] ) ? (string) $options['variant'] : '' );
 
 		if ( $collection_id <= 0 ) {
 			ob_start();
@@ -219,6 +271,7 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 					'section_name'    => $section_name,
 					'section_url'     => $section_url,
 					'open_in_new_tab' => $open_in_new_tab,
+					'variant'         => $variant,
 					'items'           => array(),
 					'visited_ids'     => $visited_ids,
 					'is_editor'       => $is_editor,
@@ -261,6 +314,7 @@ if ( ! function_exists( 'render_collection_widget_markup' ) ) {
 					'section_name'    => $section_name,
 					'section_url'     => $section_url,
 					'open_in_new_tab' => $open_in_new_tab,
+					'variant'         => $variant,
 					'items'           => $items,
 					'visited_ids'     => $visited_ids,
 					'is_editor'       => $is_editor,
@@ -291,6 +345,7 @@ if ( ! function_exists( 'render_collection_widget_block' ) ) {
 				'sectionUrl'   => isset( $attrs['sectionUrl'] ) ? (string) $attrs['sectionUrl'] : '',
 				'openInNewTab' => ! empty( $attrs['openInNewTab'] ),
 				'limit'        => isset( $attrs['limit'] ) ? absint( $attrs['limit'] ) : 0,
+				'variant'      => isset( $attrs['variant'] ) ? (string) $attrs['variant'] : '',
 			),
 			array()
 		);
@@ -366,6 +421,10 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 						'type'    => 'integer',
 						'default' => 0,
 					),
+					'variant'         => array(
+						'type'    => 'string',
+						'default' => '',
+					),
 				),
 				'render_callback' => 'render_collection_widget_block',
 			)
@@ -392,6 +451,7 @@ if ( ! function_exists( 'localize_collection_widget_block_data' ) ) {
 			'themeCollectionWidgetData',
 			array(
 				'collections' => get_collection_widget_choices( '', 50 ),
+				'variants'    => get_collection_widget_variant_choices(),
 				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
 				'nonce'       => wp_create_nonce( 'theme_collection_widget_search' ),
 			)
@@ -458,6 +518,7 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 					'sectionUrl'   => isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '',
 					'openInNewTab' => ! empty( $instance['open_in_new_tab'] ),
 					'limit'        => isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0,
+					'variant'      => isset( $instance['variant'] ) ? (string) $instance['variant'] : '',
 				),
 				array()
 			);
@@ -471,17 +532,19 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		}
 
 		/**
-		 * Output Collection selector, Name, URL, and Limit inputs in the widget admin form.
+		 * Output Collection selector, Variant, Name, URL, and Limit inputs in the widget admin form.
 		 *
 		 * @param array $instance Current widget settings.
 		 */
 		public function form( $instance ) {
 			$selected_id     = ! empty( $instance['collection_id'] ) ? absint( $instance['collection_id'] ) : 0;
+			$selected_var    = sanitize_collection_widget_variant( isset( $instance['variant'] ) ? (string) $instance['variant'] : '' );
 			$section_name    = isset( $instance['section_name'] ) ? (string) $instance['section_name'] : '';
 			$section_url     = isset( $instance['section_url'] ) ? (string) $instance['section_url'] : '';
 			$open_in_new_tab = ! empty( $instance['open_in_new_tab'] );
 			$limit           = isset( $instance['limit'] ) ? absint( $instance['limit'] ) : 0;
 			$choices         = get_collection_widget_choices( '', 50 );
+			$variants        = get_collection_widget_variants();
 			?>
 			<p>
 				<label for="<?php echo esc_attr( $this->get_field_id( 'collection_id' ) ); ?>"><?php esc_html_e( 'Collection:', 'prothom-alo' ); ?></label>
@@ -490,6 +553,16 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 					<?php foreach ( $choices as $choice ) : ?>
 						<option value="<?php echo esc_attr( (string) $choice['id'] ); ?>" <?php selected( $selected_id, $choice['id'] ); ?>>
 							<?php echo esc_html( $choice['title'] . ' (' . $choice['slug'] . ')' ); ?>
+						</option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+			<p>
+				<label for="<?php echo esc_attr( $this->get_field_id( 'variant' ) ); ?>"><?php esc_html_e( 'Variant:', 'prothom-alo' ); ?></label>
+				<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'variant' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'variant' ) ); ?>">
+					<?php foreach ( $variants as $var_key => $var_label ) : ?>
+						<option value="<?php echo esc_attr( $var_key ); ?>" <?php selected( $selected_var, $var_key ); ?>>
+							<?php echo esc_html( $var_label ); ?>
 						</option>
 					<?php endforeach; ?>
 				</select>
@@ -518,11 +591,12 @@ if ( ! class_exists( 'Collection_Widget' ) ) {
 		 *
 		 * @param array $new_instance Incoming widget settings.
 		 * @param array $old_instance Previous widget settings.
-		 * @return array{collection_id:int,section_name:string,section_url:string,open_in_new_tab:bool,limit:int}
+		 * @return array{collection_id:int,variant:string,section_name:string,section_url:string,open_in_new_tab:bool,limit:int}
 		 */
 		public function update( $new_instance, $old_instance ) {
 			return array(
 				'collection_id'   => ! empty( $new_instance['collection_id'] ) ? absint( $new_instance['collection_id'] ) : 0,
+				'variant'         => sanitize_collection_widget_variant( isset( $new_instance['variant'] ) ? (string) $new_instance['variant'] : '' ),
 				'section_name'    => isset( $new_instance['section_name'] ) ? sanitize_text_field( (string) $new_instance['section_name'] ) : '',
 				'section_url'     => isset( $new_instance['section_url'] ) ? esc_url_raw( trim( (string) $new_instance['section_url'] ) ) : '',
 				'open_in_new_tab' => ! empty( $new_instance['open_in_new_tab'] ),
