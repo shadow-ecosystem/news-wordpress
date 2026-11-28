@@ -100,3 +100,63 @@ if ( ! function_exists( 'expose_media_source_in_js' ) ) {
 	}
 }
 add_filter( 'wp_prepare_attachment_for_js', 'expose_media_source_in_js', 10, 3 );
+
+if ( ! function_exists( 'enqueue_media_source_assets' ) ) {
+	/**
+	 * Enqueue the JS/CSS that positions the Source field immediately after Caption in Media modals and edit screens.
+	 */
+	function enqueue_media_source_assets() {
+		if ( ! is_admin() ) {
+			return;
+		}
+
+		$css_rel = '/assets/css/media-source-field.css';
+		$css_abs = get_template_directory() . $css_rel;
+		if ( file_exists( $css_abs ) ) {
+			wp_enqueue_style(
+				'theme-media-source-field',
+				get_template_directory_uri() . $css_rel,
+				array(),
+				(string) filemtime( $css_abs )
+			);
+		}
+
+		$js_rel = '/assets/js/media-source-field.js';
+		$js_abs = get_template_directory() . $js_rel;
+		if ( file_exists( $js_abs ) ) {
+			if ( wp_script_is( 'theme-media-source-field', 'enqueued' ) ) {
+				return;
+			}
+			$deps = wp_script_is( 'media-views', 'registered' ) ? array( 'media-views' ) : array();
+			wp_enqueue_script(
+				'theme-media-source-field',
+				get_template_directory_uri() . $js_rel,
+				$deps,
+				(string) filemtime( $js_abs ),
+				true
+			);
+			wp_localize_script(
+				'theme-media-source-field',
+				'themeMediaSourceConfig',
+				array(
+					'label' => __( 'Source', 'prothom-alo' ),
+				)
+			);
+		}
+	}
+}
+add_action( 'wp_enqueue_media', 'enqueue_media_source_assets' );
+
+if ( ! function_exists( 'enqueue_media_source_attachment_screen_assets' ) ) {
+	/**
+	 * Ensure the Source positioning assets also load on Classic Media attachment edit screens.
+	 */
+	function enqueue_media_source_attachment_screen_assets() {
+		if ( ! function_exists( 'get_current_admin_editor_post_type' ) || 'attachment' !== get_current_admin_editor_post_type() ) {
+			return;
+		}
+
+		enqueue_media_source_assets();
+	}
+}
+add_action( 'admin_enqueue_scripts', 'enqueue_media_source_attachment_screen_assets' );

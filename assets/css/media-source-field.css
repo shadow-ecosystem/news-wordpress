@@ -1,0 +1,27 @@
+/* Media Library Selector Source field placement and progressive compat hiding. */
+
+.theme-media-source-enhanced .compat-attachment-fields .compat-field-theme_media_source {
+	display: none;
+}
+
+.theme-media-source-setting::after {
+	content: "";
+	display: table;
+	clear: both;
+}
+
+.theme-classic-media-source-wrap {
+	margin: 10px 0 12px;
+}
+
+.theme-classic-media-source-wrap label {
+	display: inline-block;
+	margin-bottom: 4px;
+	font-weight: 600;
+}
+
+.theme-classic-media-source-wrap input[type="text"] {
+	width: 100%;
+	max-width: 100%;
+	box-sizing: border-box;
+}
