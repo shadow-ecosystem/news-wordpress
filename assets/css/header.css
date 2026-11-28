@@ -1118,6 +1118,22 @@ body.admin-bar .site-header.headroom--unpinned {
 		display: inline-flex;
 	}
 
+	.header-action-item.no-icon.header-action-epaper,
+	.header-action-item.no-icon.header-action-eng {
+		grid-template-columns: auto;
+	}
+
+	.header-action-item.no-icon.header-action-search .header-action-search-label {
+		display: inline;
+	}
+
+	.header-action-item.no-icon .header-action-login-link,
+	.header-action-item.no-icon .header-action-search-inner,
+	.header-mobile-login.no-icon,
+	.header-mobile-action-link.no-icon {
+		gap: 0;
+	}
+
 	.header-action-item.is-mobile-visible:not(:has(~ .is-mobile-visible)) {
 		border-right: var(--border);
 	}
@@ -1513,6 +1529,16 @@ body.admin-bar .site-header.headroom--unpinned {
 		display: none;
 	}
 
+	.header-action-item.no-icon.header-action-epaper,
+	.header-action-item.no-icon.header-action-eng {
+		grid-template-columns: auto;
+	}
+
+	.header-action-item.no-icon .header-action-login-link,
+	.header-action-item.no-icon .header-action-search-inner {
+		gap: 0;
+	}
+
 	.header-action-hamburger {
 		height: 55px;
 		width: 40px;
@@ -1647,7 +1673,6 @@ body.admin-bar .site-header.headroom--unpinned {
 	}
 }
 
-/* Preview Scroll Canvas Below Header */
 .demo-page-body {
 	max-width: 1248px;
 	margin: 28px auto 64px;
@@ -1661,12 +1686,4 @@ body.admin-bar .site-header.headroom--unpinned {
 	.demo-page-body {
 		padding: 0;
 	}
-}
-
-.demo-scroll-strip {
-	margin-top: 24px;
-	padding: 20px;
-	border: 1px dashed var(--black20);
-	border-radius: 4px;
-	background-color: #fafafa;
 }

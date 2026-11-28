@@ -505,29 +505,21 @@ if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 		// 3. Header Actions ('header-actions')
 		$actions_menu_id = recreate_demo_nav_menu( 'Header Actions' );
 		if ( $actions_menu_id > 0 ) {
-			$search_id = create_demo_menu_item( $actions_menu_id, 'খুঁজুন', 'custom', 0, '', home_url( '/?s=' ) );
-			if ( $search_id > 0 ) {
-				update_post_meta( $search_id, '_theme_action_icon', 'search' );
-			}
+			create_demo_menu_item( $actions_menu_id, 'খুঁজুন', 'custom', 0, '', home_url( '/?s=' ) );
 
-			$epaper_id = ! empty( $page_ids['epaper'] )
-				? create_demo_menu_item( $actions_menu_id, 'ই-পেপার', 'post_type', $page_ids['epaper'], 'page' )
-				: create_demo_menu_item( $actions_menu_id, 'ই-পেপার', 'custom', 0, '', '#epaper' );
-			if ( $epaper_id > 0 ) {
-				update_post_meta( $epaper_id, '_theme_action_icon', 'epaper' );
+			if ( ! empty( $page_ids['epaper'] ) ) {
+				create_demo_menu_item( $actions_menu_id, 'ই-পেপার', 'post_type', $page_ids['epaper'], 'page' );
+			} else {
+				create_demo_menu_item( $actions_menu_id, 'ই-পেপার', 'custom', 0, '', '#epaper' );
 			}
 
 			$eng_id = create_demo_menu_item( $actions_menu_id, 'Eng', 'custom', 0, '', 'https://en.prothomalo.com' );
 			if ( $eng_id > 0 ) {
-				update_post_meta( $eng_id, '_theme_action_icon', 'globe' );
 				update_post_meta( $eng_id, '_theme_menu_bg_color', '#fbe9e7' );
 				update_post_meta( $eng_id, '_theme_action_mobile_visibility', 'both' );
 			}
 
-			$login_id = create_demo_menu_item( $actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );
-			if ( $login_id > 0 ) {
-				update_post_meta( $login_id, '_theme_action_icon', 'user' );
-			}
+			create_demo_menu_item( $actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );
 
 			$assigned_locations['header-actions'] = $actions_menu_id;
 		}
@@ -535,15 +527,8 @@ if ( ! function_exists( 'seed_demo_navigation_menus' ) ) {
 		// 4. Mobile Header Actions ('mobile-header-actions')
 		$mobile_actions_menu_id = recreate_demo_nav_menu( 'Mobile Header Actions' );
 		if ( $mobile_actions_menu_id > 0 ) {
-			$mobile_search_id = create_demo_menu_item( $mobile_actions_menu_id, 'খুঁজুন', 'custom', 0, '', home_url( '/?s=' ) );
-			if ( $mobile_search_id > 0 ) {
-				update_post_meta( $mobile_search_id, '_theme_action_icon', 'search' );
-			}
-
-			$mobile_login_id = create_demo_menu_item( $mobile_actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );
-			if ( $mobile_login_id > 0 ) {
-				update_post_meta( $mobile_login_id, '_theme_action_icon', 'user' );
-			}
+			create_demo_menu_item( $mobile_actions_menu_id, 'খুঁজুন', 'custom', 0, '', home_url( '/?s=' ) );
+			create_demo_menu_item( $mobile_actions_menu_id, 'Login', 'custom', 0, '', wp_login_url() );
 
 			$assigned_locations['mobile-header-actions'] = $mobile_actions_menu_id;
 		}

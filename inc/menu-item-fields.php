@@ -107,11 +107,10 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 	 * Retrieve sanitized color and Header Action meta settings for any menu item.
 	 *
 	 * @param int $item_id Navigation menu item ID.
-	 * @return array{bg_color:string,text_color:string,icon:string,custom_icon_id:int,visibility:string}
+	 * @return array{bg_color:string,text_color:string,custom_icon_id:int,visibility:string}
 	 */
 	function get_menu_item_action_settings( $item_id ) {
-		$item_id       = absint( $item_id );
-		$allowed_icons = array( 'auto', 'none', 'search', 'epaper', 'globe', 'user', 'custom' );
+		$item_id = absint( $item_id );
 
 		$raw_bg = (string) get_post_meta( $item_id, '_theme_menu_bg_color', true );
 		if ( '' === $raw_bg ) {
@@ -120,7 +119,6 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 
 		$bg_color   = normalize_action_hex_color( $raw_bg );
 		$text_color = normalize_action_hex_color( (string) get_post_meta( $item_id, '_theme_menu_text_color', true ) );
-		$icon       = (string) get_post_meta( $item_id, '_theme_action_icon', true );
 		$custom_id  = absint( get_post_meta( $item_id, '_theme_action_custom_icon_id', true ) );
 		$raw_vis    = (string) get_post_meta( $item_id, '_theme_action_mobile_visibility', true );
 
@@ -139,7 +137,6 @@ if ( ! function_exists( 'get_menu_item_action_settings' ) ) {
 		return array(
 			'bg_color'       => $bg_color ? $bg_color : '',
 			'text_color'     => $text_color ? $text_color : '',
-			'icon'           => in_array( $icon, $allowed_icons, true ) ? $icon : 'auto',
 			'custom_icon_id' => $custom_id,
 			'visibility'     => $visibility,
 		);
@@ -211,15 +208,7 @@ if ( ! function_exists( 'render_action_menu_item_fields' ) ) {
 			: '';
 		$has_svg     = ( '' !== $svg_preview );
 
-		$effective_vis = $settings['visibility'];
-		if ( '' === $effective_vis ) {
-			$raw_classes   = isset( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
-			$detected_role = function_exists( 'detect_action_icon_from_item' ) && isset( $item->title )
-				? detect_action_icon_from_item( (string) $item->title, isset( $item->url ) ? (string) $item->url : '', $raw_classes )
-				: 'none';
-			$is_globe_item = ( 'globe' === $settings['icon'] ) || ( 'auto' === $settings['icon'] && 'globe' === $detected_role );
-			$effective_vis = $is_globe_item ? 'both' : 'desktop';
-		}
+		$effective_vis = '' !== $settings['visibility'] ? $settings['visibility'] : 'desktop';
 		?>
 		<div class="theme-action-fields description description-wide" style="margin: 10px 0; padding: 10px; border: 1px solid #dcdcde; background: #f9f9f9;">
 			<strong style="display: block; margin-bottom: 6px;">

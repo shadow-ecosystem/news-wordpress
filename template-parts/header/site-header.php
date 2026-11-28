@@ -4,7 +4,7 @@
  */
 
 $header_actions = function_exists( 'get_header_action_items' ) ? get_header_action_items() : array();
-$mobile_actions = function_exists( 'get_mobile_header_action_items' ) ? get_mobile_header_action_items( $header_actions ) : array();
+$mobile_actions = function_exists( 'get_mobile_header_action_items' ) ? get_mobile_header_action_items() : array();
 $sticky_enabled = ( function_exists( 'is_sticky_header_enabled' ) ? is_sticky_header_enabled() : false ) ? '1' : '0';
 ?>
 <div class="header-headroom-wrap" data-sticky-header="<?php echo esc_attr( $sticky_enabled ); ?>">

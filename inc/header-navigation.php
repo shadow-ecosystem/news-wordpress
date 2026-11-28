@@ -73,56 +73,25 @@ if ( ! class_exists( 'Main_Menu_Walker' ) && class_exists( 'Walker_Nav_Menu' ) )
 	}
 }
 
-if ( ! function_exists( 'get_default_primary_menu_items' ) ) {
-	/**
-	 * Fallback navigation items used only before a Main Menu is assigned in WP Admin.
-	 *
-	 * @return array<int, array{title:string,url:string}>
-	 */
-	function get_default_primary_menu_items() {
-		return array(
-			array( 'title' => 'সর্বশেষ', 'url' => '#latest' ),
-			array( 'title' => 'বাংলাদেশ', 'url' => '#bangladesh' ),
-			array( 'title' => 'রাজনীতি', 'url' => '#politics' ),
-			array( 'title' => 'বিশ্ব', 'url' => '#world' ),
-			array( 'title' => 'বাণিজ্য', 'url' => '#business' ),
-			array( 'title' => 'মতামত', 'url' => '#opinion' ),
-			array( 'title' => 'খেলা', 'url' => '#sports' ),
-			array( 'title' => 'বিনোদন', 'url' => '#entertainment' ),
-			array( 'title' => 'চাকরি', 'url' => '#jobs' ),
-			array( 'title' => 'জীবনযাপন', 'url' => '#lifestyle' ),
-			array( 'title' => 'ভিডিও', 'url' => '#video' ),
-		);
-	}
-}
-
 if ( ! function_exists( 'render_primary_menu' ) ) {
 	/**
-	 * Render the horizontal Main Menu inside the site header.
+	 * Render the horizontal Main Menu inside the site header when assigned.
 	 */
 	function render_primary_menu() {
-		if ( has_nav_menu( 'primary' ) && class_exists( 'Main_Menu_Walker' ) ) {
-			wp_nav_menu(
-				array(
-					'theme_location' => 'primary',
-					'container'      => false,
-					'menu_class'     => 'header-main-nav-list',
-					'depth'          => 1,
-					'fallback_cb'    => false,
-					'walker'         => new Main_Menu_Walker(),
-				)
-			);
+		if ( ! has_nav_menu( 'primary' ) || ! class_exists( 'Main_Menu_Walker' ) ) {
 			return;
 		}
 
-		$items = get_default_primary_menu_items();
-		echo '<ul class="header-main-nav-list">';
-		foreach ( $items as $item ) {
-			echo '<li class="header-main-nav-item"><div>';
-			echo '<a class="header-main-nav-link" href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['title'] ) . '</a>';
-			echo '</div></li>';
-		}
-		echo '</ul>';
+		wp_nav_menu(
+			array(
+				'theme_location' => 'primary',
+				'container'      => false,
+				'menu_class'     => 'header-main-nav-list',
+				'depth'          => 1,
+				'fallback_cb'    => false,
+				'walker'         => new Main_Menu_Walker(),
+			)
+		);
 	}
 }
 
@@ -153,256 +122,6 @@ if ( ! function_exists( 'normalize_drawer_menu_entry' ) ) {
 	}
 }
 
-if ( ! function_exists( 'get_default_hamburger_sections' ) ) {
-	/**
-	 * Fallback quick links and grouped categories when Hamburger Menu is unassigned.
-	 *
-	 * @return array{quick_links:array,category_rows:array}
-	 */
-	function get_default_hamburger_sections() {
-		$quick_raw = array(
-			array( 'প্রচ্ছদ', '#home' ),
-			array( 'সর্বশেষ', '#latest' ),
-			array( 'রাজনীতি', '#politics' ),
-			array( 'রস+আলো', '#rosh-alo' ),
-			array( 'ছবি', '#photo' ),
-			array( 'ভিডিও', '#video' ),
-			array( 'হালফ্যাশন', '#haalfashion' ),
-		);
-
-		$quick_links = array();
-		foreach ( $quick_raw as $entry ) {
-			$quick_links[] = array(
-				'title'       => $entry[0],
-				'url'         => $entry[1],
-				'target'      => '',
-				'rel'         => '',
-				'attr_title'  => '',
-				'bg_color'    => '',
-				'text_color'  => '',
-				'is_unlinked' => false,
-			);
-		}
-
-		$categories_raw = array(
-			array(
-				'title'    => 'বাংলাদেশ',
-				'url'      => '#bangladesh',
-				'children' => array(
-					array( 'রাজধানী', '#capital' ),
-					array( 'জেলা', '#district' ),
-					array( 'করোনাভাইরাস', '#coronavirus' ),
-					array( 'পরিবেশ', '#environment' ),
-					array( 'অপরাধ', '#crime' ),
-				),
-			),
-			array(
-				'title'    => 'বিশ্ব',
-				'url'      => '#world',
-				'children' => array(
-					array( 'ইরান যুদ্ধ', '#iran-war' ),
-					array( 'ভারত', '#india' ),
-					array( 'পাকিস্তান', '#pakistan' ),
-					array( 'চীন', '#china' ),
-					array( 'মধ্যপ্রাচ্য', '#middle-east' ),
-					array( 'যুক্তরাষ্ট্র', '#usa' ),
-					array( 'এশিয়া', '#asia' ),
-					array( 'ইউরোপ', '#europe' ),
-					array( 'আফ্রিকা', '#africa' ),
-					array( 'লাতিন আমেরিকা', '#latin-america' ),
-				),
-			),
-			array(
-				'title'    => 'মতামত',
-				'url'      => '#opinion',
-				'children' => array(
-					array( 'সম্পাদকীয়', '#editorial' ),
-					array( 'কলাম', '#column' ),
-					array( 'সাক্ষাৎকার', '#interview' ),
-					array( 'স্মরণ', '#memory' ),
-					array( 'প্রতিক্রিয়া', '#reaction' ),
-					array( 'চিঠি', '#letters' ),
-				),
-			),
-			array(
-				'title'    => 'বাণিজ্য',
-				'url'      => '#business',
-				'children' => array(
-					array( 'শেয়ারবাজার', '#stock' ),
-					array( 'ব্যাংক', '#bank' ),
-					array( 'শিল্প', '#industry' ),
-					array( 'অর্থনীতি', '#economy' ),
-					array( 'বিশ্ববাণিজ্য', '#global-trade' ),
-					array( 'বিশ্লেষণ', '#analysis' ),
-					array( 'আপনার টাকা', '#your-money' ),
-					array( 'উদ্যোক্তা', '#entrepreneur' ),
-					array( 'করপোরেট সংবাদ', '#corporate' ),
-					array( 'বাজেট ২০২৬–২৭', '#budget' ),
-					array( 'হাটবাজার', '#hatbajar' ),
-				),
-			),
-			array(
-				'title'    => 'বিনোদন',
-				'url'      => '#entertainment',
-				'children' => array(
-					array( 'টেলিভিশন', '#tv' ),
-					array( 'ওটিটি', '#ott' ),
-					array( 'ঢালিউড', '#dhallywood' ),
-					array( 'টালিউড', '#tollywood' ),
-					array( 'বলিউড', '#bollywood' ),
-					array( 'হলিউড', '#hollywood' ),
-					array( 'বিশ্ব চলচ্চিত্র', '#world-cinema' ),
-					array( 'গান', '#music' ),
-					array( 'নাটক', '#drama' ),
-					array( 'আলাপন', '#alapon' ),
-				),
-			),
-			array(
-				'title'    => 'জীবনযাপন',
-				'url'      => '#lifestyle',
-				'children' => array(
-					array( 'ভ্রমণ', '#travel' ),
-					array( 'সম্পর্ক', '#relation' ),
-					array( 'সুস্থতা', '#wellness' ),
-					array( 'রাশি', '#horoscope' ),
-					array( 'ফ্যাশন', '#fashion' ),
-					array( 'স্টাইল', '#style' ),
-					array( 'রূপচর্চা', '#beauty' ),
-					array( 'গৃহসজ্জা', '#home-decor' ),
-					array( 'রসনা', '#roshona' ),
-					array( 'কেনাকাটা', '#shopping' ),
-				),
-			),
-			array(
-				'title'    => 'চাকরি',
-				'url'      => '#jobs',
-				'children' => array(
-					array( 'খবর', '#jobs-news' ),
-					array( 'নিয়োগ', '#recruitment' ),
-					array( 'পরামর্শ', '#career-advice' ),
-					array( 'সাক্ষাৎকার', '#jobs-interview' ),
-				),
-			),
-			array(
-				'title'    => 'খেলা',
-				'url'      => '#sports',
-				'children' => array(
-					array( 'ক্রিকেট', '#cricket' ),
-					array( 'ফুটবল', '#football' ),
-					array( 'টেনিস', '#tennis' ),
-					array( 'অন্য খেলা', '#other-sports' ),
-					array( 'সাক্ষাৎকার', '#sports-interview' ),
-					array( 'ফটো ফিচার', '#photo-feature' ),
-					array( 'কুইজ', '#quiz' ),
-					array( 'সাত রং', '#saat-rong' ),
-					array( 'ভিডিও', '#sports-video' ),
-					array( 'আজকের খেলা', '#today-match' ),
-				),
-			),
-			array(
-				'title'    => 'প্রযুক্তি',
-				'url'      => '#tech',
-				'children' => array(
-					array( 'গ্যাজেট', '#gadgets' ),
-					array( 'টিপস', '#tips' ),
-					array( 'বিজ্ঞান', '#science' ),
-					array( 'অটোমোবাইল', '#auto' ),
-					array( 'সাইবার–জগৎ', '#cyber' ),
-					array( 'ফ্রিল্যান্সিং', '#freelancing' ),
-					array( 'এআই', '#ai' ),
-					array( 'কুইজ', '#tech-quiz' ),
-				),
-			),
-			array(
-				'title'    => 'শিক্ষা',
-				'url'      => '#education',
-				'children' => array(
-					array( 'ভর্তি', '#admission' ),
-					array( 'পরীক্ষা', '#exam' ),
-					array( 'বৃত্তি', '#scholarship' ),
-					array( 'পড়াশোনা', '#study' ),
-					array( 'উচ্চশিক্ষা', '#higher-education' ),
-					array( 'ক্যাম্পাস', '#campus' ),
-					array( 'গণিত ইশকুল', '#math-school' ),
-				),
-			),
-			array(
-				'title'    => 'ধর্ম',
-				'url'      => '#religion',
-				'children' => array(
-					array( 'ইসলাম', '#islam' ),
-					array( 'সনাতন', '#sanatan' ),
-					array( 'বৌদ্ধ', '#buddhism' ),
-					array( 'খ্রিষ্টান', '#christianity' ),
-				),
-			),
-			array(
-				'title'    => 'অন্য আলো',
-				'url'      => '#onno-alo',
-				'children' => array(
-					array( 'কবিতা', '#poem' ),
-					array( 'গল্প', '#stories' ),
-					array( 'নিবন্ধ', '#treatise' ),
-					array( 'বইপত্র', '#books' ),
-					array( 'শিল্পকলা', '#arts' ),
-					array( 'সাক্ষাৎকার', '#onnoalo-interview' ),
-					array( 'ভ্রমণ', '#onnoalo-travel' ),
-					array( 'অন্যান্য', '#others' ),
-					array( 'অনুবাদ', '#translation' ),
-					array( 'মুক্ত গদ্য', '#prose' ),
-					array( 'শিশু-কিশোর', '#children' ),
-				),
-			),
-			array(
-				'title'    => 'আরও',
-				'url'      => '',
-				'children' => array(
-					array( 'গোলটেবিল', '#roundtable' ),
-					array( 'বিশেষ সংখ্যা', '#special' ),
-					array( 'অনলাইন ভোট', '#poll' ),
-					array( 'প্রতিষ্ঠাবার্ষিকী', '#anniversary' ),
-					array( 'একটু থামুন', '#fun' ),
-					array( 'গেমস', '#games' ),
-				),
-			),
-		);
-
-		$category_rows = array();
-		foreach ( $categories_raw as $cat ) {
-			$sublinks = array();
-			foreach ( $cat['children'] as $child ) {
-				$sublinks[] = array(
-					'title'       => $child[0],
-					'url'         => $child[1],
-					'target'      => '',
-					'rel'         => '',
-					'attr_title'  => '',
-					'bg_color'    => '',
-					'text_color'  => '',
-					'is_unlinked' => false,
-				);
-			}
-
-			$category_rows[] = array(
-				'title'          => $cat['title'],
-				'url'            => $cat['url'],
-				'target'         => '',
-				'rel'            => '',
-				'attr_title'     => '',
-				'bg_color'       => '',
-				'text_color'     => '',
-				'is_placeholder' => '' === $cat['url'],
-				'children'       => $sublinks,
-			);
-		}
-
-		return array(
-			'quick_links'   => $quick_links,
-			'category_rows' => $category_rows,
-		);
-	}
-}
-
 if ( ! function_exists( 'get_hamburger_menu_sections' ) ) {
 	/**
 	 * Partition the Hamburger Menu into childless horizontal quick links and category accordion rows.
@@ -412,7 +131,10 @@ if ( ! function_exists( 'get_hamburger_menu_sections' ) ) {
 	function get_hamburger_menu_sections() {
 		$locations = get_nav_menu_locations();
 		if ( empty( $locations['hamburger'] ) ) {
-			return get_default_hamburger_sections();
+			return array(
+				'quick_links'   => array(),
+				'category_rows' => array(),
+			);
 		}
 
 		$items = wp_get_nav_menu_items(
@@ -516,85 +238,6 @@ if ( ! function_exists( 'detect_action_icon_from_item' ) ) {
 	}
 }
 
-if ( ! function_exists( 'get_default_header_action_items' ) ) {
-	/**
-	 * Fallback action bar items before a Header Actions menu is assigned.
-	 *
-	 * @return array<int, array>
-	 */
-	function get_default_header_action_items() {
-		$login_url = is_user_logged_in() ? get_edit_profile_url() : wp_login_url();
-
-		return array(
-			array(
-				'title'           => 'খুঁজুন',
-				'url'             => home_url( '/?s=' ),
-				'target'          => '',
-				'rel'             => '',
-				'attr_title'      => '',
-				'classes'         => array(),
-				'icon_key'        => 'search',
-				'custom_icon_id'  => 0,
-				'bg_color'        => '',
-				'text_color'      => '',
-				'desktop_visible' => true,
-				'mobile_visible'  => false,
-				'role'            => 'search',
-				'utility_type'    => 'search',
-			),
-			array(
-				'title'           => 'ই-পেপার',
-				'url'             => '#epaper',
-				'target'          => '',
-				'rel'             => '',
-				'attr_title'      => '',
-				'classes'         => array(),
-				'icon_key'        => 'epaper',
-				'custom_icon_id'  => 0,
-				'bg_color'        => '',
-				'text_color'      => '',
-				'desktop_visible' => true,
-				'mobile_visible'  => false,
-				'role'            => 'epaper',
-				'utility_type'    => 'epaper',
-			),
-			array(
-				'title'                 => 'Eng',
-				'url'                   => '#english',
-				'target'                => '',
-				'rel'                   => '',
-				'attr_title'            => '',
-				'classes'               => array(),
-				'icon_key'              => 'globe',
-				'custom_icon_id'        => 0,
-				'bg_color'              => '#fbe9e7',
-				'text_color'            => '',
-				'desktop_visible'       => true,
-				'mobile_visible'        => true,
-				'role'                  => 'globe',
-				'utility_type'          => 'globe',
-				'fallback_footer_plain' => true,
-			),
-			array(
-				'title'           => 'Login',
-				'url'             => $login_url,
-				'target'          => '',
-				'rel'             => '',
-				'attr_title'      => '',
-				'classes'         => array(),
-				'icon_key'        => 'user',
-				'custom_icon_id'  => 0,
-				'bg_color'        => '',
-				'text_color'      => '',
-				'desktop_visible' => true,
-				'mobile_visible'  => false,
-				'role'            => 'user',
-				'utility_type'    => 'user',
-			),
-		);
-	}
-}
-
 if ( ! function_exists( 'normalize_header_action_item' ) ) {
 	/**
 	 * Normalize a single WordPress nav menu item into a header action configuration array.
@@ -603,44 +246,23 @@ if ( ! function_exists( 'normalize_header_action_item' ) ) {
 	 * @return array<string, mixed>
 	 */
 	function normalize_header_action_item( $item ) {
-		$settings    = function_exists( 'get_menu_item_action_settings' )
+		$settings       = function_exists( 'get_menu_item_action_settings' )
 			? get_menu_item_action_settings( $item->ID )
 			: array(
-				'icon'           => 'auto',
 				'custom_icon_id' => 0,
 				'bg_color'       => '',
 				'text_color'     => '',
 				'visibility'     => '',
 			);
-		$raw_classes = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
-		$detected    = detect_action_icon_from_item( (string) $item->title, (string) $item->url, $raw_classes );
+		$raw_classes    = ! empty( $item->classes ) && is_array( $item->classes ) ? $item->classes : array();
+		$detected       = detect_action_icon_from_item( (string) $item->title, (string) $item->url, $raw_classes );
+		$custom_icon_id = absint( $settings['custom_icon_id'] );
+		$icon_key       = ( $custom_icon_id > 0 ) ? 'custom' : 'none';
+		$role           = ( 'none' !== $detected ) ? $detected : 'custom';
+		$utility_type   = $role;
 
-		$has_custom_icon = ( $settings['custom_icon_id'] > 0 );
-		if ( $has_custom_icon ) {
-			$icon_key     = 'custom';
-			$role         = ( 'none' !== $detected ) ? $detected : 'custom';
-			$utility_type = $role;
-		} elseif ( in_array( $settings['icon'], array( 'search', 'epaper', 'globe', 'user' ), true ) ) {
-			$icon_key     = $settings['icon'];
-			$role         = $settings['icon'];
-			$utility_type = $settings['icon'];
-		} elseif ( 'none' === $settings['icon'] ) {
-			$icon_key     = 'none';
-			$role         = 'custom';
-			$utility_type = in_array( $detected, array( 'epaper', 'globe', 'user' ), true ) ? $detected : 'custom';
-		} else {
-			$icon_key     = $detected;
-			$role         = ( 'none' !== $detected ) ? $detected : 'custom';
-			$utility_type = $role;
-		}
-
-		$raw_visibility = isset( $settings['visibility'] ) ? $settings['visibility'] : '';
-		if ( in_array( $raw_visibility, array( 'desktop', 'mobile', 'both' ), true ) ) {
-			$visibility = $raw_visibility;
-		} else {
-			$visibility = ( 'globe' === $role ) ? 'both' : 'desktop';
-		}
-
+		$raw_visibility  = isset( $settings['visibility'] ) ? $settings['visibility'] : '';
+		$visibility      = in_array( $raw_visibility, array( 'desktop', 'mobile', 'both' ), true ) ? $raw_visibility : 'desktop';
 		$desktop_visible = in_array( $visibility, array( 'desktop', 'both' ), true );
 		$mobile_visible  = in_array( $visibility, array( 'mobile', 'both' ), true );
 
@@ -666,7 +288,7 @@ if ( ! function_exists( 'normalize_header_action_item' ) ) {
 			'attr_title'      => ! empty( $item->attr_title ) ? (string) $item->attr_title : '',
 			'classes'         => $clean_classes,
 			'icon_key'        => $icon_key,
-			'custom_icon_id'  => absint( $settings['custom_icon_id'] ),
+			'custom_icon_id'  => $custom_icon_id,
 			'bg_color'        => $settings['bg_color'],
 			'text_color'      => $settings['text_color'],
 			'desktop_visible' => $desktop_visible,
@@ -713,68 +335,40 @@ if ( ! function_exists( 'get_action_menu_items_by_location' ) ) {
 
 if ( ! function_exists( 'get_header_action_items' ) ) {
 	/**
-	 * Build configured Header Actions menu items (with background color, icon, and mobile settings).
+	 * Build configured Header Actions menu items from Appearance -> Menus.
 	 *
 	 * @return array<int, array>
 	 */
 	function get_header_action_items() {
 		$items = get_action_menu_items_by_location( 'header-actions' );
-		if ( null === $items ) {
-			return get_default_header_action_items();
-		}
-
-		return $items;
+		return is_array( $items ) ? $items : array();
 	}
 }
 
 if ( ! function_exists( 'get_mobile_header_action_items' ) ) {
 	/**
 	 * Build Mobile Header Actions menu items shown beside the logo on mobile (< 834px).
-	 * Falls back to Search and Login from Header Actions until a Mobile Header Actions menu is assigned.
+	 * Returns empty when the Mobile Header Actions location is not configured.
 	 *
-	 * @param array<int, array>|null $header_actions Optional already-resolved Header Actions items.
 	 * @return array<int, array>
 	 */
-	function get_mobile_header_action_items( $header_actions = null ) {
+	function get_mobile_header_action_items() {
 		$items = get_action_menu_items_by_location( 'mobile-header-actions' );
-		if ( null !== $items ) {
-			return $items;
-		}
-
-		$source_actions = is_array( $header_actions ) ? $header_actions : get_header_action_items();
-		$fallback       = array();
-
-		foreach ( array( 'search', 'user' ) as $utility ) {
-			$matched = find_header_utility_action( $source_actions, $utility );
-			if ( $matched ) {
-				$fallback[] = $matched;
-			}
-		}
-
-		return $fallback;
+		return is_array( $items ) ? $items : array();
 	}
 }
 
 if ( ! function_exists( 'get_action_icon_markup' ) ) {
 	/**
-	 * Render icon markup for a single Header Action item.
+	 * Render only the configured uploaded SVG icon for a Header Action or Mobile Header Action item.
 	 *
 	 * @param array  $action     Normalized action array.
-	 * @param string $svg_class  Default SVG class when preset SVG is rendered.
+	 * @param string $svg_class  Default SVG class merged onto the uploaded SVG.
 	 * @return string
 	 */
 	function get_action_icon_markup( $action, $svg_class = '' ) {
 		if ( ! empty( $action['custom_icon_id'] ) && function_exists( 'render_uploaded_action_icon' ) ) {
 			return render_uploaded_action_icon( $action['custom_icon_id'], $svg_class );
-		}
-
-		$icon_key = isset( $action['icon_key'] ) ? $action['icon_key'] : 'none';
-		if ( 'none' === $icon_key || 'custom' === $icon_key ) {
-			return '';
-		}
-
-		if ( in_array( $icon_key, array( 'search', 'epaper', 'globe', 'user' ), true ) && function_exists( 'get_header_svg_icon' ) ) {
-			return get_header_svg_icon( $icon_key, $svg_class );
 		}
 
 		return '';
@@ -788,9 +382,17 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 	 * @param array $action Normalized action item configuration.
 	 */
 	function render_header_action_item( $action ) {
-		$role       = $action['role'];
-		$classes    = array( 'header-action-item' );
-		$role_class = array(
+		$role          = $action['role'];
+		$svg_class_map = array(
+			'search' => 'header-icon-search',
+			'epaper' => 'header-icon-epaper',
+			'globe'  => 'header-icon-globe',
+			'user'   => 'header-icon-user',
+		);
+		$svg_class     = isset( $svg_class_map[ $role ] ) ? $svg_class_map[ $role ] : 'header-icon-custom';
+		$icon_html     = get_action_icon_markup( $action, $svg_class );
+		$classes       = array( 'header-action-item' );
+		$role_class    = array(
 			'search' => 'header-action-search',
 			'epaper' => 'header-action-epaper',
 			'globe'  => 'header-action-eng',
@@ -801,6 +403,9 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 		$classes[] = isset( $role_class[ $role ] ) ? $role_class[ $role ] : 'header-action-custom';
 		$classes[] = 'header-action-item--' . sanitize_html_class( $role );
 
+		if ( '' === $icon_html ) {
+			$classes[] = 'no-icon';
+		}
 		if ( ! empty( $action['mobile_visible'] ) ) {
 			$classes[] = 'is-mobile-visible';
 		}
@@ -835,7 +440,7 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 		if ( 'search' === $role ) {
 			echo '<a class="' . esc_attr( $class_str ) . '"' . $link_atts . $style_attr . '>';
 			echo '<div class="header-action-search-inner">';
-			echo get_action_icon_markup( $action, 'header-icon-search' );
+			echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="header-action-search-label">' . esc_html( $action['title'] ) . '</span>';
 			echo '</div></a>';
 			return;
@@ -843,7 +448,7 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 
 		if ( 'epaper' === $role ) {
 			echo '<a class="' . esc_attr( $class_str ) . '"' . $link_atts . $style_attr . '>';
-			echo get_action_icon_markup( $action, 'header-icon-epaper' );
+			echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="header-action-epaper-label">' . esc_html( $action['title'] ) . '</span>';
 			echo '</a>';
 			return;
@@ -851,7 +456,7 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 
 		if ( 'globe' === $role ) {
 			echo '<a class="' . esc_attr( $class_str ) . '"' . $link_atts . $style_attr . '>';
-			echo get_action_icon_markup( $action, 'header-icon-globe' );
+			echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="header-action-eng-label">' . esc_html( $action['title'] ) . '</span>';
 			echo '</a>';
 			return;
@@ -860,16 +465,15 @@ if ( ! function_exists( 'render_header_action_item' ) ) {
 		if ( 'user' === $role ) {
 			echo '<div class="' . esc_attr( $class_str ) . '"' . $style_attr . '>';
 			echo '<a class="header-action-login-link"' . $link_atts . '>';
-			echo get_action_icon_markup( $action, 'header-icon-user' );
+			echo $icon_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo '<span class="header-action-login-btn"><span class="header-action-login-label">' . esc_html( $action['title'] ) . '</span></span>';
 			echo '</a></div>';
 			return;
 		}
 
 		echo '<a class="' . esc_attr( $class_str ) . '"' . $link_atts . $style_attr . '>';
-		$icon_html = get_action_icon_markup( $action, 'header-icon-custom' );
 		if ( '' !== $icon_html ) {
-			echo '<span class="header-action-custom-icon">' . $icon_html . '</span>';
+			echo '<span class="header-action-custom-icon">' . $icon_html . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		echo '<span class="header-action-custom-label">' . esc_html( $action['title'] ) . '</span>';
 		echo '</a>';
@@ -913,7 +517,8 @@ if ( ! function_exists( 'render_mobile_header_action_item' ) ) {
 
 		if ( 'user' === $role ) {
 			$user_icon = get_action_icon_markup( $action, 'header-icon-user' );
-			$classes   = array_unique( array_filter( array_merge( array( 'header-mobile-login' ), $color_attrs['classes'], $extra_cls ) ) );
+			$base_cls  = '' === $user_icon ? array( 'header-mobile-login', 'no-icon' ) : array( 'header-mobile-login' );
+			$classes   = array_unique( array_filter( array_merge( $base_cls, $color_attrs['classes'], $extra_cls ) ) );
 			echo '<div class="header-mobile-login-wrap">';
 			echo '<a class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $link_atts . $color_attrs['style'] . '>';
 			echo $user_icon; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -924,7 +529,11 @@ if ( ! function_exists( 'render_mobile_header_action_item' ) ) {
 
 		$svg_class = 'header-icon-' . sanitize_html_class( $role );
 		$icon_html = get_action_icon_markup( $action, $svg_class );
-		$classes   = array_unique( array_filter( array_merge( array( 'header-mobile-action-link', 'header-mobile-action-link--' . sanitize_html_class( $role ) ), $color_attrs['classes'], $extra_cls ) ) );
+		$base_cls  = array( 'header-mobile-action-link', 'header-mobile-action-link--' . sanitize_html_class( $role ) );
+		if ( '' === $icon_html ) {
+			$base_cls[] = 'no-icon';
+		}
+		$classes = array_unique( array_filter( array_merge( $base_cls, $color_attrs['classes'], $extra_cls ) ) );
 
 		echo '<a class="' . esc_attr( implode( ' ', $classes ) ) . '"' . $link_atts . $color_attrs['style'] . '>';
 		if ( '' !== $icon_html ) {
