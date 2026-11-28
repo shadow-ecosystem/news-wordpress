@@ -10,7 +10,9 @@ get_header();
 		<?php while ( have_posts() ) : ?>
 			<?php the_post(); ?>
 			<article id="post-<?php the_ID(); ?>" <?php post_class(); ?>>
-				<?php the_title( '<h2>', '</h2>' ); ?>
+				<?php if ( ! function_exists( 'should_hide_page_title' ) || ! should_hide_page_title() ) : ?>
+					<?php the_title( '<h2>', '</h2>' ); ?>
+				<?php endif; ?>
 				<div class="entry-content">
 					<?php the_content(); ?>
 				</div>
