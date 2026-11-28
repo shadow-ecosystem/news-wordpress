@@ -305,6 +305,14 @@
 		height: 27px;
 		width: 200px;
 	}
+
+	.footer-links-section {
+		padding-bottom: calc(var(--space2_0) + 0.5px);
+	}
+
+	.footer-links-section .footer-menu-item {
+		margin-bottom: calc(var(--space0_8) - 0.25px);
+	}
 }
 
 /* Print Layout */
