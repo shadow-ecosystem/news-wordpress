@@ -73,6 +73,11 @@
 		var y = Math.max( 0, window.scrollY || 0 );
 		var headerHeight = siteHeader.offsetHeight;
 		var pinThreshold = ( window.innerWidth >= 834 && brandRow ) ? brandRow.offsetHeight : headerHeight;
+		if ( window.innerWidth >= 834 && brandRow ) {
+			siteHeader.style.setProperty( '--header-brand-height', brandRow.offsetHeight + 'px' );
+		} else {
+			siteHeader.style.removeProperty( '--header-brand-height' );
+		}
 
 		if ( y <= 0 ) {
 			setHeadroomState( 'unfixed' );
