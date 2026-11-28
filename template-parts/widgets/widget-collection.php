@@ -69,6 +69,28 @@ if ( empty( $items ) ) :
 	endif;
 	return;
 endif;
+
+if ( 'variant-b' === $variant ) :
+	get_template_part(
+		'template-parts/widgets/widget',
+		'collection-variant-b',
+		array_merge(
+			$args,
+			array(
+				'collection_id'   => $collection_id,
+				'title'           => $col_title,
+				'section_name'    => $section_name,
+				'section_url'     => $section_url,
+				'open_in_new_tab' => $open_in_new_tab,
+				'variant'         => $variant,
+				'items'           => $items,
+				'visited_ids'     => $visited_ids,
+				'is_editor'       => $is_editor,
+			)
+		)
+	);
+	return;
+endif;
 ?>
 <section class="theme-widget theme-widget-collection <?php echo esc_attr( $variant_class ); ?>" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>" data-variant="<?php echo esc_attr( $variant ); ?>">
 	<?php if ( '' !== $section_name ) : ?>

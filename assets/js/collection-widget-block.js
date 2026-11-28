@@ -23,6 +23,7 @@
 	var FALLBACK_VARIANTS = [
 		{ value: 'default', label: 'Default' },
 		{ value: 'variant-a', label: 'Variant A' },
+		{ value: 'variant-b', label: 'Variant B' },
 	];
 
 	function getInitialCollections() {
@@ -352,7 +353,7 @@
 								variant: val && val !== 'default' ? String( val ) : '',
 							} );
 						},
-						help: 'Choose layout style. Variant A matches the Header Right strip.',
+						help: 'Choose layout style. Variant A matches the Header Right strip; Variant B matches the Homepage Hero layout.',
 					} ),
 					el( TextControl, {
 						label: 'Name',

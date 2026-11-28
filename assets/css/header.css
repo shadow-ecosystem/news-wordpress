@@ -72,6 +72,7 @@ body {
 	-webkit-font-smoothing: antialiased;
 	-moz-osx-font-smoothing: grayscale;
 	text-rendering: optimizeLegibility;
+	overflow-x: clip;
 }
 
 a {
@@ -1428,16 +1429,11 @@ body.admin-bar .site-header.headroom--unpinned {
 }
 
 .demo-page-body {
-	max-width: 1248px;
+	box-sizing: border-box;
+	max-width: 1280px;
 	margin: 28px auto 64px;
 	padding: 0 var(--space1_6);
 	min-height: 1500px;
 	color: var(--black68);
 	font-size: var(--fs-14_5);
-}
-
-@media (min-width: 1264px) {
-	.demo-page-body {
-		padding: 0;
-	}
 }
