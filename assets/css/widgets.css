@@ -92,15 +92,15 @@
 	color: var(--lochmara-blue, #0573e6);
 }
 
-.collection-post-photo-badge {
+.collection-post-media-badge {
 	display: inline;
 }
 
-.collection-post-photo-icon {
+.collection-post-media-icon {
 	display: inline;
 }
 
-.collection-post-photo-svg {
+.collection-post-media-svg {
 	display: inline-block;
 	width: 1.1em;
 	height: 1.1em;
@@ -110,7 +110,7 @@
 	color: var(--guardsman-red, #d60000);
 }
 
-.collection-post-photo-label {
+.collection-post-media-label {
 	display: none;
 }
 

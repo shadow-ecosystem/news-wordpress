@@ -64,3 +64,33 @@ if ( ! function_exists( 'resolve_virtual_post_template' ) ) {
 	}
 }
 add_filter( 'single_template', 'resolve_virtual_post_template' );
+
+if ( ! function_exists( 'get_post_template_badge_meta' ) ) {
+	/**
+	 * Return icon and label metadata when a post uses a media virtual template ('photo' or 'video').
+	 *
+	 * @param int $post_id Post ID.
+	 * @return array{template: string, icon: string, label: string}|null
+	 */
+	function get_post_template_badge_meta( $post_id ) {
+		$post_template = get_page_template_slug( $post_id );
+		$badges        = array(
+			'photo' => array(
+				'template' => 'photo',
+				'icon'     => 'photo-outline',
+				'label'    => 'ছবি',
+			),
+			'video' => array(
+				'template' => 'video',
+				'icon'     => 'video-outline',
+				'label'    => 'ভিডিও',
+			),
+		);
+
+		if ( '' === $post_template || ! isset( $badges[ $post_template ] ) ) {
+			return null;
+		}
+
+		return $badges[ $post_template ];
+	}
+}

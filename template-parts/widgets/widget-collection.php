@@ -149,22 +149,22 @@ endif;
 					)
 				)
 				: '';
-			$item_title    = isset( $item['title'] ) ? (string) $item['title'] : '';
-			$excerpt       = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
-			$meta_text     = isset( $item['meta'] ) ? (string) $item['meta'] : '';
-			$post_template = get_page_template_slug( $post_id );
-			$is_photo_post = 'photo' === $post_template;
-			$photo_prefix  = '';
-			if ( $is_photo_post ) {
-				$photo_svg    = function_exists( 'get_header_svg_icon' )
-					? get_header_svg_icon( 'photo-outline', 'collection-post-photo-svg' )
+			$item_title   = isset( $item['title'] ) ? (string) $item['title'] : '';
+			$excerpt      = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
+			$meta_text    = isset( $item['meta'] ) ? (string) $item['meta'] : '';
+			$badge_meta   = function_exists( 'get_post_template_badge_meta' ) ? get_post_template_badge_meta( $post_id ) : null;
+			$badge_prefix = '';
+			if ( is_array( $badge_meta ) ) {
+				$badge_svg    = function_exists( 'get_header_svg_icon' )
+					? get_header_svg_icon( $badge_meta['icon'], 'collection-post-media-svg' )
 					: '';
-				$photo_prefix = '<span class="collection-post-photo-badge">'
-					. '<span class="collection-post-photo-icon" aria-hidden="true">' . $photo_svg . '</span>'
-					. '<span class="collection-post-photo-label">' . esc_html( 'ছবি' ) . '</span>'
+				$badge_prefix = '<span class="collection-post-media-badge">'
+					. '<span class="collection-post-media-icon" aria-hidden="true">' . $badge_svg . '</span>'
+					. '<span class="collection-post-media-label">' . esc_html( $badge_meta['label'] ) . '</span>'
 					. '</span>';
 			}
-			$article_classes = 'collection-widget-item collection-widget-post' . ( $is_photo_post ? ' is-photo-template' : '' );
+			$article_classes = 'collection-widget-item collection-widget-post'
+				. ( is_array( $badge_meta ) ? ' is-media-template is-' . $badge_meta['template'] . '-template' : '' );
 			?>
 			<article class="<?php echo esc_attr( $article_classes ); ?>">
 				<?php if ( '' !== $image_html ) : ?>
@@ -181,9 +181,9 @@ endif;
 				<div class="collection-widget-body">
 					<h3 class="collection-widget-title">
 						<?php if ( $permalink ) : ?>
-							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $photo_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span></a>
+							<a href="<?php echo esc_url( $permalink ); ?>"><?php echo $badge_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span></a>
 						<?php else : ?>
-							<?php echo $photo_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span>
+							<?php echo $badge_prefix; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?><span class="collection-post-title-text"><?php echo esc_html( $item_title ); ?></span>
 						<?php endif; ?>
 					</h3>
 					<?php if ( '' !== $excerpt ) : ?>

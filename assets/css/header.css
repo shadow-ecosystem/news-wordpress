@@ -433,22 +433,22 @@ body.admin-bar .site-header.headroom--unpinned {
 	color: var(--lochmara-blue);
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-widget-title a {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-widget-title a {
 	display: flex;
 	align-items: center;
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-post-photo-badge {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-post-media-badge {
 	display: contents;
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-post-photo-icon {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-post-media-icon {
 	display: inline-flex;
 	align-items: center;
 	flex-shrink: 0;
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-post-photo-svg {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-post-media-svg {
 	display: block;
 	position: relative;
 	top: calc(var(--space0_2) * -1);
@@ -458,14 +458,14 @@ body.admin-bar .site-header.headroom--unpinned {
 	color: var(--guardsman-red);
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-post-photo-label {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-post-media-label {
 	display: inline;
 	color: inherit;
 	font-weight: inherit;
 	line-height: 1.4;
 }
 
-.header-mobile-widget-strip .collection-widget-post.is-photo-template .collection-post-title-text {
+.header-mobile-widget-strip .collection-widget-post.is-media-template .collection-post-title-text {
 	display: none;
 }
 
@@ -1447,7 +1447,7 @@ body.admin-bar .site-header.headroom--unpinned {
 		transition: color var(--trans-duration);
 	}
 
-	.header-right-widget-area .collection-post-photo-svg {
+	.header-right-widget-area .collection-post-media-svg {
 		display: inline-block;
 		width: 1.1em;
 		height: 1.1em;
@@ -1457,7 +1457,7 @@ body.admin-bar .site-header.headroom--unpinned {
 		color: var(--guardsman-red);
 	}
 
-	.header-right-widget-area .collection-post-photo-label {
+	.header-right-widget-area .collection-post-media-label {
 		display: none;
 	}
 
