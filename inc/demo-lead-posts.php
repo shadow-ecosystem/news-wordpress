@@ -103,6 +103,17 @@ if ( ! function_exists( 'get_demo_video_2_posts_manifest' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_demo_sports_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Home Sports story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_sports_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-sports-posts.json' );
+	}
+}
+
 if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 	/**
 	 * Resolve manifest path and default Collection metadata for a demo dataset key.
@@ -141,6 +152,11 @@ if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 				'manifest_path' => '/assets/data/demo-lifestyle-posts.json',
 				'default_title' => 'Home Lifestyle',
 				'default_slug'  => 'home-lifestyle',
+			),
+			'sports'        => array(
+				'manifest_path' => '/assets/data/demo-sports-posts.json',
+				'default_title' => 'Home Sports',
+				'default_slug'  => 'home-sports',
 			),
 		);
 
@@ -476,7 +492,7 @@ if ( ! function_exists( 'import_single_demo_lead_post' ) ) {
 		}
 
 		$existing_id  = find_existing_demo_post_by_slug_or_title( $slug, $title );
-		$author_id    = resolve_or_create_demo_post_author( $author_name );
+		$author_id    = get_current_user_id();
 		$image_id     = sideload_demo_lead_image( $image_url, $title, $caption, $source );
 		$category_ids = resolve_demo_post_category_ids( $cat_slug );
 
@@ -529,6 +545,11 @@ if ( ! function_exists( 'import_single_demo_lead_post' ) ) {
 			update_post_meta( $post_id, 'theme_story_kicker', $shoulder );
 		} else {
 			delete_post_meta( $post_id, 'theme_story_kicker' );
+		}
+
+		if ( '' !== $author_name ) {
+			update_post_meta( $post_id, 'theme_byline_mode', 'plain' );
+			update_post_meta( $post_id, 'theme_byline_text', $author_name );
 		}
 
 		if ( $image_id > 0 ) {
@@ -736,6 +757,7 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 		$entertainment_manifest = get_demo_entertainment_posts_manifest();
 		$lifestyle_manifest     = get_demo_lifestyle_posts_manifest();
 		$video_2_manifest       = get_demo_video_2_posts_manifest();
+		$sports_manifest        = get_demo_sports_posts_manifest();
 		$extract_titles         = static function ( $item ) {
 			return isset( $item['title'] ) ? (string) $item['title'] : '';
 		};
@@ -758,6 +780,8 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 				'lifestyleTitles'     => array_map( $extract_titles, $lifestyle_manifest ),
 				'video2Count'         => count( $video_2_manifest ),
 				'video2Titles'        => array_map( $extract_titles, $video_2_manifest ),
+				'sportsCount'         => count( $sports_manifest ),
+				'sportsTitles'        => array_map( $extract_titles, $sports_manifest ),
 			)
 		);
 	}

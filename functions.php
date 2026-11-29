@@ -27,6 +27,8 @@ $theme_modules = array(
 	'/inc/collection-variant-e.php',
 	'/inc/collection-variant-f.php',
 	'/inc/collection-variant-g.php',
+	'/inc/collection-variant-h.php',
+	'/inc/split-layout-block.php',
 	'/inc/header-widget.php',
 	'/inc/custom-sidebars.php',
 	'/inc/svg-upload.php',

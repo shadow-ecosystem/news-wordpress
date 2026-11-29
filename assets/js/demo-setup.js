@@ -172,5 +172,14 @@
 			count: config.video2Count,
 			titles: config.video2Titles,
 		},
+		{
+			dataset: 'sports',
+			btnId: 'theme-import-sports-btn',
+			selectId: 'theme-import-sports-collection',
+			statusId: 'theme-import-sports-status',
+			logId: 'theme-import-sports-log',
+			count: config.sportsCount,
+			titles: config.sportsTitles,
+		},
 	].forEach( bindDatasetImporter );
 }() );

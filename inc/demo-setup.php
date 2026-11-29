@@ -1070,6 +1070,22 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					);
 				}
 
+				if ( function_exists( 'get_demo_sports_posts_manifest' ) ) {
+					$sports_manifest  = get_demo_sports_posts_manifest();
+					$importer_specs[] = array(
+						'key'            => 'sports',
+						'heading'        => __( 'Prothom Alo Home Sports Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage Sports stories with Title, Excerpt, Full-Sized Featured Image, and sync them into "Home Sports" in display order.', 'prothom-alo' ),
+							count( $sports_manifest )
+						),
+						'select_label'   => __( 'Target Sports Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Sports" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home Sports Posts', 'prothom-alo' ), count( $sports_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-sports', 'Home Sports' ),
+					);
+				}
+
 				foreach ( $importer_specs as $spec ) {
 					render_demo_collection_importer_section( $spec, $collections );
 				}
