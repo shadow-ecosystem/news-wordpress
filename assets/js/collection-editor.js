@@ -24,9 +24,9 @@
 	];
 
 	const DEVICE_OPTIONS = [
-		{ id: 'mobile', label: 'Mobile', hint: 'Up to 833px' },
-		{ id: 'tablet', label: 'Tablet', hint: '834px – 1279px' },
-		{ id: 'desktop', label: 'Desktop', hint: '1280px & up' },
+		{ id: 'mobile', label: 'Mobile' },
+		{ id: 'tablet', label: 'Tablet' },
+		{ id: 'desktop', label: 'Desktop' },
 	];
 
 	const DEFAULT_DEVICE_IDS = DEVICE_OPTIONS.map((opt) => opt.id);
@@ -973,7 +973,6 @@
 
 				const textCol = createEl('span', 'components-menu-item__item collection-device-menu-label');
 				textCol.appendChild(createEl('span', 'collection-device-menu-title', opt.label));
-				textCol.appendChild(createEl('span', 'collection-device-menu-hint', opt.hint));
 
 				const checkSlot = createEl('span', 'collection-device-menu-check');
 				if (isChecked) {
