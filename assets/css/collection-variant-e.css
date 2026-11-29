@@ -2,6 +2,7 @@
 
 .theme-widget-collection.is-variant-e {
 	--ve-fs-12: var(--fs-12, calc(18px / 1.112 / 1.112 / 1.112 / 1.112));
+	--ve-fs-14_5: var(--fs-14_5, calc(18px / 1.112 / 1.112));
 	--ve-fs-16: var(--fs-16, calc(18px / 1.112));
 	--ve-fs-18: var(--fs-18, 18px);
 	--ve-fs-20: var(--fs-20, calc(18px * 1.112));
@@ -298,7 +299,7 @@
 	display: block;
 	padding-top: var(--space0_4, 4px);
 	font-family: var(--font-1, "Shurjo", "Siyam Rupali", "Roboto", "Arial", "Helvetica", sans-serif);
-	font-size: inherit;
+	font-size: var(--ve-fs-14_5);
 	font-weight: 400;
 	line-height: var(--space2_0, 19.98px);
 	color: inherit;
