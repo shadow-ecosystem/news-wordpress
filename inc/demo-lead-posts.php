@@ -59,6 +59,48 @@ if ( ! function_exists( 'get_demo_video_posts_manifest' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_demo_world_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Home World story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_world_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-world-posts.json' );
+	}
+}
+
+if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
+	/**
+	 * Resolve manifest path and default Collection metadata for a demo dataset key.
+	 *
+	 * @param string $dataset Dataset key ('lead', 'video', or 'world').
+	 * @return array{manifest_path:string,default_title:string,default_slug:string}
+	 */
+	function get_demo_collection_dataset_config( $dataset ) {
+		$configs = array(
+			'lead'  => array(
+				'manifest_path' => '/assets/data/demo-lead-posts.json',
+				'default_title' => 'Home Lead',
+				'default_slug'  => 'home-lead',
+			),
+			'video' => array(
+				'manifest_path' => '/assets/data/demo-video-posts.json',
+				'default_title' => 'Home Video',
+				'default_slug'  => 'home-video',
+			),
+			'world' => array(
+				'manifest_path' => '/assets/data/demo-world-posts.json',
+				'default_title' => 'Home World',
+				'default_slug'  => 'home-world',
+			),
+		);
+
+		$key = sanitize_key( (string) $dataset );
+		return isset( $configs[ $key ] ) ? $configs[ $key ] : $configs['lead'];
+	}
+}
+
 if ( ! function_exists( 'find_existing_demo_post_by_slug_or_title' ) ) {
 	/**
 	 * Find an existing post created for a Lead story slug or exact headline match.
@@ -570,9 +612,10 @@ if ( ! function_exists( 'handle_import_demo_lead_post_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid story index.', 'prothom-alo' ) ), 400 );
 		}
 
-		$dataset  = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
-		$index    = (int) $raw_index;
-		$manifest = 'video' === $dataset ? get_demo_video_posts_manifest() : get_demo_lead_posts_manifest();
+		$dataset        = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
+		$index          = (int) $raw_index;
+		$dataset_config = get_demo_collection_dataset_config( $dataset );
+		$manifest       = load_demo_posts_manifest( $dataset_config['manifest_path'] );
 		if ( ! isset( $manifest[ $index ] ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid story index.', 'prothom-alo' ) ), 400 );
 		}
@@ -598,14 +641,17 @@ if ( ! function_exists( 'handle_sync_demo_lead_collection_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ), 403 );
 		}
 
-		$raw_ids       = isset( $_POST['post_ids'] ) && is_array( $_POST['post_ids'] ) ? wp_unslash( $_POST['post_ids'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$collection_id = isset( $_POST['collection_id'] ) ? absint( wp_unslash( $_POST['collection_id'] ) ) : 0;
-		$dataset       = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
+		$raw_ids        = isset( $_POST['post_ids'] ) && is_array( $_POST['post_ids'] ) ? wp_unslash( $_POST['post_ids'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+		$collection_id  = isset( $_POST['collection_id'] ) ? absint( wp_unslash( $_POST['collection_id'] ) ) : 0;
+		$dataset        = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
+		$dataset_config = get_demo_collection_dataset_config( $dataset );
 
-		$default_title = 'video' === $dataset ? 'Home Video' : 'Home Lead';
-		$default_slug  = 'video' === $dataset ? 'home-video' : 'home-lead';
-
-		$sync_result = sync_demo_lead_collection( array_map( 'absint', $raw_ids ), $collection_id, $default_title, $default_slug );
+		$sync_result = sync_demo_lead_collection(
+			array_map( 'absint', $raw_ids ),
+			$collection_id,
+			$dataset_config['default_title'],
+			$dataset_config['default_slug']
+		);
 		wp_send_json_success( $sync_result );
 	}
 }
@@ -638,6 +684,7 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 
 		$lead_manifest  = get_demo_lead_posts_manifest();
 		$video_manifest = get_demo_video_posts_manifest();
+		$world_manifest = get_demo_world_posts_manifest();
 		$extract_titles = static function ( $item ) {
 			return isset( $item['title'] ) ? (string) $item['title'] : '';
 		};
@@ -652,6 +699,8 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 				'titles'      => array_map( $extract_titles, $lead_manifest ),
 				'videoCount'  => count( $video_manifest ),
 				'videoTitles' => array_map( $extract_titles, $video_manifest ),
+				'worldCount'  => count( $world_manifest ),
+				'worldTitles' => array_map( $extract_titles, $world_manifest ),
 			)
 		);
 	}

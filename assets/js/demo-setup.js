@@ -117,23 +117,33 @@
 		} );
 	}
 
-	bindDatasetImporter( {
-		dataset: 'lead',
-		btnId: 'theme-import-lead-btn',
-		selectId: 'theme-import-lead-collection',
-		statusId: 'theme-import-lead-status',
-		logId: 'theme-import-lead-log',
-		count: config.count,
-		titles: config.titles,
-	} );
-
-	bindDatasetImporter( {
-		dataset: 'video',
-		btnId: 'theme-import-video-btn',
-		selectId: 'theme-import-video-collection',
-		statusId: 'theme-import-video-status',
-		logId: 'theme-import-video-log',
-		count: config.videoCount,
-		titles: config.videoTitles,
-	} );
+	[
+		{
+			dataset: 'lead',
+			btnId: 'theme-import-lead-btn',
+			selectId: 'theme-import-lead-collection',
+			statusId: 'theme-import-lead-status',
+			logId: 'theme-import-lead-log',
+			count: config.count,
+			titles: config.titles,
+		},
+		{
+			dataset: 'video',
+			btnId: 'theme-import-video-btn',
+			selectId: 'theme-import-video-collection',
+			statusId: 'theme-import-video-status',
+			logId: 'theme-import-video-log',
+			count: config.videoCount,
+			titles: config.videoTitles,
+		},
+		{
+			dataset: 'world',
+			btnId: 'theme-import-world-btn',
+			selectId: 'theme-import-world-collection',
+			statusId: 'theme-import-world-status',
+			logId: 'theme-import-world-log',
+			count: config.worldCount,
+			titles: config.worldTitles,
+		},
+	].forEach( bindDatasetImporter );
 }() );

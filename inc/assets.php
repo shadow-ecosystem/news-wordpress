@@ -77,6 +77,13 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 		);
 
 		wp_enqueue_style(
+			'theme-collection-variant-d',
+			$theme_uri . '/assets/css/collection-variant-d.css',
+			array( 'theme-widgets' ),
+			get_theme_asset_version( '/assets/css/collection-variant-d.css' )
+		);
+
+		wp_enqueue_style(
 			'theme-footer',
 			$theme_uri . '/assets/css/footer.css',
 			array( 'theme-fonts', 'theme-style', 'theme-header' ),

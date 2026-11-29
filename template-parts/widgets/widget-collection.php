@@ -70,11 +70,15 @@ if ( empty( $items ) ) :
 	return;
 endif;
 
-if ( 'variant-b' === $variant || 'variant-c' === $variant ) :
-	$variant_slug = 'variant-c' === $variant ? 'collection-variant-c' : 'collection-variant-b';
+$variant_partials = array(
+	'variant-b' => 'collection-variant-b',
+	'variant-c' => 'collection-variant-c',
+	'variant-d' => 'collection-variant-d',
+);
+if ( isset( $variant_partials[ $variant ] ) ) :
 	get_template_part(
 		'template-parts/widgets/widget',
-		$variant_slug,
+		$variant_partials[ $variant ],
 		array_merge(
 			$args,
 			array(

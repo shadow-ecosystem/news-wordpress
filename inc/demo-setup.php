@@ -866,6 +866,46 @@ if ( ! function_exists( 'handle_demo_setup_action' ) ) {
 }
 add_action( 'admin_post_theme_populate_demo', 'handle_demo_setup_action' );
 
+if ( ! function_exists( 'render_demo_collection_importer_section' ) ) {
+	/**
+	 * Render a single dataset importer block on the Appearance -> Demo Setup page.
+	 *
+	 * @param array<string, mixed>      $spec        Dataset UI configuration.
+	 * @param array<int, WP_Post>       $collections Existing Collection posts.
+	 */
+	function render_demo_collection_importer_section( $spec, $collections ) {
+		$key            = (string) $spec['key'];
+		$selected_id    = (int) $spec['default_col_id'];
+		$select_id      = 'theme-import-' . $key . '-collection';
+		$btn_id         = 'theme-import-' . $key . '-btn';
+		$status_id      = 'theme-import-' . $key . '-status';
+		$log_id         = 'theme-import-' . $key . '-log';
+		?>
+		<hr style="margin: 28px 0;">
+		<h2><?php echo esc_html( (string) $spec['heading'] ); ?></h2>
+		<p><?php echo esc_html( (string) $spec['description'] ); ?></p>
+		<p>
+			<label for="<?php echo esc_attr( $select_id ); ?>"><strong><?php echo esc_html( (string) $spec['select_label'] ); ?></strong></label>
+			<select id="<?php echo esc_attr( $select_id ); ?>">
+				<option value="0"><?php echo esc_html( (string) $spec['fallback_opt'] ); ?></option>
+				<?php foreach ( $collections as $col_obj ) : ?>
+					<option value="<?php echo esc_attr( (string) $col_obj->ID ); ?>"<?php selected( $selected_id, (int) $col_obj->ID ); ?>>
+						<?php echo esc_html( $col_obj->post_title . ' (#' . $col_obj->ID . ')' ); ?>
+					</option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<p>
+			<button type="button" id="<?php echo esc_attr( $btn_id ); ?>" class="button button-secondary">
+				<?php echo esc_html( (string) $spec['button_label'] ); ?>
+			</button>
+			<span id="<?php echo esc_attr( $status_id ); ?>" style="margin-left: 12px; font-weight: 600;"></span>
+		</p>
+		<ul id="<?php echo esc_attr( $log_id ); ?>" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
+		<?php
+	}
+}
+
 if ( ! function_exists( 'render_demo_setup_page' ) ) {
 	/**
 	 * Render the Appearance -> Demo Setup admin screen.
@@ -909,8 +949,7 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 
 			<?php if ( function_exists( 'get_demo_lead_posts_manifest' ) ) : ?>
 				<?php
-				$lead_manifest = get_demo_lead_posts_manifest();
-				$collections   = get_posts(
+				$collections = get_posts(
 					array(
 						'post_type'      => 'collection',
 						'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
@@ -919,87 +958,74 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 						'order'          => 'DESC',
 					)
 				);
-				$default_col_id = 0;
+				$find_collection_id = static function ( $slug, $title = '' ) use ( $collections ) {
+					foreach ( $collections as $col_obj ) {
+						if ( $slug === $col_obj->post_name || ( '' !== $title && $title === $col_obj->post_title ) ) {
+							return (int) $col_obj->ID;
+						}
+					}
+					return 0;
+				};
+				$default_lead_col_id = 0;
 				foreach ( $collections as $col_obj ) {
 					if ( 'header-pinned' !== $col_obj->post_name ) {
-						$default_col_id = (int) $col_obj->ID;
+						$default_lead_col_id = (int) $col_obj->ID;
 						break;
 					}
 				}
-				?>
-				<hr style="margin: 28px 0;">
-				<h2><?php esc_html_e( 'Prothom Alo Lead Section Posts', 'prothom-alo' ); ?></h2>
-				<p>
-					<?php
-					echo esc_html(
-						sprintf(
+
+				$lead_manifest = get_demo_lead_posts_manifest();
+				$importer_specs = array(
+					array(
+						'key'            => 'lead',
+						'heading'        => __( 'Prothom Alo Lead Section Posts', 'prothom-alo' ),
+						'description'    => sprintf(
 							__( 'Import all %d current Lead section stories with Shoulder, Title, Full-Sized Featured Image, Image Caption, Source credit, Author, Excerpt, and sync them in display order.', 'prothom-alo' ),
 							count( $lead_manifest )
-						)
-					);
-					?>
-				</p>
-				<p>
-					<label for="theme-import-lead-collection"><strong><?php esc_html_e( 'Target Hero Collection:', 'prothom-alo' ); ?></strong></label>
-					<select id="theme-import-lead-collection">
-						<option value="0"><?php esc_html_e( 'Create / Update "Home Lead" Collection', 'prothom-alo' ); ?></option>
-						<?php foreach ( $collections as $col_obj ) : ?>
-							<option value="<?php echo esc_attr( (string) $col_obj->ID ); ?>"<?php selected( $default_col_id, (int) $col_obj->ID ); ?>>
-								<?php echo esc_html( $col_obj->post_title . ' (#' . $col_obj->ID . ')' ); ?>
-							</option>
-						<?php endforeach; ?>
-					</select>
-				</p>
-				<p>
-					<button type="button" id="theme-import-lead-btn" class="button button-secondary">
-						<?php esc_html_e( 'Import All 20 Lead Section Posts', 'prothom-alo' ); ?>
-					</button>
-					<span id="theme-import-lead-status" style="margin-left: 12px; font-weight: 600;"></span>
-				</p>
-				<ul id="theme-import-lead-log" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
+						),
+						'select_label'   => __( 'Target Hero Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Lead" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Lead Section Posts', 'prothom-alo' ), count( $lead_manifest ) ),
+						'default_col_id' => $default_lead_col_id,
+					),
+				);
 
-				<?php if ( function_exists( 'get_demo_video_posts_manifest' ) ) : ?>
-					<?php
-					$video_manifest       = get_demo_video_posts_manifest();
-					$default_video_col_id = 0;
-					foreach ( $collections as $col_obj ) {
-						if ( 'home-video' === $col_obj->post_name || 'Home Video' === $col_obj->post_title ) {
-							$default_video_col_id = (int) $col_obj->ID;
-							break;
-						}
-					}
-					?>
-					<hr style="margin: 28px 0;">
-					<h2><?php esc_html_e( 'Prothom Alo Home Video Posts', 'prothom-alo' ); ?></h2>
-					<p>
-						<?php
-						echo esc_html(
-							sprintf(
-								__( 'Import all %d current homepage Video stories with Title, Excerpt, Full-Sized Featured Image, Video template, and sync them into "Home Video" in display order.', 'prothom-alo' ),
-								count( $video_manifest )
-							)
-						);
-						?>
-					</p>
-					<p>
-						<label for="theme-import-video-collection"><strong><?php esc_html_e( 'Target Video Collection:', 'prothom-alo' ); ?></strong></label>
-						<select id="theme-import-video-collection">
-							<option value="0"><?php esc_html_e( 'Create / Update "Home Video" Collection', 'prothom-alo' ); ?></option>
-							<?php foreach ( $collections as $col_obj ) : ?>
-								<option value="<?php echo esc_attr( (string) $col_obj->ID ); ?>"<?php selected( $default_video_col_id, (int) $col_obj->ID ); ?>>
-									<?php echo esc_html( $col_obj->post_title . ' (#' . $col_obj->ID . ')' ); ?>
-								</option>
-							<?php endforeach; ?>
-						</select>
-					</p>
-					<p>
-						<button type="button" id="theme-import-video-btn" class="button button-secondary">
-							<?php esc_html_e( 'Import All 9 Home Video Posts', 'prothom-alo' ); ?>
-						</button>
-						<span id="theme-import-video-status" style="margin-left: 12px; font-weight: 600;"></span>
-					</p>
-					<ul id="theme-import-video-log" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
-				<?php endif; ?>
+				if ( function_exists( 'get_demo_video_posts_manifest' ) ) {
+					$video_manifest   = get_demo_video_posts_manifest();
+					$importer_specs[] = array(
+						'key'            => 'video',
+						'heading'        => __( 'Prothom Alo Home Video Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage Video stories with Title, Excerpt, Full-Sized Featured Image, Video template, and sync them into "Home Video" in display order.', 'prothom-alo' ),
+							count( $video_manifest )
+						),
+						'select_label'   => __( 'Target Video Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Video" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home Video Posts', 'prothom-alo' ), count( $video_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-video', 'Home Video' ),
+					);
+				}
+
+				if ( function_exists( 'get_demo_world_posts_manifest' ) ) {
+					$world_manifest   = get_demo_world_posts_manifest();
+					$importer_specs[] = array(
+						'key'            => 'world',
+						'heading'        => __( 'Prothom Alo Home World Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage World stories with Title, Excerpt, Full-Sized Featured Image, and sync them into "Home World" in display order.', 'prothom-alo' ),
+							count( $world_manifest )
+						),
+						'select_label'   => __( 'Target World Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home World" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home World Posts', 'prothom-alo' ), count( $world_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-world', 'Home World' ),
+					);
+				}
+
+				foreach ( $importer_specs as $spec ) {
+					render_demo_collection_importer_section( $spec, $collections );
+				}
+				?>
 			<?php endif; ?>
 		</div>
 		<?php

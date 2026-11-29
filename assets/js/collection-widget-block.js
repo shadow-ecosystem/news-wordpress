@@ -25,6 +25,7 @@
 		{ value: 'variant-a', label: 'Variant A' },
 		{ value: 'variant-b', label: 'Variant B' },
 		{ value: 'variant-c', label: 'Variant C' },
+		{ value: 'variant-d', label: 'Variant D' },
 	];
 
 	function getInitialCollections() {
@@ -354,7 +355,7 @@
 								variant: val && val !== 'default' ? String( val ) : '',
 							} );
 						},
-						help: 'Choose layout style. Variant A matches the Header Right strip; Variant B matches the Homepage Hero layout; Variant C matches the Homepage Video carousel.',
+						help: 'Choose layout style. Variant A matches the Header Right strip; Variant B matches the Homepage Hero layout; Variant C matches the Homepage Video carousel; Variant D matches the Homepage World section.',
 					} ),
 					el( TextControl, {
 						label: 'Name',
