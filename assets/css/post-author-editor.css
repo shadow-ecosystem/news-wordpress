@@ -11,6 +11,10 @@
 	box-sizing: border-box;
 }
 
+.theme-editor-byline-wrap [hidden] {
+	display: none !important;
+}
+
 .theme-editor-byline-bar {
 	display: flex;
 	align-items: center;

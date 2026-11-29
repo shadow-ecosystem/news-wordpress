@@ -133,6 +133,7 @@
 		style.id = 'theme-post-author-inline-css';
 		style.textContent =
 			'.theme-editor-byline-wrap{position:relative;display:block;width:100%;max-width:100%;margin:8px 0 12px;padding:0;border:0;box-sizing:border-box}' +
+			'.theme-editor-byline-wrap [hidden]{display:none!important}' +
 			'.theme-editor-byline-bar{display:flex;align-items:center;gap:6px;width:100%;height:18px;min-height:18px;margin:0;padding:0 0 0 10px;border-left:4px solid #d60000;box-sizing:border-box}' +
 			'.theme-editor-byline-wrap.is-masked .theme-editor-byline-bar{border-left-color:#b32d2e}' +
 			'.theme-editor-byline-input,.theme-editor-byline-mask-input{flex:1 1 auto;min-width:0;width:100%;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;font-family:inherit;font-size:15px;font-weight:700!important;line-height:18px!important;color:#1e1e1e;box-sizing:border-box}' +
