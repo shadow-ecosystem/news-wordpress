@@ -148,8 +148,10 @@ if ( ! function_exists( 'sanitize_collection_auto_rules' ) ) {
 		$raw_inc = isset( $rules['include'] ) && is_array( $rules['include'] ) ? $rules['include'] : array();
 		$raw_exc = isset( $rules['exclude'] ) && is_array( $rules['exclude'] ) ? $rules['exclude'] : array();
 
-		$orderby = isset( $rules['orderby'] ) && 'title' === sanitize_key( (string) $rules['orderby'] ) ? 'title' : 'date';
-		$order   = isset( $rules['order'] ) && 'ASC' === strtoupper( trim( (string) $rules['order'] ) ) ? 'ASC' : 'DESC';
+		$allowed_orderby = array( 'date', 'title', 'read_count', 'comment_count' );
+		$raw_orderby     = isset( $rules['orderby'] ) ? sanitize_key( (string) $rules['orderby'] ) : 'date';
+		$orderby         = in_array( $raw_orderby, $allowed_orderby, true ) ? $raw_orderby : 'date';
+		$order           = isset( $rules['order'] ) && 'ASC' === strtoupper( trim( (string) $rules['order'] ) ) ? 'ASC' : 'DESC';
 
 		$limit = 10;
 		if ( array_key_exists( 'limit', $rules ) && '' !== (string) $rules['limit'] && is_numeric( $rules['limit'] ) ) {
@@ -298,6 +300,78 @@ if ( ! function_exists( 'filter_collection_auto_author_clauses' ) ) {
 }
 add_filter( 'posts_clauses', 'filter_collection_auto_author_clauses', 10, 2 );
 
+if ( ! function_exists( 'filter_collection_auto_read_sort_clauses' ) ) {
+	/**
+	 * Sort Auto Collection WP_Query results by stored read count while keeping unread posts included (as 0).
+	 *
+	 * @param array<string, string> $clauses Query SQL clauses.
+	 * @param WP_Query              $query   WP_Query instance.
+	 * @return array<string, string>
+	 */
+	function filter_collection_auto_read_sort_clauses( $clauses, $query ) {
+		if ( ! ( $query instanceof WP_Query ) ) {
+			return $clauses;
+		}
+
+		$raw_dir = $query->get( 'theme_collection_read_sort' );
+		if ( ! is_string( $raw_dir ) || '' === $raw_dir ) {
+			return $clauses;
+		}
+
+		$direction = 'ASC' === strtoupper( trim( $raw_dir ) ) ? 'ASC' : 'DESC';
+
+		global $wpdb;
+		$alias = 'theme_col_reads';
+
+		$clauses['join'] .= " LEFT JOIN {$wpdb->postmeta} AS {$alias} ON ({$wpdb->posts}.ID = {$alias}.post_id AND {$alias}.meta_key = '_theme_post_read_count')";
+
+		if ( false === stripos( (string) $clauses['groupby'], "{$wpdb->posts}.ID" ) ) {
+			$clauses['groupby'] = '' !== trim( (string) $clauses['groupby'] )
+				? $clauses['groupby'] . ", {$wpdb->posts}.ID"
+				: "{$wpdb->posts}.ID";
+		}
+
+		$clauses['orderby'] = "MAX(COALESCE(CAST({$alias}.meta_value AS UNSIGNED), 0)) {$direction}, {$wpdb->posts}.post_date DESC, {$wpdb->posts}.ID DESC";
+
+		return $clauses;
+	}
+}
+add_filter( 'posts_clauses', 'filter_collection_auto_read_sort_clauses', 15, 2 );
+
+if ( ! function_exists( 'resolve_collection_auto_orderby_args' ) ) {
+	/**
+	 * Map Auto Collection sort keys cleanly onto WP_Query orderby arrays.
+	 *
+	 * @param string $orderby Sanitized sort field key.
+	 * @param string $order   Sanitized sort direction ('ASC' or 'DESC').
+	 * @return array<string, string>
+	 */
+	function resolve_collection_auto_orderby_args( $orderby, $order ) {
+		$direction = 'ASC' === strtoupper( trim( (string) $order ) ) ? 'ASC' : 'DESC';
+		$mapping   = array(
+			'title'         => array(
+				'title' => $direction,
+				'ID'    => 'DESC',
+			),
+			'comment_count' => array(
+				'comment_count' => $direction,
+				'date'          => 'DESC',
+				'ID'            => 'DESC',
+			),
+			'read_count'    => array(
+				'date' => 'DESC',
+				'ID'   => 'DESC',
+			),
+			'date'          => array(
+				'date' => $direction,
+				'ID'   => $direction,
+			),
+		);
+
+		return isset( $mapping[ $orderby ] ) ? $mapping[ $orderby ] : $mapping['date'];
+	}
+}
+
 if ( ! function_exists( 'query_collection_auto_posts' ) ) {
 	/**
 	 * Fetch and normalize matching auto posts for a Collection while excluding any manually placed post IDs.
@@ -351,10 +425,14 @@ if ( ! function_exists( 'query_collection_auto_posts' ) ) {
 			'post_type'           => 'post',
 			'post_status'         => 'publish',
 			'posts_per_page'      => $max_fetch,
-			'orderby'             => 'title' === $norm['orderby'] ? array( 'title' => $norm['order'], 'ID' => 'DESC' ) : array( 'date' => $norm['order'], 'ID' => $norm['order'] ),
+			'orderby'             => resolve_collection_auto_orderby_args( $norm['orderby'], $norm['order'] ),
 			'ignore_sticky_posts' => true,
 			'no_found_rows'       => true,
 		);
+
+		if ( 'read_count' === $norm['orderby'] ) {
+			$query_args['theme_collection_read_sort'] = $norm['order'];
+		}
 
 		$clean_excluded_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $excluded_post_ids ) ) ) );
 		if ( ! empty( $clean_excluded_ids ) ) {

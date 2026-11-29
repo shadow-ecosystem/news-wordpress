@@ -12,10 +12,13 @@
 		return node;
 	}
 
+	var ALLOWED_ORDERBY = ['date', 'title', 'read_count', 'comment_count'];
+
 	function cloneRules(raw) {
 		var r = raw && typeof raw === 'object' ? raw : {};
 		var inc = r.include && typeof r.include === 'object' ? r.include : {};
 		var exc = r.exclude && typeof r.exclude === 'object' ? r.exclude : {};
+		var normalizedOrderBy = ALLOWED_ORDERBY.indexOf(r.orderby) !== -1 ? r.orderby : 'date';
 		return {
 			include: {
 				categories: Array.isArray(inc.categories) ? inc.categories.slice() : [],
@@ -28,7 +31,7 @@
 				authors: Array.isArray(exc.authors) ? exc.authors.slice() : [],
 			},
 			limit: typeof r.limit === 'number' ? r.limit : 10,
-			orderby: r.orderby === 'title' ? 'title' : 'date',
+			orderby: normalizedOrderBy,
 			order: r.order === 'ASC' ? 'ASC' : 'DESC',
 		};
 	}
@@ -321,6 +324,8 @@
 		[
 			{ value: 'date', label: 'Publish Time' },
 			{ value: 'title', label: 'Title' },
+			{ value: 'read_count', label: 'Read Count' },
+			{ value: 'comment_count', label: 'Comment Count' },
 		].forEach(function (opt) {
 			var o = document.createElement('option');
 			o.value = opt.value;
@@ -330,7 +335,7 @@
 		orderBySelect.value = options.getRules().orderby;
 		orderBySelect.addEventListener('change', function () {
 			var next = cloneRules(options.getRules());
-			next.orderby = orderBySelect.value === 'title' ? 'title' : 'date';
+			next.orderby = ALLOWED_ORDERBY.indexOf(orderBySelect.value) !== -1 ? orderBySelect.value : 'date';
 			options.onRulesChange(next);
 		});
 		orderByWrap.appendChild(orderByLabel);
