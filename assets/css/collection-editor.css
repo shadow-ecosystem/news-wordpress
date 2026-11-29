@@ -158,6 +158,10 @@ body.editor-styles-wrapper,
 	overflow: hidden;
 }
 
+.collection-panel-target {
+	overflow: visible;
+}
+
 @media (min-width: 901px) {
 	.collection-panel-target {
 		position: sticky;
@@ -914,55 +918,127 @@ a.collection-btn-edit.components-button.has-icon:hover {
 	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
-/* Per-item Mobile / Tablet / Desktop visibility multi-select pills */
-.collection-card-devices {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px;
-	margin-top: 6px;
+/* Native WordPress Gutenberg viewport visibility menu popover inside Collection Items */
+.collection-type-pill.is-device-vis {
+	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 10%, #ffffff);
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
 }
 
-.collection-device-prefix {
+.collection-type-pill.is-device-hidden {
+	background-color: #fce8e8;
+	color: #b32d2e;
+}
+
+.collection-card.is-device-menu-open {
+	z-index: 50;
+}
+
+.collection-device-dropdown {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.collection-device-popover.components-popover {
+	position: absolute;
+	top: calc(100% + 6px);
+	right: 0;
+	left: auto;
+	z-index: 90;
+}
+
+.collection-device-popover.components-popover.is-above {
+	top: auto;
+	bottom: calc(100% + 6px);
+}
+
+.collection-device-popover .components-popover__content {
+	min-width: 210px;
+	padding: 4px;
+	border: 1px solid #cccccc;
+	border-radius: 2px;
+	background-color: #ffffff;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+	box-sizing: border-box;
+}
+
+.collection-device-popover .components-menu-group__label {
+	padding: 6px 12px 4px;
 	font-size: 11px;
 	font-weight: 500;
+	text-transform: uppercase;
 	color: #757575;
 }
 
-.collection-device-chip {
+.collection-device-menu-item.components-button.components-menu-item__button {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	height: auto;
+	min-height: 36px;
+	padding: 6px 12px;
+	border-radius: 2px;
+	color: #1e1e1e;
+	text-align: left;
+}
+
+.collection-device-menu-item.components-button.components-menu-item__button:hover {
+	background-color: #f0f0f0;
+	color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+}
+
+.collection-device-menu-label {
+	display: flex;
+	flex-direction: column;
+	gap: 1px;
+	margin-right: 0;
+}
+
+.collection-device-menu-title {
+	font-size: 13px;
+	font-weight: 400;
+	line-height: 1.4;
+}
+
+.collection-device-menu-hint {
+	font-size: 11px;
+	line-height: 1.3;
+	color: #757575;
+}
+
+.collection-device-menu-check {
 	display: inline-flex;
 	align-items: center;
-	gap: 4px;
-	margin: 0;
-	padding: 2px 7px;
-	border: 1px solid #dcdcde;
-	border-radius: 2px;
-	background-color: #f6f7f7;
-	color: #50575e;
-	font-size: 11px;
-	font-weight: 500;
-	line-height: 1.5;
-	cursor: pointer;
-	user-select: none;
-	transition: background-color 0.1s linear, border-color 0.1s linear, color 0.1s linear;
-}
-
-.collection-device-chip:hover {
-	border-color: #949494;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	flex-shrink: 0;
 	color: #1e1e1e;
 }
 
-.collection-device-chip.is-checked {
-	border-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
-	background-color: color-mix(in srgb, var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9)) 10%, #ffffff);
-	color: #1e1e1e;
-}
+@media (max-width: 600px) {
+	.collection-panel-target .collection-card-main {
+		flex-wrap: wrap;
+	}
 
-.collection-device-checkbox {
-	width: 12px !important;
-	height: 12px !important;
-	min-width: 12px !important;
-	margin: 0 !important;
-	cursor: pointer;
-	accent-color: var(--wp-components-color-accent, var(--wp-admin-theme-color, #3858e9));
+	.collection-panel-target .collection-card-info {
+		flex: 1 1 calc(100% - 96px);
+	}
+
+	.collection-panel-target .collection-card-actions {
+		position: relative;
+		width: 100%;
+		justify-content: flex-end;
+		padding-top: 4px;
+	}
+
+	.collection-device-dropdown {
+		position: static;
+	}
+
+	.collection-device-popover.components-popover {
+		max-width: calc(100vw - 64px);
+	}
 }

@@ -13,6 +13,8 @@
 		widget: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 10h18M9 10v10"></path></svg>',
 		externalLink: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>',
 		trash: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>',
+		devices: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="14" height="11" rx="1.5"></rect><path d="M6 19h6M9 15v4"></path><rect x="16" y="9" width="6" height="11" rx="1.2"></rect><path d="M19 17.5h.01"></path></svg>',
+		check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>',
 	};
 
 	const SOURCE_TABS = [
@@ -22,9 +24,9 @@
 	];
 
 	const DEVICE_OPTIONS = [
-		{ id: 'mobile', label: 'Mobile' },
-		{ id: 'tablet', label: 'Tablet' },
-		{ id: 'desktop', label: 'Desktop' },
+		{ id: 'mobile', label: 'Mobile', hint: 'Up to 833px' },
+		{ id: 'tablet', label: 'Tablet', hint: '834px – 1279px' },
+		{ id: 'desktop', label: 'Desktop', hint: '1280px & up' },
 	];
 
 	const DEFAULT_DEVICE_IDS = DEVICE_OPTIONS.map((opt) => opt.id);
@@ -40,6 +42,26 @@
 			}
 		});
 		return clean;
+	}
+
+	function formatDeviceBadgeText(rawDevices) {
+		const active = normalizeItemDevices(rawDevices);
+		if (active.length === DEFAULT_DEVICE_IDS.length) {
+			return '';
+		}
+		if (active.length === 0) {
+			return 'Hidden';
+		}
+		const labels = active
+			.map((id) => {
+				const found = DEVICE_OPTIONS.find((opt) => opt.id === id);
+				return found ? found.label : '';
+			})
+			.filter(Boolean);
+		if (labels.length === 1) {
+			return labels[0] + ' only';
+		}
+		return labels.join(' • ');
 	}
 
 	function emptyOverrideState() {
@@ -360,6 +382,7 @@
 			dragContext: null,
 			highlightedKey: null,
 			editingKey: null,
+			deviceMenuKey: null,
 			requestSeq: 0,
 			activeController: null,
 			searchTimer: null,
@@ -772,6 +795,16 @@
 				heading.appendChild(createEl('span', 'collection-type-pill is-override-global', 'Global'));
 			}
 
+			if (opts.deviceBadge) {
+				heading.appendChild(
+					createEl(
+						'span',
+						'collection-type-pill is-device-vis' + (opts.deviceBadge === 'Hidden' ? ' is-device-hidden' : ''),
+						opts.deviceBadge
+					)
+				);
+			}
+
 			info.appendChild(heading);
 			if (item.meta) {
 				info.appendChild(createEl('div', 'collection-card-meta', item.meta));
@@ -868,59 +901,120 @@
 				}
 			}
 			if (info) {
-				const existingDevices = info.querySelector('.collection-card-devices');
 				const newInfo = createItemInfoEl(item, {
 					title: resolved.title,
 					overrideScope: resolved.scope,
+					deviceBadge: formatDeviceBadgeText(item.devices),
 				});
-				if (existingDevices) {
-					newInfo.appendChild(existingDevices);
-				}
 				mainRow.replaceChild(newInfo, info);
 			}
 		}
 
-		function createDeviceVisibilityControl(item, index) {
+		function buildDeviceVisibilityAction(item, index, card) {
+			const wrap = createEl('div', 'collection-device-dropdown');
+			const isOpen = state.deviceMenuKey === item.key;
+			const badgeText = formatDeviceBadgeText(item.devices);
+			const isFiltered = badgeText !== '';
+
+			const triggerBtn = createEl(
+				'button',
+				'components-button has-icon collection-btn-devices' + (isOpen || isFiltered ? ' is-pressed' : '')
+			);
+			triggerBtn.type = 'button';
+			triggerBtn.innerHTML = ICONS.devices;
+			triggerBtn.title = isFiltered ? 'Visible on: ' + badgeText : 'Viewport visibility (All devices)';
+			triggerBtn.setAttribute('aria-haspopup', 'true');
+			triggerBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+			triggerBtn.setAttribute('aria-label', triggerBtn.title);
+			triggerBtn.addEventListener('click', (evt) => {
+				evt.stopPropagation();
+				state.deviceMenuKey = isOpen ? null : item.key;
+				renderTargetList();
+			});
+			wrap.appendChild(triggerBtn);
+
+			if (!isOpen) {
+				return wrap;
+			}
+
+			const popover = createEl('div', 'components-popover components-dropdown__content collection-device-popover');
+			popover.setAttribute('role', 'dialog');
+			popover.setAttribute('aria-label', 'Display on devices');
+			popover.addEventListener('click', (evt) => {
+				evt.stopPropagation();
+			});
+			popover.addEventListener('mousedown', (evt) => {
+				evt.stopPropagation();
+			});
+
+			const content = createEl('div', 'components-popover__content');
+			const group = createEl('div', 'components-menu-group');
+			group.appendChild(createEl('div', 'components-menu-group__label', 'Show on'));
+
+			const syncTriggerChrome = (updatedItem) => {
+				const nextBadge = formatDeviceBadgeText(updatedItem.devices);
+				const nextFiltered = nextBadge !== '';
+				const nextTitle = nextFiltered ? 'Visible on: ' + nextBadge : 'Viewport visibility (All devices)';
+				triggerBtn.title = nextTitle;
+				triggerBtn.setAttribute('aria-label', nextTitle);
+				triggerBtn.classList.toggle('is-pressed', true);
+			};
+
 			const activeDevices = normalizeItemDevices(item.devices);
-			const wrap = createEl('div', 'collection-card-devices');
-			wrap.setAttribute('role', 'group');
-			wrap.setAttribute('aria-label', 'Show on devices');
-
-			wrap.appendChild(createEl('span', 'collection-device-prefix', 'Show on:'));
-
 			DEVICE_OPTIONS.forEach((opt) => {
 				const isChecked = activeDevices.indexOf(opt.id) !== -1;
-				const chip = createEl('label', 'collection-device-chip' + (isChecked ? ' is-checked' : ''));
-				const checkbox = createEl('input', 'collection-device-checkbox');
-				checkbox.type = 'checkbox';
-				checkbox.value = opt.id;
-				checkbox.checked = isChecked;
+				const itemBtn = createEl(
+					'button',
+					'components-button components-menu-item__button collection-device-menu-item'
+				);
+				itemBtn.type = 'button';
+				itemBtn.setAttribute('role', 'menuitemcheckbox');
+				itemBtn.setAttribute('aria-checked', isChecked ? 'true' : 'false');
 
-				checkbox.addEventListener('change', () => {
+				const textCol = createEl('span', 'components-menu-item__item collection-device-menu-label');
+				textCol.appendChild(createEl('span', 'collection-device-menu-title', opt.label));
+				textCol.appendChild(createEl('span', 'collection-device-menu-hint', opt.hint));
+
+				const checkSlot = createEl('span', 'collection-device-menu-check');
+				if (isChecked) {
+					checkSlot.innerHTML = ICONS.check;
+				}
+
+				itemBtn.appendChild(textCol);
+				itemBtn.appendChild(checkSlot);
+
+				itemBtn.addEventListener('click', (evt) => {
+					evt.preventDefault();
+					let nextChecked = false;
 					updatePostOverrideItem(index, (copy) => {
 						const cur = normalizeItemDevices(copy.devices);
-						if (checkbox.checked) {
-							if (cur.indexOf(opt.id) === -1) {
-								cur.push(opt.id);
-							}
-							copy.devices = normalizeItemDevices(cur);
-						} else {
+						if (cur.indexOf(opt.id) !== -1) {
 							copy.devices = cur.filter((dev) => dev !== opt.id);
+							nextChecked = false;
+						} else {
+							cur.push(opt.id);
+							copy.devices = normalizeItemDevices(cur);
+							nextChecked = true;
 						}
 						return copy;
 					});
-					chip.classList.toggle('is-checked', checkbox.checked);
+
+					itemBtn.setAttribute('aria-checked', nextChecked ? 'true' : 'false');
+					checkSlot.innerHTML = nextChecked ? ICONS.check : '';
+
+					const updatedItem = state.selectedItems[index];
+					if (updatedItem) {
+						syncTriggerChrome(updatedItem);
+						updateCardSummaryHeader(card, updatedItem);
+					}
 				});
 
-				chip.addEventListener('mousedown', (evt) => {
-					evt.stopPropagation();
-				});
-
-				chip.appendChild(checkbox);
-				chip.appendChild(document.createTextNode(opt.label));
-				wrap.appendChild(chip);
+				group.appendChild(itemBtn);
 			});
 
+			content.appendChild(group);
+			popover.appendChild(content);
+			wrap.appendChild(popover);
 			return wrap;
 		}
 
@@ -1418,6 +1512,8 @@
 				const isEditing = item.type === 'post' && state.editingKey === item.key;
 				const resolved = item.type === 'post' ? resolvePostDisplay(item) : { title: item.title, thumbnail: item.thumbnail, scope: 'original' };
 
+				const isDeviceMenuOpen = state.deviceMenuKey === item.key;
+
 				const classes = ['collection-card'];
 				if (item.pinned) {
 					classes.push('is-pinned');
@@ -1428,9 +1524,12 @@
 				if (state.highlightedKey === item.key) {
 					classes.push('is-highlighted');
 				}
+				if (isDeviceMenuOpen) {
+					classes.push('is-device-menu-open');
+				}
 
 				const card = createEl('div', classes.join(' '));
-				card.draggable = !item.pinned && !isEditing;
+				card.draggable = !item.pinned && !isEditing && !isDeviceMenuOpen;
 				card.dataset.itemKey = item.key;
 				card.dataset.index = String(index);
 
@@ -1447,14 +1546,17 @@
 					mainRow.appendChild(visual);
 				}
 
-				const infoEl = createItemInfoEl(item, {
-					title: resolved.title,
-					overrideScope: resolved.scope,
-				});
-				infoEl.appendChild(createDeviceVisibilityControl(item, index));
-				mainRow.appendChild(infoEl);
+				mainRow.appendChild(
+					createItemInfoEl(item, {
+						title: resolved.title,
+						overrideScope: resolved.scope,
+						deviceBadge: formatDeviceBadgeText(item.devices),
+					})
+				);
 
 				const actions = createEl('div', 'collection-card-actions');
+
+				actions.appendChild(buildDeviceVisibilityAction(item, index, card));
 
 				if (item.type === 'sidebar') {
 					const editWidgetsLink = createEl('a', 'components-button has-icon collection-btn-edit');
@@ -1522,8 +1624,15 @@
 					card.appendChild(buildOverrideDrawer(item, index, card));
 				}
 
-				if (!item.pinned && !isEditing) {
+				if (!item.pinned && !isEditing && !isDeviceMenuOpen) {
 					card.addEventListener('dragstart', (event) => {
+						if (state.deviceMenuKey) {
+							state.deviceMenuKey = null;
+							targetList.querySelectorAll('.collection-device-popover').forEach((pop) => pop.remove());
+							targetList.querySelectorAll('.collection-card.is-device-menu-open').forEach((openCard) => {
+								openCard.classList.remove('is-device-menu-open');
+							});
+						}
 						state.dragContext = {
 							source: 'selected',
 							fromIndex: index,
@@ -1568,6 +1677,17 @@
 				});
 
 				targetList.appendChild(card);
+
+				if (isDeviceMenuOpen) {
+					const openPopover = card.querySelector('.collection-device-popover');
+					const openTrigger = card.querySelector('.collection-btn-devices');
+					if (openPopover && openTrigger) {
+						const triggerRect = openTrigger.getBoundingClientRect();
+						if (triggerRect.bottom + 185 > window.innerHeight && triggerRect.top > 190) {
+							openPopover.classList.add('is-above');
+						}
+					}
+				}
 			});
 		}
 
@@ -1575,6 +1695,7 @@
 			const drag = state.dragContext;
 			clearDropIndicators();
 			state.dragContext = null;
+			state.deviceMenuKey = null;
 
 			if (!drag) {
 				return;
@@ -1724,6 +1845,20 @@
 				return;
 			}
 			fetchSourceItems(state.sourceType, state.search, state.page + 1, true);
+		});
+
+		document.addEventListener('click', (evt) => {
+			if (state.deviceMenuKey && !evt.target.closest('.collection-device-dropdown')) {
+				state.deviceMenuKey = null;
+				renderTargetList();
+			}
+		});
+
+		document.addEventListener('keydown', (evt) => {
+			if (evt.key === 'Escape' && state.deviceMenuKey) {
+				state.deviceMenuKey = null;
+				renderTargetList();
+			}
 		});
 
 		syncHiddenField(false);
