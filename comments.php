@@ -1,22 +1,22 @@
 <?php
 /**
- * Custom WordPress comments template matching Prothom Alo's article comment styling.
+ * Native comments template for News Details posts cleanly replacing WordPress theme-compat output.
  */
 
 if ( post_password_required() ) {
 	return;
 }
 ?>
-<div class="comments-area">
+<div id="comments" class="comments-area">
 	<?php if ( have_comments() ) : ?>
 		<h2 class="comments-title">
 			<?php
-			$comment_count = (int) get_comments_number();
+			$comment_total = get_comments_number();
 			echo esc_html(
 				sprintf(
 					/* translators: %s: comment count */
-					_n( 'মন্তব্য (%s)', 'মন্তব্য (%s)', $comment_count, 'prothom-alo' ),
-					function_exists( 'convert_digits_to_bengali' ) ? convert_digits_to_bengali( $comment_count ) : number_format_i18n( $comment_count )
+					__( 'মন্তব্য (%s)', 'prothom-alo' ),
+					function_exists( 'convert_digits_to_bengali' ) ? convert_digits_to_bengali( $comment_total ) : (string) $comment_total
 				)
 			);
 			?>
@@ -26,35 +26,25 @@ if ( post_password_required() ) {
 			<?php
 			wp_list_comments(
 				array(
-					'style'       => 'ol',
-					'short_ping'  => true,
-					'avatar_size' => 40,
+					'style'      => 'ol',
+					'short_ping' => true,
 				)
 			);
 			?>
 		</ol>
 
-		<?php
-		the_comments_navigation(
-			array(
-				'prev_text' => __( 'পুরোনো মন্তব্য', 'prothom-alo' ),
-				'next_text' => __( 'নতুন মন্তব্য', 'prothom-alo' ),
-			)
-		);
-		?>
-	<?php endif; ?>
-
-	<?php if ( ! comments_open() && get_comments_number() && post_type_supports( get_post_type(), 'comments' ) ) : ?>
-		<p class="no-comments"><?php esc_html_e( 'মন্তব্য গ্রহণ বন্ধ রয়েছে।', 'prothom-alo' ); ?></p>
+		<?php the_comments_navigation(); ?>
 	<?php endif; ?>
 
 	<?php
-	comment_form(
-		array(
-			'title_reply'         => __( 'আপনার ভাবনা শেয়ার করুন', 'prothom-alo' ),
-			'label_submit'        => __( 'পোস্ট', 'prothom-alo' ),
-			'comment_notes_after' => '',
-		)
-	);
+	if ( comments_open() ) {
+		comment_form(
+			array(
+				'title_reply'          => __( 'আপনার মতামত লিখুন', 'prothom-alo' ),
+				'label_submit'         => __( 'মতামত পোস্ট করুন', 'prothom-alo' ),
+				'comment_notes_before' => '',
+			)
+		);
+	}
 	?>
 </div>

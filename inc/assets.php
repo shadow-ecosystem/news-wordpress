@@ -146,7 +146,7 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			wp_enqueue_style(
 				'theme-single-post',
 				$theme_uri . '/assets/css/single-post.css',
-				array( 'theme-fonts', 'theme-style', 'theme-header' ),
+				array( 'theme-header' ),
 				get_theme_asset_version( '/assets/css/single-post.css' )
 			);
 

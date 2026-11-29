@@ -1,65 +1,24 @@
 <?php
 /**
- * Helpers, widgets, and SVGs for the Prothom Alo default single-post news details template.
+ * Helper functions, Bengali date/time formatting, inline share icons, and related queries for News Details.
  */
 
-if ( ! function_exists( 'register_single_story_sidebars' ) ) {
+if ( ! function_exists( 'format_single_post_bengali_datetime' ) ) {
 	/**
-	 * Register optional widget areas for single article sidebars and bottom banner slot.
-	 */
-	function register_single_story_sidebars() {
-		$areas = array(
-			array(
-				'id'          => 'single-story-right-top',
-				'name'        => __( 'Single Story Right Top', 'prothom-alo' ),
-				'description' => __( 'Optional widget or banner rendered at the top of the single article right sidebar.', 'prothom-alo' ),
-			),
-			array(
-				'id'          => 'single-story-right-sticky',
-				'name'        => __( 'Single Story Right Sticky', 'prothom-alo' ),
-				'description' => __( 'Optional sticky widget rendered between related story groups in the single article right sidebar.', 'prothom-alo' ),
-			),
-			array(
-				'id'          => 'single-story-bottom-banner',
-				'name'        => __( 'Single Story Bottom Banner', 'prothom-alo' ),
-				'description' => __( 'Optional full-width widget rendered above bottom related stories on article pages.', 'prothom-alo' ),
-			),
-		);
-
-		foreach ( $areas as $area ) {
-			register_sidebar(
-				array(
-					'name'          => $area['name'],
-					'id'            => $area['id'],
-					'description'   => $area['description'],
-					'before_widget' => '<div id="%1$s" class="story-widget-slot %2$s">',
-					'after_widget'  => '</div>',
-					'before_title'  => '<h3 class="story-widget-title">',
-					'after_title'   => '</h3>',
-				)
-			);
-		}
-	}
-}
-add_action( 'widgets_init', 'register_single_story_sidebars' );
-
-if ( ! function_exists( 'format_story_bengali_datetime' ) ) {
-	/**
-	 * Format a Unix timestamp as Prothom Alo Bengali date and 24-hour time (e.g. '২৯ নভেম্বর ২০২৬, ২৩:২০').
+	 * Format a Unix timestamp into Prothom Alo Bengali date/time format (e.g. ২৯ নভেম্বর ২০২৬, ২০:৪৪).
 	 *
-	 * @param int  $timestamp Unix timestamp (site timezone adjusted or GMT).
-	 * @param bool $date_only Whether to omit the time portion.
+	 * @param int $timestamp Unix timestamp (local site time or GMT adjusted via wp_date).
 	 * @return string
 	 */
-	function format_story_bengali_datetime( $timestamp, $date_only = false ) {
-		$ts = (int) $timestamp;
-		if ( $ts <= 0 ) {
+	function format_single_post_bengali_datetime( $timestamp ) {
+		$timestamp = (int) $timestamp;
+		if ( $timestamp <= 0 ) {
 			return '';
 		}
 
 		$months = array(
-			1  => 'জানুয়ারি',
-			2  => 'ফেব্রুয়ারি',
+			1  => 'জানুয়ারি',
+			2  => 'ফেব্রুয়ারি',
 			3  => 'মার্চ',
 			4  => 'এপ্রিল',
 			5  => 'মে',
@@ -72,315 +31,374 @@ if ( ! function_exists( 'format_story_bengali_datetime' ) ) {
 			12 => 'ডিসেম্বর',
 		);
 
-		$day   = (int) wp_date( 'j', $ts );
-		$month = (int) wp_date( 'n', $ts );
-		$year  = wp_date( 'Y', $ts );
-		$hm    = wp_date( 'H:i', $ts );
+		$day   = (int) wp_date( 'j', $timestamp );
+		$month = (int) wp_date( 'n', $timestamp );
+		$year  = wp_date( 'Y', $timestamp );
+		$time  = wp_date( 'H:i', $timestamp );
 
-		$to_bn = static function ( $val ) {
-			if ( function_exists( 'convert_digits_to_bengali' ) ) {
-				return convert_digits_to_bengali( (string) $val );
+		$bn_digits = function_exists( 'convert_digits_to_bengali' )
+			? static function ( $val ) {
+				return convert_digits_to_bengali( $val );
 			}
-			return strtr(
-				(string) $val,
-				array(
-					'0' => '০',
-					'1' => '১',
-					'2' => '২',
-					'3' => '৩',
-					'4' => '৪',
-					'5' => '৫',
-					'6' => '৬',
-					'7' => '৭',
-					'8' => '৮',
-					'9' => '৯',
-				)
-			);
-		};
+			: static function ( $val ) {
+				return (string) $val;
+			};
 
-		$month_name = isset( $months[ $month ] ) ? $months[ $month ] : wp_date( 'F', $ts );
-		$date_part  = $to_bn( $day ) . ' ' . $month_name . ' ' . $to_bn( $year );
+		$month_label = isset( $months[ $month ] ) ? $months[ $month ] : wp_date( 'F', $timestamp );
 
-		if ( $date_only ) {
-			return $date_part;
-		}
-
-		return $date_part . ', ' . $to_bn( $hm );
+		return $bn_digits( $day ) . ' ' . $month_label . ' ' . $bn_digits( $year ) . ', ' . $bn_digits( $time );
 	}
 }
 
-if ( ! function_exists( 'get_story_primary_category' ) ) {
+if ( ! function_exists( 'get_single_post_timestamps' ) ) {
 	/**
-	 * Retrieve primary category name, link, and term ID for an article post.
+	 * Build published and optional updated timestamp metadata for a single news post.
 	 *
 	 * @param int $post_id Post ID.
-	 * @return array{id:int,name:string,url:string}|null
+	 * @return array{published_label: string, published_iso: string, updated_label: string, updated_iso: string, is_updated: bool}
 	 */
-	function get_story_primary_category( $post_id ) {
-		$categories = get_the_category( absint( $post_id ) );
-		if ( empty( $categories ) || ! is_array( $categories ) ) {
-			return null;
-		}
-
-		$chosen = null;
-		foreach ( $categories as $cat ) {
-			if ( ! ( $cat instanceof WP_Term ) ) {
-				continue;
-			}
-			if ( null === $chosen ) {
-				$chosen = $cat;
-			}
-			if ( 'uncategorized' !== $cat->slug ) {
-				$chosen = $cat;
-				break;
-			}
-		}
-
-		if ( ! ( $chosen instanceof WP_Term ) ) {
-			return null;
-		}
-
-		$cat_link = get_category_link( $chosen->term_id );
-		return array(
-			'id'   => (int) $chosen->term_id,
-			'name' => wp_strip_all_tags( $chosen->name ),
-			'url'  => is_string( $cat_link ) ? $cat_link : '',
-		);
-	}
-}
-
-if ( ! function_exists( 'get_story_detail_context' ) ) {
-	/**
-	 * Build normalized display metadata for the single news details template.
-	 *
-	 * @param int $post_id Post ID.
-	 * @return array<string, mixed>
-	 */
-	function get_story_detail_context( $post_id ) {
-		$post_id          = absint( $post_id );
-		$primary_category = get_story_primary_category( $post_id );
-		$shoulder         = trim( (string) get_post_meta( $post_id, 'theme_story_kicker', true ) );
-		$title            = get_the_title( $post_id );
-		$permalink        = (string) get_permalink( $post_id );
-		$byline           = function_exists( 'get_post_byline_data' ) ? get_post_byline_data( $post_id ) : array();
-		$backend_author   = isset( $byline['backend_author'] ) && is_array( $byline['backend_author'] ) ? $byline['backend_author'] : null;
-
-		$has_custom_avatar = false;
-		if ( ! empty( $byline ) && empty( $byline['is_masked'] ) && 'plain' !== ( $byline['mode'] ?? '' ) && $backend_author ) {
-			if ( 'term' === $backend_author['type'] && '' !== trim( (string) ( $backend_author['avatar_html'] ?? '' ) ) ) {
-				$has_custom_avatar = true;
-			} elseif ( '' !== trim( wp_strip_all_tags( (string) ( $backend_author['bio'] ?? '' ) ) ) && '' !== trim( (string) ( $backend_author['avatar_html'] ?? '' ) ) ) {
-				$has_custom_avatar = true;
-			}
-		}
-
+	function get_single_post_timestamps( $post_id ) {
+		$post_id      = absint( $post_id );
 		$pub_ts       = (int) get_post_time( 'U', true, $post_id );
 		$mod_ts       = (int) get_post_modified_time( 'U', true, $post_id );
-		$has_update   = $mod_ts > ( $pub_ts + 60 );
-		$published_bn = format_story_bengali_datetime( $pub_ts, false );
-		$updated_bn   = $has_update ? format_story_bengali_datetime( $mod_ts, false ) : $published_bn;
-
-		$image_id      = get_post_thumbnail_id( $post_id );
-		$caption_parts = array(
-			'text'   => '',
-			'credit' => '',
-		);
-		if ( $image_id > 0 ) {
-			if ( function_exists( 'resolve_collection_hero_caption_parts' ) ) {
-				$caption_parts = resolve_collection_hero_caption_parts( $image_id, '' );
-			} else {
-				$caption_parts['text'] = trim( (string) wp_get_attachment_caption( $image_id ) );
-			}
-		}
-
-		$raw_tags = get_the_tags( $post_id );
-		$tags     = array();
-		if ( is_array( $raw_tags ) ) {
-			foreach ( $raw_tags as $tag ) {
-				if ( $tag instanceof WP_Term ) {
-					$tag_link = get_tag_link( $tag->term_id );
-					if ( is_string( $tag_link ) && '' !== $tag_link ) {
-						$tags[] = array(
-							'name' => wp_strip_all_tags( $tag->name ),
-							'url'  => $tag_link,
-						);
-					}
-				}
-			}
-		}
-
-		$encoded_url   = rawurlencode( $permalink );
-		$encoded_title = rawurlencode( wp_strip_all_tags( $title ) );
+		$pub_text     = format_single_post_bengali_datetime( $pub_ts );
+		$is_updated   = $mod_ts > ( $pub_ts + 60 );
+		$updated_text = $is_updated ? format_single_post_bengali_datetime( $mod_ts ) : '';
 
 		return array(
-			'post_id'           => $post_id,
-			'primary_category'  => $primary_category,
-			'shoulder'          => $shoulder,
-			'title'             => $title,
-			'permalink'         => $permalink,
-			'byline'            => $byline,
-			'backend_author'    => $backend_author,
-			'has_author_card'   => $has_custom_avatar,
-			'published_iso'     => (string) get_the_date( 'c', $post_id ),
-			'updated_iso'       => (string) get_the_modified_date( 'c', $post_id ),
-			'published_bn'      => $published_bn,
-			'updated_bn'        => $updated_bn,
-			'has_update'        => $has_update,
-			'image_id'          => (int) $image_id,
-			'caption_text'      => $caption_parts['text'],
-			'caption_credit'    => $caption_parts['credit'],
-			'tags'              => $tags,
-			'share_urls'        => array(
-				'facebook' => 'https://www.facebook.com/sharer/sharer.php?u=' . $encoded_url,
-				'x'        => 'https://twitter.com/intent/tweet?url=' . $encoded_url . '&text=' . $encoded_title,
-				'linkedin' => 'https://www.linkedin.com/sharing/share-offsite/?url=' . $encoded_url,
-				'whatsapp' => 'https://wa.me/?text=' . $encoded_title . '%20' . $encoded_url,
-				'email'    => 'mailto:?subject=' . $encoded_title . '&body=' . $encoded_url,
-			),
+			'published_label' => '' !== $pub_text ? 'প্রকাশ: ' . $pub_text : '',
+			'published_iso'   => (string) get_the_date( 'c', $post_id ),
+			'updated_label'   => '' !== $updated_text ? 'আপডেট: ' . $updated_text : '',
+			'updated_iso'     => $is_updated ? (string) get_the_modified_date( 'c', $post_id ) : '',
+			'is_updated'      => $is_updated && '' !== $updated_text,
 		);
 	}
 }
 
-if ( ! function_exists( 'get_story_related_posts' ) ) {
+if ( ! function_exists( 'get_single_post_primary_category' ) ) {
 	/**
-	 * Fetch related published posts prioritized by primary category and backfilled with recent news.
+	 * Resolve the primary WP_Term category for a single post (skipping Uncategorized when possible).
 	 *
-	 * @param int $post_id         Current post ID to exclude.
-	 * @param int $primary_cat_id  Primary category ID.
-	 * @param int $total           Desired number of related posts.
-	 * @return array<int, WP_Post>
+	 * @param int $post_id Post ID.
+	 * @return WP_Term|null
 	 */
-	function get_story_related_posts( $post_id, $primary_cat_id = 0, $total = 8 ) {
-		$post_id        = absint( $post_id );
-		$primary_cat_id = absint( $primary_cat_id );
-		$total          = max( 1, min( 16, absint( $total ) ) );
-		$collected      = array();
-		$exclude_ids    = array( $post_id );
+	function get_single_post_primary_category( $post_id ) {
+		$terms = get_the_category( absint( $post_id ) );
+		if ( ! is_array( $terms ) || empty( $terms ) ) {
+			return null;
+		}
 
-		if ( $primary_cat_id > 0 ) {
-			$cat_posts = get_posts(
-				array(
-					'post_type'           => 'post',
-					'post_status'         => 'publish',
-					'posts_per_page'      => $total,
-					'post__not_in'        => $exclude_ids,
-					'category__in'        => array( $primary_cat_id ),
-					'orderby'             => 'date',
-					'order'               => 'DESC',
-					'ignore_sticky_posts' => true,
-					'no_found_rows'       => true,
-				)
-			);
-			foreach ( $cat_posts as $cp ) {
-				if ( $cp instanceof WP_Post ) {
-					$collected[]   = $cp;
-					$exclude_ids[] = (int) $cp->ID;
-				}
+		foreach ( $terms as $term ) {
+			if ( $term instanceof WP_Term && 'uncategorized' !== $term->slug ) {
+				return $term;
 			}
 		}
 
-		if ( count( $collected ) < $total ) {
-			$needed       = $total - count( $collected );
-			$recent_posts = get_posts(
-				array(
-					'post_type'           => 'post',
-					'post_status'         => 'publish',
-					'posts_per_page'      => $needed,
-					'post__not_in'        => $exclude_ids,
-					'orderby'             => 'date',
-					'order'               => 'DESC',
-					'ignore_sticky_posts' => true,
-					'no_found_rows'       => true,
-				)
-			);
-			foreach ( $recent_posts as $rp ) {
-				if ( $rp instanceof WP_Post ) {
-					$collected[] = $rp;
-				}
-			}
-		}
-
-		return $collected;
+		return $terms[0] instanceof WP_Term ? $terms[0] : null;
 	}
 }
 
-if ( ! function_exists( 'get_story_detail_svg_icon' ) ) {
+if ( ! function_exists( 'get_single_post_byline_display' ) ) {
 	/**
-	 * Render inline SVG icons used on Prothom Alo's article header utility/share controls.
+	 * Resolve author name, link, designation, and optional avatar image HTML for a single post header.
 	 *
-	 * @param string $name Icon identifier.
+	 * @param int $post_id Post ID.
+	 * @return array{name: string, url: string, designation: string, avatar_html: string, has_avatar: bool}
+	 */
+	function get_single_post_byline_display( $post_id ) {
+		$post_id = absint( $post_id );
+		$byline  = function_exists( 'get_post_byline_data' )
+			? get_post_byline_data( $post_id )
+			: array(
+				'name'           => get_the_author_meta( 'display_name', (int) get_post_field( 'post_author', $post_id ) ),
+				'url'            => get_author_posts_url( (int) get_post_field( 'post_author', $post_id ) ),
+				'designation'    => '',
+				'is_masked'      => false,
+				'is_linked'      => true,
+				'backend_author' => null,
+			);
+
+		$avatar_html = '';
+		if ( empty( $byline['is_masked'] ) && ! empty( $byline['backend_author'] ) && is_array( $byline['backend_author'] ) ) {
+			$backend = $byline['backend_author'];
+			if ( 'term' === ( $backend['type'] ?? '' ) && ! empty( $backend['avatar_html'] ) ) {
+				$avatar_html = (string) $backend['avatar_html'];
+			} elseif ( 'user' === ( $backend['type'] ?? '' ) && ! empty( $backend['id'] ) ) {
+				$user_avatar_id = absint( get_user_meta( absint( $backend['id'] ), '_theme_author_avatar_id', true ) );
+				if ( $user_avatar_id > 0 ) {
+					$avatar_html = (string) wp_get_attachment_image(
+						$user_avatar_id,
+						array( 96, 96 ),
+						false,
+						array(
+							'class'   => 'sn-author-avatar-img',
+							'alt'     => (string) ( $byline['name'] ?? '' ),
+							'loading' => 'eager',
+						)
+					);
+				}
+			}
+		}
+
+		return array(
+			'name'        => (string) ( $byline['name'] ?? '' ),
+			'url'         => ! empty( $byline['is_linked'] ) ? (string) ( $byline['url'] ?? '' ) : '',
+			'designation' => empty( $byline['is_masked'] ) ? (string) ( $byline['designation'] ?? '' ) : '',
+			'avatar_html' => $avatar_html,
+			'has_avatar'  => '' !== trim( $avatar_html ),
+		);
+	}
+}
+
+if ( ! function_exists( 'get_single_post_media_caption_parts' ) ) {
+	/**
+	 * Resolve featured image caption text and photo credit for the News Details lead photo.
+	 *
+	 * @param int $attachment_id Featured attachment ID.
+	 * @return array{text: string, credit: string}
+	 */
+	function get_single_post_media_caption_parts( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		if ( $attachment_id <= 0 ) {
+			return array(
+				'text'   => '',
+				'credit' => '',
+			);
+		}
+
+		if ( function_exists( 'resolve_collection_hero_caption_parts' ) ) {
+			return resolve_collection_hero_caption_parts( $attachment_id, '' );
+		}
+
+		return array(
+			'text'   => trim( (string) wp_get_attachment_caption( $attachment_id ) ),
+			'credit' => trim( (string) get_post_meta( $attachment_id, '_theme_media_source', true ) ),
+		);
+	}
+}
+
+if ( ! function_exists( 'get_single_post_share_icon_svg' ) ) {
+	/**
+	 * Return clean inline SVG markup for Prothom Alo style social share, font-resize, print, and bookmark icons.
+	 *
+	 * @param string $icon_key Icon identifier.
 	 * @return string
 	 */
-	function get_story_detail_svg_icon( $name ) {
-		switch ( $name ) {
-			case 'time-toggle':
-				return '<svg class="story-time-toggle-svg" width="8" height="10" viewBox="0 0 8 10" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<path d="M4 0L7.2 3.8H0.8L4 0ZM4 10L0.8 6.2H7.2L4 10Z" fill="#000000" fill-opacity="0.38"/>'
-					. '</svg>';
-
+	function get_single_post_share_icon_svg( $icon_key ) {
+		switch ( $icon_key ) {
 			case 'facebook':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#1877F2"/>'
-					. '<path fill="#FFFFFF" d="M13.3 18.5v-5.8h1.95l.3-2.25H13.3V9c0-.65.18-1.1 1.12-1.1h1.2V5.88c-.2-.03-.91-.09-1.73-.09-1.71 0-2.89 1.05-2.89 2.97v1.69H9v2.25h2v5.8h2.3z"/>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#1877F2" cx="12" cy="12" r="10"/>'
+					. '<path fill="#FFFFFF" d="M13.25,12.938h1.562l0.625-2.5H13.25v-1.25c0-0.644,0-1.25,1.25-1.25h0.938v-2.1 c-0.204-0.027-0.973-0.088-1.786-0.088c-1.697,0-2.902,1.036-2.902,2.937v1.75H8.875v2.5h1.875v5.313h2.5V12.938z"/>'
 					. '</svg>';
 
 			case 'x':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#0F1419"/>'
-					. '<path fill="#FFFFFF" d="M13.15 11.15L16.85 6.85h-.88l-3.21 3.74-2.57-3.74H7.23l3.88 5.65-3.88 4.51h.88l3.39-3.95 2.71 3.95h2.96l-4.02-5.86zm-1.2 1.4l-.4-.56L8.43 7.51h1.35l2.53 3.62.4.56 3.29 4.71h-1.35l-2.7-3.85z"/>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#0F1419" cx="12" cy="12" r="10"/>'
+					. '<path fill="#FFFFFF" d="M15.531,7h1.662l-3.63,4.236L17.833,17h-3.343l-2.62-3.495L8.876,17H7.212l3.882-4.531L7,7h3.427 l2.366,3.195L15.531,7z M14.947,15.986h0.92L9.926,7.962H8.937L14.947,15.986z"/>'
 					. '</svg>';
 
-			case 'share-more':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#FFCDD2"/>'
-					. '<path fill="#D60000" d="M13.2 8.2V6.3l4.6 4.1-4.6 4.1v-1.95c-3.15 0-5.25 1.05-6.6 3.35.63-3.45 2.65-6.95 6.6-7.7z"/>'
+			case 'share':
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#FFCDD2" cx="12" cy="12" r="10"/>'
+					. '<path fill="#D60000" d="M13.3 9.3V7.1c0-.4.5-.6.8-.3l4.6 4.4c.2.2.2.5 0 .7l-4.6 4.4c-.3.3-.8.1-.8-.3v-2.1c-3.1 0-5.4 1-7 3.1.6-3.1 2.5-6.2 7-7.7z"/>'
 					. '</svg>';
 
 			case 'font-increase':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#3681CF"/>'
-					. '<text x="12" y="15.2" text-anchor="middle" fill="#FFFFFF" font-family="Shurjo, Siyam Rupali, sans-serif" font-size="9.5" font-weight="700">অ+</text>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#3681CF" cx="12" cy="12" r="10"/>'
+					. '<text x="12" y="15.2" text-anchor="middle" fill="#FFFFFF" font-family="Shurjo, Arial, sans-serif" font-size="9.2" font-weight="700">অ+</text>'
 					. '</svg>';
 
 			case 'font-decrease':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#3681CF"/>'
-					. '<text x="12" y="15.2" text-anchor="middle" fill="#FFFFFF" font-family="Shurjo, Siyam Rupali, sans-serif" font-size="9.5" font-weight="700">অ−</text>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#3681CF" cx="12" cy="12" r="10"/>'
+					. '<text x="12" y="15.2" text-anchor="middle" fill="#FFFFFF" font-family="Shurjo, Arial, sans-serif" font-size="9.2" font-weight="700">অ-</text>'
 					. '</svg>';
 
 			case 'print':
-				return '<svg viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle cx="12" cy="12" r="10" fill="#000000" fill-opacity="0.54"/>'
-					. '<path fill="#FFFFFF" d="M8.5 7.5h7v2h-7v-2zm-1 3h9c.83 0 1.5.67 1.5 1.5v3h-2.2v2H8.2v-2H6v-3c0-.83.67-1.5 1.5-1.5zm1.7 5.5h5.6v-2.2H9.2V16zm6.3-3.9c.33 0 .6-.27.6-.6s-.27-.6-.6-.6-.6.27-.6.6.27.6.6.6z"/>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="rgba(0,0,0,0.54)" cx="12" cy="12" r="10"/>'
+					. '<path fill="#FFFFFF" d="M15.33 9.33H8.67V7h6.66v2.33zm1.34 3.17a.67.67 0 1 1 0-1.34.67.67 0 0 1 0 1.34zm-1.34 3.5H8.67v-3h6.66v3zm.67-6H8c-1.1 0-2 .9-2 2v3.33h2.67V17h6.66v-1.67H18V12c0-1.1-.9-2-2-2z"/>'
 					. '</svg>';
 
 			case 'bookmark':
-				return '<svg class="story-bookmark-svg" viewBox="0 0 24 24" width="32" height="32" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<circle class="story-bookmark-bg" cx="12" cy="12" r="10" fill="#E0E0E0"/>'
-					. '<path class="story-bookmark-path" fill="#000000" fill-opacity="0.87" d="M9 7.2c0-.44.36-.8.8-.8h4.4c.44 0 .8.36.8.8v10.2l-3-1.85-3 1.85V7.2zm1.3.5v7.45l1.7-1.05 1.7 1.05V7.7h-3.4z"/>'
-					. '</svg>';
-
-			case 'copy-link':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<path fill="currentColor" d="M16 1H6a2 2 0 0 0-2 2v12h2V3h10V1zm3 4H10a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H10V7h9v14z"/>'
-					. '</svg>';
-
-			case 'whatsapp':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<path fill="currentColor" d="M12.04 2a9.9 9.9 0 0 0-8.46 15.05L2 22l5.1-1.34A9.92 9.92 0 1 0 12.04 2zm5.77 14.08c-.24.68-1.42 1.3-1.97 1.38-.52.08-1.18.11-1.91-.12-.44-.14-1-.33-1.72-.64-3.03-1.31-5-4.38-5.15-4.58-.15-.21-1.23-1.64-1.23-3.13s.78-2.22 1.06-2.52c.28-.3.61-.38.81-.38h.58c.19 0 .44-.07.69.53.25.6.85 2.08.93 2.23.08.15.13.33.02.53-.1.2-.15.33-.3.5-.15.18-.32.4-.46.54-.15.15-.31.32-.13.63.18.31.79 1.31 1.7 2.12 1.17 1.04 2.16 1.37 2.47 1.52.31.15.49.13.67-.08.18-.21.77-.9.98-1.21.2-.31.41-.26.69-.15.28.1 1.78.84 2.08.99.31.15.51.23.59.35.08.13.08.73-.16 1.41z"/>'
-					. '</svg>';
-
-			case 'linkedin':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<path fill="currentColor" d="M6.94 8.5H3.56V19.5H6.94V8.5ZM5.25 3.5a1.96 1.96 0 1 0 0 3.92 1.96 1.96 0 0 0 0-3.92ZM20.44 13.02c0-3.06-1.63-4.78-4.08-4.78-1.88 0-2.72 1.03-3.19 1.76V8.5H9.81c.04.95 0 11 0 11h3.36v-6.14c0-.33.02-.66.12-.89.26-.66.86-1.34 1.87-1.34 1.32 0 1.85 1 1.85 2.48v5.89h3.43v-6.48Z"/>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle class="sn-bm-circle" fill="#E0E0E0" cx="12" cy="12" r="10"/>'
+					. '<path class="sn-bm-glyph" fill="#424242" d="M15 7H9a1 1 0 0 0-1 1v9l4-1.75L16 17V8a1 1 0 0 0-1-1zm-.5 8.1-2.5-1.1-2.5 1.1V8.5h5v6.6z"/>'
 					. '</svg>';
 
 			case 'email':
-				return '<svg viewBox="0 0 24 24" width="18" height="18" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
-					. '<path fill="currentColor" d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>'
+				return '<svg xmlns="http://www.w3.org/2000/svg" height="32" width="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<path fill-opacity="0.87" d="M12,2c5.523,0,10,4.477,10,10c0,5.523-4.477,10-10,10C6.477,22,2,17.523,2,12C2,6.477,6.477,2,12,2z"/>'
+					. '<path fill="#FFFFFF" d="M16.666,8c0.552,0,1,0.447,1,1c0,0.314-0.148,0.61-0.4,0.8l-4.533,3.4c-0.238,0.177-0.562,0.177-0.8,0 L7.4,9.8C7.148,9.61,7,9.314,7,9c0-0.553,0.448-1,1-1H16.666z M11.533,13.733c0.475,0.356,1.125,0.356,1.6,0l4.533-3.4v4.333 c0,0.735-0.598,1.333-1.333,1.333H8.333C7.597,15.999,7,15.401,7,14.666v-4.333L11.533,13.733z"/>'
+					. '</svg>';
+
+			case 'copy':
+				return '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<path fill-opacity="0.87" d="M12,2c5.523,0,10,4.477,10,10c0,5.523-4.477,10-10,10C6.477,22,2,17.523,2,12C2,6.477,6.477,2,12,2z"/>'
+					. '<path fill="#FFFFFF" d="M8.833,9.822c1.109-1.108,2.951-1.108,4.059,0c0.997,0.997,1.144,2.586,0.325,3.732l-0.022,0.032 c-0.206,0.285-0.604,0.353-0.889,0.148c-0.287-0.205-0.355-0.604-0.149-0.889l0.022-0.032c0.456-0.64,0.385-1.515-0.171-2.071 c-0.626-0.626-1.645-0.626-2.273,0L7.497,12.98c-0.628,0.61-0.628,1.645,0,2.273c0.554,0.556,1.431,0.628,2.069,0.171l0.032-0.04 c0.287-0.188,0.686-0.122,0.889,0.166c0.206,0.287,0.139,0.686-0.148,0.891l-0.032,0.022c-1.164,0.819-2.718,0.688-3.714-0.307 c-1.126-1.126-1.126-2.952,0-4.077L8.833,9.822z M14.714,14.784c-1.126,1.126-2.951,1.126-4.077,0 c-0.997-0.997-1.126-2.568-0.307-3.714l0.022-0.032c0.188-0.285,0.586-0.353,0.889-0.148c0.287,0.188,0.355,0.586,0.149,0.889 l-0.022,0.032c-0.457,0.622-0.385,1.515,0.171,2.071c0.626,0.626,1.645,0.626,2.273,0l2.237-2.239c0.628-0.628,0.628-1.663,0-2.273 c-0.554-0.556-1.431-0.628-2.069-0.171l-0.032,0.022c-0.287,0.205-0.686,0.122-0.889-0.148c-0.205-0.287-0.139-0.685,0.148-0.89 l0.032-0.023c1.146-0.819,2.717-0.689,3.714,0.307c1.126,1.126,1.126,2.952,0,4.076L14.714,14.784z"/>'
+					. '</svg>';
+
+			case 'linkedin':
+				return '<svg xmlns="http://www.w3.org/2000/svg" height="32" width="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<path fill="#2A67B2" d="M12,22c-2.652,0-5.196-1.054-7.071-2.929C3.054,17.196,2,14.652,2,12c0-2.652,1.054-5.196,2.929-7.071 C6.804,3.054,9.348,2,12,2c2.652,0,5.196,1.054,7.071,2.929C20.946,6.804,22,9.348,22,12c0,2.652-1.054,5.196-2.929,7.071 C17.196,20.946,14.652,22,12,22z"/>'
+					. '<path fill="#FFFFFF" d="M9.535,9.771h-2.07v6.686h2.07V9.771z"/>'
+					. '<path fill="#FFFFFF" d="M8.49,8.897c0.244,0.002,0.484-0.068,0.688-0.203C9.383,8.56,9.542,8.368,9.637,8.143 C9.732,7.918,9.759,7.67,9.712,7.43C9.666,7.19,9.549,6.969,9.377,6.795C9.205,6.621,8.986,6.503,8.746,6.454 c-0.24-0.049-0.488-0.025-0.714,0.068c-0.226,0.093-0.42,0.251-0.556,0.454C7.34,7.178,7.267,7.417,7.267,7.662 c-0.001,0.161,0.03,0.321,0.091,0.471c0.061,0.149,0.151,0.285,0.265,0.4C7.736,8.647,7.871,8.739,8.02,8.801 C8.169,8.864,8.329,8.896,8.49,8.897z"/>'
+					. '<path fill="#FFFFFF" d="M12.844,12.947c0-0.94,0.433-1.5,1.261-1.5c0.758,0,1.126,0.537,1.126,1.5v3.509h2.06v-4.233 c0-1.791-1.015-2.653-2.433-2.653c-0.403-0.006-0.8,0.093-1.153,0.287c-0.353,0.194-0.65,0.475-0.862,0.818V9.771h-1.985v6.686 h1.985V12.947z"/>'
+					. '</svg>';
+
+			case 'whatsapp':
+				return '<svg xmlns="http://www.w3.org/2000/svg" height="32" width="32" viewBox="0 0 24 24" aria-hidden="true">'
+					. '<circle fill="#25D366" cx="12" cy="12" r="10"/>'
+					. '<path fill-rule="evenodd" clip-rule="evenodd" fill="#FFFFFF" d="M16.678,7.344c-1.24-1.242-2.892-1.926-4.65-1.928 c-3.622,0-6.572,2.948-6.572,6.572c0,1.158,0.302,2.29,0.878,3.286l-0.932,3.406l3.484-0.914c0.96,0.524,2.04,0.8,3.14,0.8h0.002 c3.622,0,6.57-2.948,6.572-6.572C18.602,10.238,17.92,8.586,16.678,7.344z M12.03,17.456h-0.002c-0.98,0-1.942-0.264-2.78-0.762 l-0.2-0.118L6.98,17.118l0.552-2.016l-0.13-0.206c-0.546-0.87-0.836-1.874-0.836-2.908c0.002-3.012,2.452-5.462,5.466-5.462 c1.46,0,2.83,0.57,3.862,1.602c1.032,1.032,1.6,2.406,1.598,3.864C17.492,15.006,15.04,17.456,12.03,17.456z M15.026,13.364 c-0.164-0.082-0.972-0.48-1.122-0.534c-0.15-0.054-0.26-0.082-0.37,0.082c-0.11,0.164-0.424,0.534-0.52,0.644 c-0.096,0.11-0.192,0.124-0.356,0.042c-0.164-0.082-0.694-0.256-1.32-0.816c-0.488-0.436-0.818-0.974-0.914-1.138 c-0.096-0.164-0.01-0.254,0.072-0.336c0.074-0.074,0.164-0.192,0.246-0.288c0.082-0.096,0.11-0.164,0.164-0.274 c0.054-0.11,0.028-0.206-0.014-0.288c-0.042-0.082-0.37-0.89-0.506-1.22c-0.134-0.32-0.268-0.276-0.37-0.282 C9.92,8.952,9.81,8.949,9.702,8.949c-0.11,0-0.288,0.042-0.438,0.206c-0.15,0.164-0.574,0.562-0.574,1.37 c0,0.808,0.588,1.59,0.67,1.698c0.082,0.11,1.158,1.768,2.806,2.48c0.392,0.17,0.698,0.27,0.936,0.346 c0.394,0.126,0.752,0.108,1.034,0.066c0.316-0.048,0.972-0.398,1.108-0.78c0.136-0.384,0.136-0.712,0.096-0.78 C15.3,13.488,15.19,13.448,15.026,13.364z"/>'
+					. '</svg>';
+
+			case 'up-down':
+				return '<svg xmlns="http://www.w3.org/2000/svg" class="sn-time-toggle-svg" width="7.187" height="10" viewBox="0 0 7.187 10" aria-hidden="true">'
+					. '<path d="M17.539 62.754h5.978a.6.6 0 0 1 .427 1.03l-2.989 2.989a.6.6 0 0 1-.852 0l-2.992-2.989a.6.6 0 0 1 .428-1.03zm6.405-2.638l-2.989-2.989a.6.6 0 0 0-.852 0l-2.992 2.989a.6.6 0 0 0 .427 1.03h5.978a.6.6 0 0 0 .428-1.03z" transform="translate(-16.934 -56.95)" fill="#00000061"/>'
 					. '</svg>';
 		}
 
 		return '';
+	}
+}
+
+if ( ! function_exists( 'get_single_post_related_stories' ) ) {
+	/**
+	 * Fetch related stories from the post's category (falling back cleanly to latest posts) excluding current post.
+	 *
+	 * @param int $post_id     Current single post ID.
+	 * @param int $category_id Primary category term ID.
+	 * @param int $limit       Total number of related stories to fetch.
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_single_post_related_stories( $post_id, $category_id = 0, $limit = 8 ) {
+		$post_id     = absint( $post_id );
+		$category_id = absint( $category_id );
+		$limit       = max( 1, min( 16, absint( $limit ) ) );
+
+		$query_args = array(
+			'post_type'           => 'post',
+			'post_status'         => 'publish',
+			'posts_per_page'      => $limit,
+			'post__not_in'        => array( $post_id ),
+			'orderby'             => 'date',
+			'order'               => 'DESC',
+			'ignore_sticky_posts' => true,
+			'no_found_rows'       => true,
+		);
+
+		if ( $category_id > 0 ) {
+			$query_args['cat'] = $category_id;
+		}
+
+		$posts = get_posts( $query_args );
+
+		if ( count( $posts ) < $limit ) {
+			$seen_ids = array( $post_id );
+			foreach ( $posts as $existing ) {
+				if ( $existing instanceof WP_Post ) {
+					$seen_ids[] = (int) $existing->ID;
+				}
+			}
+			$extra_posts = get_posts(
+				array(
+					'post_type'           => 'post',
+					'post_status'         => 'publish',
+					'posts_per_page'      => $limit - count( $posts ),
+					'post__not_in'        => $seen_ids,
+					'orderby'             => 'date',
+					'order'               => 'DESC',
+					'ignore_sticky_posts' => true,
+					'no_found_rows'       => true,
+				)
+			);
+			$posts = array_merge( $posts, $extra_posts );
+		}
+
+		$stories = array();
+		foreach ( $posts as $post_obj ) {
+			if ( ! ( $post_obj instanceof WP_Post ) ) {
+				continue;
+			}
+			$rid        = (int) $post_obj->ID;
+			$kicker     = trim( (string) get_post_meta( $rid, 'theme_story_kicker', true ) );
+			$time_label = function_exists( 'format_collection_hero_relative_time' )
+				? format_collection_hero_relative_time( $rid, '' )
+				: get_the_date( 'j F Y', $rid );
+			$badge_meta = function_exists( 'get_post_template_badge_meta' ) ? get_post_template_badge_meta( $rid ) : null;
+
+			$stories[] = array(
+				'post_id'      => $rid,
+				'title'        => wp_strip_all_tags( (string) get_the_title( $rid ) ),
+				'kicker'       => $kicker,
+				'permalink'    => (string) get_permalink( $rid ),
+				'image_id'     => (int) get_post_thumbnail_id( $rid ),
+				'time'         => $time_label,
+				'datetime_iso' => (string) get_the_date( 'c', $rid ),
+				'media_type'   => is_array( $badge_meta ) ? (string) $badge_meta['template'] : '',
+			);
+		}
+
+		return $stories;
+	}
+}
+
+if ( ! function_exists( 'render_single_post_rail_card' ) ) {
+	/**
+	 * Render a compact related story card inside the single-post right rail.
+	 *
+	 * @param array<string, mixed> $story Normalized related story array.
+	 * @return string
+	 */
+	function render_single_post_rail_card( $story ) {
+		if ( ! is_array( $story ) ) {
+			return '';
+		}
+
+		$image_id   = isset( $story['image_id'] ) ? absint( $story['image_id'] ) : 0;
+		$media_type = isset( $story['media_type'] ) ? (string) $story['media_type'] : '';
+		$kicker     = isset( $story['kicker'] ) ? trim( (string) $story['kicker'] ) : '';
+		$permalink  = isset( $story['permalink'] ) ? (string) $story['permalink'] : '';
+		$title      = isset( $story['title'] ) ? (string) $story['title'] : '';
+		$time_label = isset( $story['time'] ) ? (string) $story['time'] : '';
+		$dt_iso     = isset( $story['datetime_iso'] ) ? (string) $story['datetime_iso'] : '';
+		$badge_html = function_exists( 'render_collection_hero_media_badge' )
+			? render_collection_hero_media_badge( $media_type )
+			: '';
+
+		$thumb_html = '';
+		if ( $image_id > 0 ) {
+			$img_tag = wp_get_attachment_image(
+				$image_id,
+				'medium',
+				false,
+				array(
+					'class'   => 'sn-rail-thumb-img',
+					'loading' => 'lazy',
+				)
+			);
+			if ( '' !== $img_tag ) {
+				$thumb_html = '<a class="sn-rail-thumb-link" href="' . esc_url( $permalink ) . '">'
+					. '<div class="sn-rail-thumb-frame">' . $img_tag . $badge_html . '</div>'
+					. '</a>';
+			}
+		}
+
+		$kicker_html = '' !== $kicker ? '<span class="sn-card-kicker">' . esc_html( $kicker ) . '</span>' : '';
+		$time_html   = '' !== $time_label
+			? '<time class="sn-card-time" datetime="' . esc_attr( $dt_iso ) . '">' . esc_html( $time_label ) . '</time>'
+			: '';
+
+		return '<article class="sn-rail-card">'
+			. '<div class="sn-rail-card-body">'
+			. '<h3 class="sn-rail-card-headline"><a class="sn-rail-card-link" href="' . esc_url( $permalink ) . '">'
+			. $kicker_html . '<span>' . esc_html( $title ) . '</span>'
+			. '</a></h3>'
+			. $time_html
+			. '</div>'
+			. $thumb_html
+			. '</article>';
 	}
 }
