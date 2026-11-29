@@ -163,5 +163,14 @@
 			count: config.lifestyleCount,
 			titles: config.lifestyleTitles,
 		},
+		{
+			dataset: 'video-2',
+			btnId: 'theme-import-video-2-btn',
+			selectId: 'theme-import-video-2-collection',
+			statusId: 'theme-import-video-2-status',
+			logId: 'theme-import-video-2-log',
+			count: config.video2Count,
+			titles: config.video2Titles,
+		},
 	].forEach( bindDatasetImporter );
 }() );

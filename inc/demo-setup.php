@@ -1054,6 +1054,22 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					);
 				}
 
+				if ( function_exists( 'get_demo_video_2_posts_manifest' ) ) {
+					$video_2_manifest = get_demo_video_2_posts_manifest();
+					$importer_specs[] = array(
+						'key'            => 'video-2',
+						'heading'        => __( 'Prothom Alo Home Video 2 Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage second Video stories with Title, Excerpt, Full-Sized Featured Image, Video template, and sync them into "Home Video 2" in display order.', 'prothom-alo' ),
+							count( $video_2_manifest )
+						),
+						'select_label'   => __( 'Target Video 2 Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Video 2" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home Video 2 Posts', 'prothom-alo' ), count( $video_2_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-video-2', 'Home Video 2' ),
+					);
+				}
+
 				foreach ( $importer_specs as $spec ) {
 					render_demo_collection_importer_section( $spec, $collections );
 				}
