@@ -1,6 +1,6 @@
 <?php
 /**
- * Shared Author Profile & Archive template for both WordPress Users and Guest Authors (/author/[slug]/).
+ * Shared Author Profile & Archive template for both WordPress Users and Authors taxonomy profiles (/author/[slug]/).
  */
 
 $author_profile = function_exists( 'get_active_archive_author_profile' ) ? get_active_archive_author_profile() : null;

@@ -1,62 +1,65 @@
 <?php
 /**
- * Custom post byline resolution, Guest Author CPT, shared /author/[slug] routing,
+ * Custom post byline resolution, Authors taxonomy, shared /author/[slug] routing,
  * and backend writer audit tracking.
  */
 
-if ( ! function_exists( 'register_guest_author_post_type' ) ) {
+if ( ! function_exists( 'register_author_profile_taxonomy' ) ) {
 	/**
-	 * Register Guest Author custom post type under Users menu with shared /author/[slug] routing.
+	 * Register non-hierarchical Authors taxonomy for scalable writer profiles under Posts -> Authors.
 	 */
-	function register_guest_author_post_type() {
+	function register_author_profile_taxonomy() {
 		$labels = array(
-			'name'               => _x( 'Guest Authors', 'Post type general name', 'prothom-alo' ),
-			'singular_name'      => _x( 'Guest Author', 'Post type singular name', 'prothom-alo' ),
-			'menu_name'          => _x( 'Guest Authors', 'Admin Menu text', 'prothom-alo' ),
-			'add_new'            => __( 'Add New', 'prothom-alo' ),
-			'add_new_item'       => __( 'Add New Guest Author', 'prothom-alo' ),
-			'new_item'           => __( 'New Guest Author', 'prothom-alo' ),
-			'edit_item'          => __( 'Edit Guest Author', 'prothom-alo' ),
-			'view_item'          => __( 'View Author Profile', 'prothom-alo' ),
-			'all_items'          => __( 'Guest Authors', 'prothom-alo' ),
-			'search_items'       => __( 'Search Guest Authors', 'prothom-alo' ),
-			'not_found'          => __( 'No guest authors found.', 'prothom-alo' ),
-			'not_found_in_trash' => __( 'No guest authors found in Trash.', 'prothom-alo' ),
+			'name'                       => _x( 'Authors', 'taxonomy general name', 'prothom-alo' ),
+			'singular_name'              => _x( 'Author', 'taxonomy singular name', 'prothom-alo' ),
+			'menu_name'                  => __( 'Authors', 'prothom-alo' ),
+			'all_items'                  => __( 'All Authors', 'prothom-alo' ),
+			'edit_item'                  => __( 'Edit Author', 'prothom-alo' ),
+			'view_item'                  => __( 'View Author Profile', 'prothom-alo' ),
+			'update_item'                => __( 'Update Author', 'prothom-alo' ),
+			'add_new_item'               => __( 'Add New Author', 'prothom-alo' ),
+			'new_item_name'              => __( 'New Author Name', 'prothom-alo' ),
+			'search_items'               => __( 'Search Authors', 'prothom-alo' ),
+			'popular_items'              => __( 'Frequent Authors', 'prothom-alo' ),
+			'separate_items_with_commas' => __( 'Separate authors with commas', 'prothom-alo' ),
+			'add_or_remove_items'        => __( 'Add or remove authors', 'prothom-alo' ),
+			'choose_from_most_used'      => __( 'Choose from frequent authors', 'prothom-alo' ),
+			'not_found'                  => __( 'No authors found.', 'prothom-alo' ),
 		);
 
-		register_post_type(
-			'guest_author',
+		register_taxonomy(
+			'author_profile',
+			array( 'post' ),
 			array(
-				'labels'              => $labels,
-				'public'              => true,
-				'publicly_queryable'  => true,
-				'exclude_from_search' => false,
-				'show_ui'             => true,
-				'show_in_menu'        => 'users.php',
-				'show_in_admin_bar'   => false,
-				'show_in_rest'        => true,
-				'query_var'           => false,
-				'rewrite'             => false,
-				'capability_type'     => 'post',
-				'map_meta_cap'        => true,
-				'has_archive'         => false,
-				'hierarchical'        => false,
-				'supports'            => array( 'title', 'editor', 'thumbnail' ),
+				'labels'             => $labels,
+				'hierarchical'       => false,
+				'public'             => true,
+				'publicly_queryable' => true,
+				'show_ui'            => true,
+				'show_in_menu'       => true,
+				'show_in_nav_menus'  => true,
+				'show_tagcloud'      => false,
+				'show_in_quick_edit' => false,
+				'show_admin_column'  => false,
+				'meta_box_cb'        => false,
+				'show_in_rest'       => false,
+				'query_var'          => false,
+				'rewrite'            => false,
 			)
 		);
 
-		$rewrite_version = 'author-profiles-1';
+		$rewrite_version = 'author-taxonomy-1';
 		if ( get_option( 'theme_author_rewrite_version' ) !== $rewrite_version ) {
 			flush_rewrite_rules( false );
 			update_option( 'theme_author_rewrite_version', $rewrite_version );
 		}
 	}
 }
-add_action( 'init', 'register_guest_author_post_type' );
+add_action( 'init', 'register_author_profile_taxonomy' );
 
 if ( ! function_exists( 'register_byline_meta_fields' ) ) {
 	/**
-	 * Register structured post byline meta and author profile designation meta.
+	 * Register structured post byline meta and author profile term meta.
 	 */
 	function register_byline_meta_fields() {
 		register_post_meta(
@@ -64,7 +67,7 @@ if ( ! function_exists( 'register_byline_meta_fields' ) ) {
 			'theme_byline_ref',
 			array(
 				'type'              => 'string',
-				'description'       => __( 'Internal author reference (user:<id> or guest:<id>).', 'prothom-alo' ),
+				'description'       => __( 'Internal author reference (user:<id> or term:<id>).', 'prothom-alo' ),
 				'single'            => true,
 				'default'           => '',
 				'show_in_rest'      => true,
@@ -107,19 +110,39 @@ if ( ! function_exists( 'register_byline_meta_fields' ) ) {
 			)
 		);
 
-		register_post_meta(
-			'guest_author',
+		register_term_meta(
+			'author_profile',
 			'_theme_author_designation',
 			array(
 				'type'              => 'string',
 				'description'       => __( 'Default designation displayed on author profiles and masked reports.', 'prothom-alo' ),
 				'single'            => true,
 				'default'           => '',
-				'show_in_rest'      => true,
 				'sanitize_callback' => 'sanitize_text_field',
-				'auth_callback'     => function () {
-					return current_user_can( 'edit_posts' );
-				},
+			)
+		);
+
+		register_term_meta(
+			'author_profile',
+			'_theme_author_avatar_id',
+			array(
+				'type'              => 'integer',
+				'description'       => __( 'Attachment ID for Author profile avatar.', 'prothom-alo' ),
+				'single'            => true,
+				'default'           => 0,
+				'sanitize_callback' => 'absint',
+			)
+		);
+
+		register_term_meta(
+			'author_profile',
+			'_theme_author_avatar_url',
+			array(
+				'type'              => 'string',
+				'description'       => __( 'External or fallback avatar image URL for Author profile.', 'prothom-alo' ),
+				'single'            => true,
+				'default'           => '',
+				'sanitize_callback' => 'esc_url_raw',
 			)
 		);
 	}
@@ -128,14 +151,14 @@ add_action( 'init', 'register_byline_meta_fields' );
 
 if ( ! function_exists( 'sanitize_byline_author_ref' ) ) {
 	/**
-	 * Validate canonical author reference strings ('user:<id>' or 'guest:<id>').
+	 * Validate canonical author reference strings ('user:<id>' or 'term:<id>').
 	 *
 	 * @param mixed $raw Raw reference value.
 	 * @return string
 	 */
 	function sanitize_byline_author_ref( $raw ) {
 		$value = trim( sanitize_text_field( (string) $raw ) );
-		if ( preg_match( '/^(user|guest):([1-9][0-9]*)$/', $value, $matches ) ) {
+		if ( preg_match( '/^(user|term):([1-9][0-9]*)$/', $value, $matches ) ) {
 			return $matches[1] . ':' . absint( $matches[2] );
 		}
 
@@ -157,20 +180,18 @@ if ( ! function_exists( 'sanitize_byline_display_mode' ) ) {
 	}
 }
 
-if ( ! function_exists( 'prevent_guest_author_slug_collision' ) ) {
+if ( ! function_exists( 'prevent_author_term_slug_collision' ) ) {
 	/**
-	 * Prevent Guest Author slugs from colliding with existing WordPress user_nicename slugs on /author/[slug].
+	 * Prevent Authors taxonomy slugs from colliding with existing WP user_nicename slugs on /author/[slug].
 	 *
-	 * @param string $slug          Desired post slug.
-	 * @param int    $post_id       Post ID.
-	 * @param string $post_status   Post status.
-	 * @param string $post_type     Post type.
-	 * @param int    $post_parent   Post parent ID.
-	 * @param string $original_slug Unsanitized original slug.
+	 * @param string $slug     Unique slug candidate from WP.
+	 * @param object $term     Term object being inserted or updated.
+	 * @param string $original Desired original slug.
 	 * @return string
 	 */
-	function prevent_guest_author_slug_collision( $slug, $post_id, $post_status, $post_type, $post_parent, $original_slug ) {
-		if ( 'guest_author' !== $post_type || '' === $slug ) {
+	function prevent_author_term_slug_collision( $slug, $term, $original ) {
+		$taxonomy = isset( $term->taxonomy ) ? (string) $term->taxonomy : '';
+		if ( 'author_profile' !== $taxonomy || '' === $slug ) {
 			return $slug;
 		}
 
@@ -178,51 +199,54 @@ if ( ! function_exists( 'prevent_guest_author_slug_collision' ) ) {
 			return $slug;
 		}
 
-		$candidate = $slug . '-guest';
-		$suffix    = 2;
+		$current_term_id = isset( $term->term_id ) ? absint( $term->term_id ) : 0;
+		$candidate       = $slug . '-author';
+		$suffix          = 2;
+
 		while ( true ) {
 			if ( ! get_user_by( 'slug', $candidate ) ) {
-				$existing = get_page_by_path( $candidate, OBJECT, 'guest_author' );
-				if ( ! ( $existing instanceof WP_Post ) || (int) $existing->ID === (int) $post_id ) {
+				$existing = get_term_by( 'slug', $candidate, 'author_profile' );
+				if ( ! ( $existing instanceof WP_Term ) || (int) $existing->term_id === $current_term_id ) {
 					break;
 				}
 			}
-			$candidate = $slug . '-guest-' . $suffix;
+			$candidate = $slug . '-author-' . $suffix;
 			++$suffix;
 		}
 
 		return $candidate;
 	}
 }
-add_filter( 'wp_unique_post_slug', 'prevent_guest_author_slug_collision', 10, 6 );
+add_filter( 'wp_unique_term_slug', 'prevent_author_term_slug_collision', 10, 3 );
 
-if ( ! function_exists( 'filter_guest_author_permalink' ) ) {
+if ( ! function_exists( 'filter_author_term_permalink' ) ) {
 	/**
-	 * Route Guest Author permalinks cleanly through the shared /author/[slug]/ URL space.
+	 * Route Authors taxonomy term URLs cleanly through shared /author/[slug]/.
 	 *
-	 * @param string  $post_link Generated permalink.
-	 * @param WP_Post $post      Post object.
+	 * @param string  $termlink Generated term permalink.
+	 * @param WP_Term $term     Term object.
+	 * @param string  $taxonomy Taxonomy slug.
 	 * @return string
 	 */
-	function filter_guest_author_permalink( $post_link, $post ) {
-		if ( $post instanceof WP_Post && 'guest_author' === $post->post_type && '' !== $post->post_name ) {
-			return home_url( user_trailingslashit( 'author/' . $post->post_name ) );
+	function filter_author_term_permalink( $termlink, $term, $taxonomy ) {
+		if ( 'author_profile' === $taxonomy && $term instanceof WP_Term && '' !== $term->slug ) {
+			return home_url( user_trailingslashit( 'author/' . $term->slug ) );
 		}
 
-		return $post_link;
+		return $termlink;
 	}
 }
-add_filter( 'post_type_link', 'filter_guest_author_permalink', 10, 2 );
+add_filter( 'term_link', 'filter_author_term_permalink', 10, 3 );
 
 if ( ! function_exists( 'register_author_profile_query_vars' ) ) {
 	/**
-	 * Register the query variable used when routing /author/[slug]/ to a Guest Author profile.
+	 * Register internal query var used to render taxonomy Author profiles on /author/[slug]/.
 	 *
-	 * @param array<int, string> $vars Existing query vars.
+	 * @param array<int, string> $vars Public query variables.
 	 * @return array<int, string>
 	 */
 	function register_author_profile_query_vars( $vars ) {
-		$vars[] = 'theme_guest_author_slug';
+		$vars[] = 'theme_author_term_slug';
 		return $vars;
 	}
 }
@@ -230,13 +254,13 @@ add_filter( 'query_vars', 'register_author_profile_query_vars' );
 
 if ( ! function_exists( 'route_shared_author_profile_request' ) ) {
 	/**
-	 * Route /author/[slug]/ cleanly to either an existing WP_User or a published guest_author post.
+	 * Route shared /author/[slug]/ requests for Authors taxonomy terms when no matching WP User owns the slug.
 	 *
 	 * @param array<string, mixed> $query_vars Parsed WordPress request variables.
 	 * @return array<string, mixed>
 	 */
 	function route_shared_author_profile_request( $query_vars ) {
-		if ( is_admin() || empty( $query_vars['author_name'] ) ) {
+		if ( empty( $query_vars['author_name'] ) ) {
 			return $query_vars;
 		}
 
@@ -245,15 +269,14 @@ if ( ! function_exists( 'route_shared_author_profile_request' ) ) {
 			return $query_vars;
 		}
 
-		if ( get_user_by( 'slug', $slug ) ) {
+		if ( get_user_by( 'slug', $slug ) instanceof WP_User ) {
 			return $query_vars;
 		}
 
-		$guest = get_page_by_path( $slug, OBJECT, 'guest_author' );
-		if ( $guest instanceof WP_Post && 'publish' === $guest->post_status ) {
+		$author_term = get_term_by( 'slug', $slug, 'author_profile' );
+		if ( $author_term instanceof WP_Term ) {
 			unset( $query_vars['author_name'] );
-			$query_vars['theme_guest_author_slug'] = $slug;
-			$query_vars['post_type']               = 'post';
+			$query_vars['theme_author_term_slug'] = $author_term->slug;
 		}
 
 		return $query_vars;
@@ -261,30 +284,26 @@ if ( ! function_exists( 'route_shared_author_profile_request' ) ) {
 }
 add_filter( 'request', 'route_shared_author_profile_request' );
 
-if ( ! function_exists( 'get_queried_guest_author' ) ) {
+if ( ! function_exists( 'get_queried_author_term' ) ) {
 	/**
-	 * Return the active WP_Post for a Guest Author archive request, or null.
+	 * Return the active Authors taxonomy WP_Term when viewing a taxonomy /author/[slug]/ profile.
 	 *
-	 * @return WP_Post|null
+	 * @return WP_Term|null
 	 */
-	function get_queried_guest_author() {
-		$slug = sanitize_title( (string) get_query_var( 'theme_guest_author_slug' ) );
+	function get_queried_author_term() {
+		$slug = sanitize_title( (string) get_query_var( 'theme_author_term_slug' ) );
 		if ( '' === $slug ) {
 			return null;
 		}
 
-		$guest = get_page_by_path( $slug, OBJECT, 'guest_author' );
-		if ( $guest instanceof WP_Post && 'publish' === $guest->post_status ) {
-			return $guest;
-		}
-
-		return null;
+		$term = get_term_by( 'slug', $slug, 'author_profile' );
+		return ( $term instanceof WP_Term ) ? $term : null;
 	}
 }
 
 if ( ! function_exists( 'filter_author_profile_main_query' ) ) {
 	/**
-	 * Configure public WP_Query for Guest Author /author/[slug]/ archives.
+	 * Configure public WP_Query for Authors taxonomy /author/[slug]/ archives.
 	 *
 	 * @param WP_Query $query Main or secondary WP_Query instance.
 	 */
@@ -293,67 +312,69 @@ if ( ! function_exists( 'filter_author_profile_main_query' ) ) {
 			return;
 		}
 
-		$guest_slug = sanitize_title( (string) $query->get( 'theme_guest_author_slug' ) );
-		if ( '' !== $guest_slug ) {
-			$guest = get_page_by_path( $guest_slug, OBJECT, 'guest_author' );
-			if ( ! ( $guest instanceof WP_Post ) || 'publish' !== $guest->post_status ) {
-				$query->set_404();
-				return;
-			}
-
-			$query->set( 'post_type', 'post' );
-			$query->set( 'post_status', 'publish' );
-			$query->set(
-				'meta_query',
-				array(
-					'relation' => 'AND',
-					array(
-						'key'   => 'theme_byline_ref',
-						'value' => 'guest:' . (int) $guest->ID,
-					),
-					array(
-						'relation' => 'OR',
-						array(
-							'key'     => 'theme_byline_mode',
-							'compare' => 'NOT EXISTS',
-						),
-						array(
-							'key'     => 'theme_byline_mode',
-							'value'   => array( 'designation_only', 'plain' ),
-							'compare' => 'NOT IN',
-						),
-					),
-				)
-			);
-			$query->is_archive = true;
-			$query->is_home    = false;
-			$query->is_author  = false;
+		$term_slug = sanitize_title( (string) $query->get( 'theme_author_term_slug' ) );
+		if ( '' === $term_slug ) {
+			return;
 		}
+
+		$term = get_term_by( 'slug', $term_slug, 'author_profile' );
+		if ( ! ( $term instanceof WP_Term ) ) {
+			$query->set_404();
+			return;
+		}
+
+		$query->set( 'post_type', 'post' );
+		$query->set( 'post_status', 'publish' );
+		$query->set(
+			'meta_query',
+			array(
+				'relation' => 'AND',
+				array(
+					'key'   => 'theme_byline_ref',
+					'value' => 'term:' . (int) $term->term_id,
+				),
+				array(
+					'relation' => 'OR',
+					array(
+						'key'     => 'theme_byline_mode',
+						'compare' => 'NOT EXISTS',
+					),
+					array(
+						'key'     => 'theme_byline_mode',
+						'value'   => array( 'designation_only', 'plain' ),
+						'compare' => 'NOT IN',
+					),
+				),
+			)
+		);
+		$query->is_archive = true;
+		$query->is_home    = false;
+		$query->is_author  = false;
 	}
 }
 add_action( 'pre_get_posts', 'filter_author_profile_main_query' );
 
-if ( ! function_exists( 'prevent_empty_guest_author_404' ) ) {
+if ( ! function_exists( 'prevent_empty_author_term_404' ) ) {
 	/**
-	 * Keep published Guest Author profile pages accessible even before any posts are published for them.
+	 * Keep valid Authors taxonomy /author/[slug]/ profile pages accessible (HTTP 200) even with 0 posts yet.
 	 *
 	 * @param bool     $preempt Whether to short-circuit WP 404 handling.
 	 * @param WP_Query $query   Main WP_Query instance.
 	 * @return bool
 	 */
-	function prevent_empty_guest_author_404( $preempt, $query ) {
+	function prevent_empty_author_term_404( $preempt, $query ) {
 		if ( ! ( $query instanceof WP_Query ) || ! $query->is_main_query() || $query->is_paged() ) {
 			return $preempt;
 		}
 
-		if ( get_queried_guest_author() instanceof WP_Post ) {
+		if ( get_queried_author_term() instanceof WP_Term ) {
 			return true;
 		}
 
 		return $preempt;
 	}
 }
-add_filter( 'pre_handle_404', 'prevent_empty_guest_author_404', 10, 2 );
+add_filter( 'pre_handle_404', 'prevent_empty_author_term_404', 10, 2 );
 
 if ( ! function_exists( 'filter_wp_user_author_archive_clauses' ) ) {
 	/**
@@ -411,15 +432,15 @@ if ( ! function_exists( 'filter_wp_user_author_archive_clauses' ) ) {
 }
 add_filter( 'posts_clauses', 'filter_wp_user_author_archive_clauses', 10, 2 );
 
-if ( ! function_exists( 'load_guest_author_archive_template' ) ) {
+if ( ! function_exists( 'load_author_term_archive_template' ) ) {
 	/**
-	 * Load author.php cleanly for Guest Author /author/[slug]/ requests.
+	 * Load author.php cleanly for Authors taxonomy /author/[slug]/ requests.
 	 *
 	 * @param string $template Resolved template file path.
 	 * @return string
 	 */
-	function load_guest_author_archive_template( $template ) {
-		if ( get_queried_guest_author() ) {
+	function load_author_term_archive_template( $template ) {
+		if ( get_queried_author_term() ) {
 			$author_template = locate_template( 'author.php' );
 			if ( '' !== $author_template ) {
 				return $author_template;
@@ -429,29 +450,29 @@ if ( ! function_exists( 'load_guest_author_archive_template' ) ) {
 		return $template;
 	}
 }
-add_filter( 'template_include', 'load_guest_author_archive_template' );
+add_filter( 'template_include', 'load_author_term_archive_template' );
 
-if ( ! function_exists( 'filter_guest_author_document_title' ) ) {
+if ( ! function_exists( 'filter_author_term_document_title' ) ) {
 	/**
-	 * Populate the document <title> cleanly for Guest Author profiles.
+	 * Populate the document <title> cleanly for Authors taxonomy profiles.
 	 *
 	 * @param array<string, string> $title_parts Document title segments.
 	 * @return array<string, string>
 	 */
-	function filter_guest_author_document_title( $title_parts ) {
-		$guest = get_queried_guest_author();
-		if ( $guest instanceof WP_Post ) {
-			$title_parts['title'] = wp_strip_all_tags( $guest->post_title );
+	function filter_author_term_document_title( $title_parts ) {
+		$term = get_queried_author_term();
+		if ( $term instanceof WP_Term ) {
+			$title_parts['title'] = wp_strip_all_tags( $term->name );
 		}
 
 		return $title_parts;
 	}
 }
-add_filter( 'document_title_parts', 'filter_guest_author_document_title' );
+add_filter( 'document_title_parts', 'filter_author_term_document_title' );
 
 if ( ! function_exists( 'get_author_profile_by_ref' ) ) {
 	/**
-	 * Resolve normalized author profile metadata for a WP User ('user:<id>') or Guest Author ('guest:<id>').
+	 * Resolve normalized author profile metadata for a WP User ('user:<id>') or Authors taxonomy term ('term:<id>').
 	 *
 	 * @param string $ref Canonical reference string.
 	 * @return array{ref: string, type: string, id: int, name: string, slug: string, url: string, designation: string, bio: string, avatar_html: string}|null
@@ -488,31 +509,40 @@ if ( ! function_exists( 'get_author_profile_by_ref' ) ) {
 			);
 		}
 
-		if ( 'guest' === $type ) {
-			$guest = get_post( $target_id );
-			if ( ! ( $guest instanceof WP_Post ) || 'guest_author' !== $guest->post_type || 'trash' === $guest->post_status ) {
+		if ( 'term' === $type ) {
+			$term = get_term( $target_id, 'author_profile' );
+			if ( ! ( $term instanceof WP_Term ) ) {
 				return null;
 			}
 
-			$designation = trim( (string) get_post_meta( $target_id, '_theme_author_designation', true ) );
+			$designation = trim( (string) get_term_meta( $target_id, '_theme_author_designation', true ) );
+			$avatar_id   = absint( get_term_meta( $target_id, '_theme_author_avatar_id', true ) );
+			$avatar_url  = trim( (string) get_term_meta( $target_id, '_theme_author_avatar_url', true ) );
 			$avatar_html = '';
-			if ( has_post_thumbnail( $target_id ) ) {
-				$avatar_html = get_the_post_thumbnail(
-					$target_id,
+
+			if ( $avatar_id > 0 ) {
+				$avatar_html = wp_get_attachment_image(
+					$avatar_id,
 					'thumbnail',
-					array( 'class' => 'author-profile-avatar-img' )
+					false,
+					array(
+						'class' => 'author-profile-avatar-img',
+						'alt'   => $term->name,
+					)
 				);
+			} elseif ( '' !== $avatar_url ) {
+				$avatar_html = '<img class="author-profile-avatar-img" src="' . esc_url( $avatar_url ) . '" alt="' . esc_attr( $term->name ) . '">';
 			}
 
 			return array(
 				'ref'         => $clean_ref,
-				'type'        => 'guest',
+				'type'        => 'term',
 				'id'          => $target_id,
-				'name'        => wp_strip_all_tags( (string) $guest->post_title ),
-				'slug'        => (string) $guest->post_name,
-				'url'         => 'publish' === $guest->post_status ? home_url( user_trailingslashit( 'author/' . $guest->post_name ) ) : '',
+				'name'        => wp_strip_all_tags( (string) $term->name ),
+				'slug'        => (string) $term->slug,
+				'url'         => home_url( user_trailingslashit( 'author/' . $term->slug ) ),
 				'designation' => $designation,
-				'bio'         => (string) $guest->post_content,
+				'bio'         => (string) $term->description,
 				'avatar_html' => is_string( $avatar_html ) ? $avatar_html : '',
 			);
 		}
@@ -523,14 +553,14 @@ if ( ! function_exists( 'get_author_profile_by_ref' ) ) {
 
 if ( ! function_exists( 'get_active_archive_author_profile' ) ) {
 	/**
-	 * Resolve the author profile array for either a Guest Author request or WP_User author archive.
+	 * Resolve the active author profile array for either an Authors taxonomy request or WP_User author archive.
 	 *
 	 * @return array{ref: string, type: string, id: int, name: string, slug: string, url: string, designation: string, bio: string, avatar_html: string}|null
 	 */
 	function get_active_archive_author_profile() {
-		$guest = get_queried_guest_author();
-		if ( $guest instanceof WP_Post ) {
-			return get_author_profile_by_ref( 'guest:' . (int) $guest->ID );
+		$term = get_queried_author_term();
+		if ( $term instanceof WP_Term ) {
+			return get_author_profile_by_ref( 'term:' . (int) $term->term_id );
 		}
 
 		if ( is_author() ) {
@@ -571,7 +601,6 @@ if ( ! function_exists( 'get_post_byline_data' ) ) {
 
 		$profile = '' !== $ref ? get_author_profile_by_ref( $ref ) : null;
 
-		// Plain writer / desk string with no author profile link.
 		if ( 'plain' === $mode || ( null === $profile && '' !== $text ) ) {
 			return array(
 				'name'           => '' !== $text ? $text : __( 'Staff Correspondent', 'prothom-alo' ),
@@ -584,7 +613,6 @@ if ( ! function_exists( 'get_post_byline_data' ) ) {
 			);
 		}
 
-		// Masked serious report: backend identity preserved, public displays unlinked designation only.
 		if ( null !== $profile && 'designation_only' === $mode ) {
 			$public_label = '' !== $text
 				? $text
@@ -601,7 +629,6 @@ if ( ! function_exists( 'get_post_byline_data' ) ) {
 			);
 		}
 
-		// Explicit WP User or Guest Author byline.
 		if ( null !== $profile ) {
 			return array(
 				'name'           => $profile['name'],
@@ -614,7 +641,6 @@ if ( ! function_exists( 'get_post_byline_data' ) ) {
 			);
 		}
 
-		// Fallback to whoever created the post (WordPress core post_author).
 		$creator_id      = (int) get_post_field( 'post_author', $target_id );
 		$creator_profile = $creator_id > 0 ? get_author_profile_by_ref( 'user:' . $creator_id ) : null;
 		if ( null !== $creator_profile ) {
@@ -667,11 +693,43 @@ if ( ! function_exists( 'render_post_byline_markup' ) ) {
 	}
 }
 
+if ( ! function_exists( 'sync_post_author_profile_terms' ) ) {
+	/**
+	 * Sync unmasked Authors taxonomy assignment with post meta while leaving masked posts out of public term queries.
+	 *
+	 * @param int $post_id Post ID.
+	 */
+	function sync_post_author_profile_terms( $post_id ) {
+		if ( wp_is_post_revision( $post_id ) || 'post' !== get_post_type( $post_id ) ) {
+			return;
+		}
+
+		$ref  = sanitize_byline_author_ref( get_post_meta( $post_id, 'theme_byline_ref', true ) );
+		$mode = sanitize_byline_display_mode( get_post_meta( $post_id, 'theme_byline_mode', true ) );
+
+		if ( 'designation_only' !== $mode && 'plain' !== $mode && 0 === strpos( $ref, 'term:' ) ) {
+			$term_id = absint( substr( $ref, 5 ) );
+			if ( $term_id > 0 && term_exists( $term_id, 'author_profile' ) ) {
+				wp_set_object_terms( $post_id, array( $term_id ), 'author_profile', false );
+				return;
+			}
+		}
+
+		wp_set_object_terms( $post_id, array(), 'author_profile', false );
+	}
+}
+add_action( 'save_post_post', 'sync_post_author_profile_terms', 20 );
+add_action( 'rest_after_insert_post', function ( $post ) {
+	if ( $post instanceof WP_Post ) {
+		sync_post_author_profile_terms( (int) $post->ID );
+	}
+}, 20 );
+
 if ( ! function_exists( 'get_author_backend_credited_posts' ) ) {
 	/**
-	 * Query all posts credited to a WP User or Guest Author in backend (including masked articles).
+	 * Query all posts credited to a WP User or Author term in backend (including masked articles).
 	 *
-	 * @param string $ref Canonical reference ('user:<id>' or 'guest:<id>').
+	 * @param string $ref   Canonical reference ('user:<id>' or 'term:<id>').
 	 * @param int    $limit Max rows to fetch.
 	 * @return array<int, WP_Post>
 	 */
@@ -713,20 +771,9 @@ if ( ! function_exists( 'get_author_backend_credited_posts' ) ) {
 							'compare' => 'NOT EXISTS',
 						),
 						array(
-							'key'   => 'theme_byline_ref',
-							'value' => '',
-						),
-					),
-					array(
-						'relation' => 'OR',
-						array(
-							'key'     => 'theme_byline_mode',
-							'compare' => 'NOT EXISTS',
-						),
-						array(
-							'key'     => 'theme_byline_mode',
-							'value'   => array( 'designation_only', 'plain' ),
-							'compare' => 'NOT IN',
+							'key'     => 'theme_byline_ref',
+							'value'   => '',
+							'compare' => '=',
 						),
 					),
 				),
@@ -758,7 +805,7 @@ if ( ! function_exists( 'render_backend_credited_posts_table' ) ) {
 	/**
 	 * Output an admin audit table listing all articles tracked to a writer (including masked articles).
 	 *
-	 * @param string $ref Canonical reference ('user:<id>' or 'guest:<id>').
+	 * @param string $ref Canonical reference ('user:<id>' or 'term:<id>').
 	 */
 	function render_backend_credited_posts_table( $ref ) {
 		if ( ! current_user_can( 'edit_posts' ) ) {
@@ -810,120 +857,276 @@ if ( ! function_exists( 'render_backend_credited_posts_table' ) ) {
 	}
 }
 
-if ( ! function_exists( 'register_guest_author_metaboxes' ) ) {
+if ( ! function_exists( 'enqueue_author_term_media_assets' ) ) {
 	/**
-	 * Register designation and tracked-articles metaboxes on Guest Author screens.
+	 * Load WordPress media uploader on Posts -> Authors taxonomy add/edit screens.
 	 */
-	function register_guest_author_metaboxes() {
-		add_meta_box(
-			'theme-guest-author-details',
-			__( 'Author Profile Details', 'prothom-alo' ),
-			'render_guest_author_details_metabox',
-			'guest_author',
-			'normal',
-			'high'
-		);
-
-		add_meta_box(
-			'theme-guest-author-articles',
-			__( 'Tracked Articles (Backend Audit)', 'prothom-alo' ),
-			'render_guest_author_articles_metabox',
-			'guest_author',
-			'normal',
-			'default'
-		);
-	}
-}
-add_action( 'add_meta_boxes_guest_author', 'register_guest_author_metaboxes' );
-
-if ( ! function_exists( 'render_guest_author_details_metabox' ) ) {
-	/**
-	 * Render default designation input for a Guest Author.
-	 *
-	 * @param WP_Post $post Guest Author post object.
-	 */
-	function render_guest_author_details_metabox( $post ) {
-		if ( ! ( $post instanceof WP_Post ) ) {
+	function enqueue_author_term_media_assets() {
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! ( $screen instanceof WP_Screen ) || 'author_profile' !== $screen->taxonomy ) {
 			return;
 		}
 
-		$designation = (string) get_post_meta( $post->ID, '_theme_author_designation', true );
-		wp_nonce_field( 'save_guest_author_details_action', 'theme_guest_author_nonce' );
+		wp_enqueue_media();
+		$inline_js = <<<'JS'
+document.addEventListener('DOMContentLoaded', function () {
+	var pickBtn = document.getElementById('theme-author-avatar-pick');
+	var clearBtn = document.getElementById('theme-author-avatar-clear');
+	var idInput = document.getElementById('theme-author-avatar-id');
+	var urlInput = document.getElementById('theme-author-avatar-url');
+	var preview = document.getElementById('theme-author-avatar-preview');
+	if (!pickBtn || !idInput || !urlInput) {
+		return;
+	}
+	var frame = null;
+	pickBtn.addEventListener('click', function (e) {
+		e.preventDefault();
+		if (typeof wp === 'undefined' || !wp.media) {
+			return;
+		}
+		if (!frame) {
+			frame = wp.media({
+				title: 'Select Author Photo',
+				button: { text: 'Use Photo' },
+				library: { type: 'image' },
+				multiple: false
+			});
+			frame.on('select', function () {
+				var att = frame.state().get('selection').first().toJSON();
+				idInput.value = att.id || '';
+				urlInput.value = att.url || '';
+				if (preview && att.url) {
+					preview.textContent = '';
+					var img = document.createElement('img');
+					img.src = att.url;
+					img.alt = '';
+					img.style.cssText = 'max-width:80px;height:80px;object-fit:cover;border-radius:50%;display:block;margin-top:8px;';
+					preview.appendChild(img);
+				}
+				if (clearBtn) {
+					clearBtn.style.display = '';
+				}
+			});
+		}
+		frame.open();
+	});
+	if (clearBtn) {
+		clearBtn.addEventListener('click', function (e) {
+			e.preventDefault();
+			idInput.value = '';
+			urlInput.value = '';
+			if (preview) {
+				preview.innerHTML = '';
+			}
+			clearBtn.style.display = 'none';
+		});
+	}
+});
+JS;
+		wp_add_inline_script( 'media-editor', $inline_js );
+	}
+}
+add_action( 'admin_enqueue_scripts', 'enqueue_author_term_media_assets' );
+
+if ( ! function_exists( 'render_author_term_add_fields' ) ) {
+	/**
+	 * Render custom designation and avatar fields on the Add New Author taxonomy screen.
+	 */
+	function render_author_term_add_fields() {
+		wp_nonce_field( 'save_author_term_meta_action', 'theme_author_term_nonce' );
 		?>
-		<table class="form-table" role="presentation">
-			<tr>
-				<th scope="row">
-					<label for="theme-author-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
-				</th>
-				<td>
-					<input
-						type="text"
-						id="theme-author-designation"
-						name="theme_author_designation"
-						class="regular-text"
-						value="<?php echo esc_attr( $designation ); ?>"
-						placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>"
-					>
-					<p class="description">
-						<?php esc_html_e( 'Shown on this guest author’s /author/[slug]/ profile page and pre-filled when masking serious reports.', 'prothom-alo' ); ?>
-					</p>
-				</td>
-			</tr>
-		</table>
+		<div class="form-field">
+			<label for="theme-author-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
+			<input type="text" name="theme_author_designation" id="theme-author-designation" value="" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
+			<p class="description"><?php esc_html_e( 'Displayed on this author’s /author/[slug]/ profile page and available when masking serious reports.', 'prothom-alo' ); ?></p>
+		</div>
+		<div class="form-field">
+			<label for="theme-author-avatar-url"><?php esc_html_e( 'Author Photo', 'prothom-alo' ); ?></label>
+			<input type="hidden" name="theme_author_avatar_id" id="theme-author-avatar-id" value="">
+			<input type="url" name="theme_author_avatar_url" id="theme-author-avatar-url" value="" placeholder="https://...">
+			<p style="margin-top:6px;">
+				<button type="button" class="button" id="theme-author-avatar-pick"><?php esc_html_e( 'Select Photo', 'prothom-alo' ); ?></button>
+				<button type="button" class="button-link-delete" id="theme-author-avatar-clear" style="display:none;margin-left:8px;"><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
+			</p>
+			<div id="theme-author-avatar-preview"></div>
+		</div>
 		<?php
 	}
 }
+add_action( 'author_profile_add_form_fields', 'render_author_term_add_fields' );
 
-if ( ! function_exists( 'render_guest_author_articles_metabox' ) ) {
+if ( ! function_exists( 'render_author_term_edit_fields' ) ) {
 	/**
-	 * Render backend audit article list inside Guest Author editor.
+	 * Render custom designation and avatar fields on the Edit Author taxonomy screen.
 	 *
-	 * @param WP_Post $post Guest Author post object.
+	 * @param WP_Term $term Edited Author term object.
 	 */
-	function render_guest_author_articles_metabox( $post ) {
-		if ( ! ( $post instanceof WP_Post ) ) {
+	function render_author_term_edit_fields( $term ) {
+		if ( ! ( $term instanceof WP_Term ) ) {
 			return;
 		}
 
-		render_backend_credited_posts_table( 'guest:' . (int) $post->ID );
+		$designation = (string) get_term_meta( $term->term_id, '_theme_author_designation', true );
+		$avatar_id   = absint( get_term_meta( $term->term_id, '_theme_author_avatar_id', true ) );
+		$avatar_url  = (string) get_term_meta( $term->term_id, '_theme_author_avatar_url', true );
+		$preview_src = $avatar_id > 0 ? (string) wp_get_attachment_image_url( $avatar_id, 'thumbnail' ) : $avatar_url;
+		wp_nonce_field( 'save_author_term_meta_action', 'theme_author_term_nonce' );
+		?>
+		<tr class="form-field">
+			<th scope="row">
+				<label for="theme-author-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
+			</th>
+			<td>
+				<input type="text" name="theme_author_designation" id="theme-author-designation" class="regular-text" value="<?php echo esc_attr( $designation ); ?>" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
+				<p class="description"><?php esc_html_e( 'Displayed on this author’s /author/[slug]/ profile page and pre-filled when masking serious reports.', 'prothom-alo' ); ?></p>
+			</td>
+		</tr>
+		<tr class="form-field">
+			<th scope="row">
+				<label for="theme-author-avatar-url"><?php esc_html_e( 'Author Photo', 'prothom-alo' ); ?></label>
+			</th>
+			<td>
+				<input type="hidden" name="theme_author_avatar_id" id="theme-author-avatar-id" value="<?php echo esc_attr( $avatar_id ? (string) $avatar_id : '' ); ?>">
+				<input type="url" name="theme_author_avatar_url" id="theme-author-avatar-url" class="regular-text" value="<?php echo esc_attr( $avatar_url ); ?>" placeholder="https://...">
+				<p style="margin-top:6px;">
+					<button type="button" class="button" id="theme-author-avatar-pick"><?php esc_html_e( 'Select Photo', 'prothom-alo' ); ?></button>
+					<button type="button" class="button-link-delete" id="theme-author-avatar-clear" style="<?php echo '' === $preview_src ? 'display:none;' : ''; ?>margin-left:8px;"><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
+				</p>
+				<div id="theme-author-avatar-preview">
+					<?php if ( '' !== $preview_src ) : ?>
+						<img src="<?php echo esc_url( $preview_src ); ?>" alt="" style="max-width:80px;height:80px;object-fit:cover;border-radius:50%;display:block;margin-top:8px;">
+					<?php endif; ?>
+				</div>
+			</td>
+		</tr>
+		<?php
 	}
 }
+add_action( 'author_profile_edit_form_fields', 'render_author_term_edit_fields' );
 
-if ( ! function_exists( 'save_guest_author_details_meta' ) ) {
+if ( ! function_exists( 'save_author_term_meta' ) ) {
 	/**
-	 * Save Guest Author default designation securely.
+	 * Persist custom designation and avatar metadata for Authors taxonomy terms.
 	 *
-	 * @param int $post_id Guest Author post ID.
+	 * @param int $term_id Saved term ID.
 	 */
-	function save_guest_author_details_meta( $post_id ) {
-		if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+	function save_author_term_meta( $term_id ) {
+		if ( ! isset( $_POST['theme_author_term_nonce'] ) ) {
 			return;
 		}
 
-		if ( wp_is_post_revision( $post_id ) ) {
-			return;
-		}
-
-		if ( ! isset( $_POST['theme_guest_author_nonce'] ) ) {
-			return;
-		}
-
-		$nonce = sanitize_text_field( wp_unslash( $_POST['theme_guest_author_nonce'] ) );
-		if ( ! wp_verify_nonce( $nonce, 'save_guest_author_details_action' ) || ! current_user_can( 'edit_post', $post_id ) ) {
+		$nonce = sanitize_text_field( wp_unslash( $_POST['theme_author_term_nonce'] ) );
+		if ( ! wp_verify_nonce( $nonce, 'save_author_term_meta_action' ) || ! current_user_can( 'manage_categories' ) ) {
 			return;
 		}
 
 		if ( isset( $_POST['theme_author_designation'] ) ) {
 			$designation = trim( sanitize_text_field( wp_unslash( $_POST['theme_author_designation'] ) ) );
 			if ( '' !== $designation ) {
-				update_post_meta( $post_id, '_theme_author_designation', $designation );
+				update_term_meta( $term_id, '_theme_author_designation', $designation );
 			} else {
-				delete_post_meta( $post_id, '_theme_author_designation' );
+				delete_term_meta( $term_id, '_theme_author_designation' );
+			}
+		}
+
+		if ( isset( $_POST['theme_author_avatar_id'] ) ) {
+			$avatar_id = absint( wp_unslash( $_POST['theme_author_avatar_id'] ) );
+			if ( $avatar_id > 0 ) {
+				update_term_meta( $term_id, '_theme_author_avatar_id', $avatar_id );
+			} else {
+				delete_term_meta( $term_id, '_theme_author_avatar_id' );
+			}
+		}
+
+		if ( isset( $_POST['theme_author_avatar_url'] ) ) {
+			$avatar_url = trim( esc_url_raw( wp_unslash( $_POST['theme_author_avatar_url'] ) ) );
+			if ( '' !== $avatar_url ) {
+				update_term_meta( $term_id, '_theme_author_avatar_url', $avatar_url );
+			} else {
+				delete_term_meta( $term_id, '_theme_author_avatar_url' );
 			}
 		}
 	}
 }
-add_action( 'save_post_guest_author', 'save_guest_author_details_meta' );
+add_action( 'created_author_profile', 'save_author_term_meta' );
+add_action( 'edited_author_profile', 'save_author_term_meta' );
+
+if ( ! function_exists( 'render_author_term_audit_section' ) ) {
+	/**
+	 * Output the Tracked Articles backend audit table below the Edit Author taxonomy form.
+	 *
+	 * @param WP_Term $term Edited Author term object.
+	 */
+	function render_author_term_audit_section( $term ) {
+		if ( ! ( $term instanceof WP_Term ) || ! current_user_can( 'edit_posts' ) ) {
+			return;
+		}
+		?>
+		<div class="wrap" style="margin-top:24px;max-width:860px;">
+			<h2><?php esc_html_e( 'Tracked Articles (Backend Audit)', 'prothom-alo' ); ?></h2>
+			<?php render_backend_credited_posts_table( 'term:' . (int) $term->term_id ); ?>
+		</div>
+		<?php
+	}
+}
+add_action( 'author_profile_edit_form', 'render_author_term_audit_section' );
+
+if ( ! function_exists( 'add_author_term_list_columns' ) ) {
+	/**
+	 * Add Designation and Tracked Articles columns to the Posts -> Authors list table.
+	 *
+	 * @param array<string, string> $columns Existing taxonomy list columns.
+	 * @return array<string, string>
+	 */
+	function add_author_term_list_columns( $columns ) {
+		$updated = array();
+		foreach ( $columns as $key => $label ) {
+			if ( 'posts' === $key ) {
+				$updated['theme_author_designation'] = __( 'Designation', 'prothom-alo' );
+				$updated['theme_author_tracked']     = __( 'Tracked Articles', 'prothom-alo' );
+			}
+			$updated[ $key ] = $label;
+		}
+
+		return $updated;
+	}
+}
+add_filter( 'manage_edit-author_profile_columns', 'add_author_term_list_columns' );
+
+if ( ! function_exists( 'render_author_term_list_column' ) ) {
+	/**
+	 * Populate custom columns on Posts -> Authors taxonomy table.
+	 *
+	 * @param string $content     Default cell content.
+	 * @param string $column_name Column identifier.
+	 * @param int    $term_id     Term ID.
+	 * @return string
+	 */
+	function render_author_term_list_column( $content, $column_name, $term_id ) {
+		if ( 'theme_author_designation' === $column_name ) {
+			$designation = trim( (string) get_term_meta( $term_id, '_theme_author_designation', true ) );
+			return '' !== $designation ? esc_html( $designation ) : '—';
+		}
+
+		if ( 'theme_author_tracked' === $column_name ) {
+			$count_query = new WP_Query(
+				array(
+					'post_type'      => 'post',
+					'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+					'posts_per_page' => 1,
+					'fields'         => 'ids',
+					'no_found_rows'  => false,
+					'meta_key'       => 'theme_byline_ref',
+					'meta_value'     => 'term:' . (int) $term_id,
+				)
+			);
+			return esc_html( (string) (int) $count_query->found_posts );
+		}
+
+		return $content;
+	}
+}
+add_filter( 'manage_author_profile_custom_column', 'render_author_term_list_column', 10, 3 );
 
 if ( ! function_exists( 'render_user_profile_designation_and_audit' ) ) {
 	/**
@@ -1054,8 +1257,8 @@ if ( ! function_exists( 'render_post_byline_audit_column' ) ) {
 		}
 
 		if ( is_array( $byline['backend_author'] ) ) {
-			$type_tag = 'guest' === $byline['backend_author']['type']
-				? __( 'Guest', 'prothom-alo' )
+			$type_tag = 'term' === $byline['backend_author']['type']
+				? __( 'Author', 'prothom-alo' )
 				: __( 'User', 'prothom-alo' );
 			printf(
 				'<strong>%s</strong> <span class="description">(%s)</span>',
@@ -1072,7 +1275,7 @@ add_action( 'manage_post_posts_custom_column', 'render_post_byline_audit_column'
 
 if ( ! function_exists( 'handle_search_post_byline_authors_ajax' ) ) {
 	/**
-	 * Handle authenticated AJAX queries returning matching WP Users and Guest Authors.
+	 * Scalable server-side typeahead search returning matching WP Users and Authors taxonomy terms.
 	 */
 	function handle_search_post_byline_authors_ajax() {
 		check_ajax_referer( 'theme_post_byline_nonce', 'nonce' );
@@ -1081,20 +1284,23 @@ if ( ! function_exists( 'handle_search_post_byline_authors_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ), 403 );
 		}
 
-		$search  = isset( $_GET['search'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['search'] ) ) ) : '';
-		$results = array();
-
-		$user_args = array(
-			'number'  => 10,
-			'orderby' => 'display_name',
-			'order'   => 'ASC',
-		);
-		if ( '' !== $search ) {
-			$user_args['search']         = '*' . $search . '*';
-			$user_args['search_columns'] = array( 'display_name', 'user_nicename', 'user_login', 'user_email' );
+		$search = isset( $_GET['search'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['search'] ) ) ) : '';
+		if ( '' === $search ) {
+			wp_send_json_success( array( 'authors' => array() ) );
 		}
 
-		$user_query = new WP_User_Query( $user_args );
+		$results = array();
+
+		$user_query = new WP_User_Query(
+			array(
+				'number'         => 10,
+				'orderby'        => 'display_name',
+				'order'          => 'ASC',
+				'search'         => '*' . $search . '*',
+				'search_columns' => array( 'display_name', 'user_nicename', 'user_login', 'user_email' ),
+			)
+		);
+
 		foreach ( $user_query->get_results() as $user ) {
 			if ( ! ( $user instanceof WP_User ) ) {
 				continue;
@@ -1109,29 +1315,31 @@ if ( ! function_exists( 'handle_search_post_byline_authors_ajax' ) ) {
 			);
 		}
 
-		$guest_args = array(
-			'post_type'      => 'guest_author',
-			'post_status'    => 'publish',
-			'posts_per_page' => 10,
-			'orderby'        => 'title',
-			'order'          => 'ASC',
+		$terms = get_terms(
+			array(
+				'taxonomy'   => 'author_profile',
+				'hide_empty' => false,
+				'number'     => 10,
+				'search'     => $search,
+				'orderby'    => 'name',
+				'order'      => 'ASC',
+			)
 		);
-		if ( '' !== $search ) {
-			$guest_args['s'] = $search;
-		}
 
-		foreach ( get_posts( $guest_args ) as $guest ) {
-			if ( ! ( $guest instanceof WP_Post ) ) {
-				continue;
+		if ( is_array( $terms ) ) {
+			foreach ( $terms as $term ) {
+				if ( ! ( $term instanceof WP_Term ) ) {
+					continue;
+				}
+				$results[] = array(
+					'ref'         => 'term:' . (int) $term->term_id,
+					'type'        => 'term',
+					'id'          => (int) $term->term_id,
+					'name'        => wp_strip_all_tags( (string) $term->name ),
+					'slug'        => (string) $term->slug,
+					'designation' => trim( (string) get_term_meta( $term->term_id, '_theme_author_designation', true ) ),
+				);
 			}
-			$results[] = array(
-				'ref'         => 'guest:' . (int) $guest->ID,
-				'type'        => 'guest',
-				'id'          => (int) $guest->ID,
-				'name'        => wp_strip_all_tags( (string) $guest->post_title ),
-				'slug'        => (string) $guest->post_name,
-				'designation' => trim( (string) get_post_meta( $guest->ID, '_theme_author_designation', true ) ),
-			);
 		}
 
 		wp_send_json_success( array( 'authors' => $results ) );
@@ -1139,11 +1347,11 @@ if ( ! function_exists( 'handle_search_post_byline_authors_ajax' ) ) {
 }
 add_action( 'wp_ajax_search_post_byline_authors', 'handle_search_post_byline_authors_ajax' );
 
-if ( ! function_exists( 'handle_create_guest_author_quick_ajax' ) ) {
+if ( ! function_exists( 'handle_create_author_term_quick_ajax' ) ) {
 	/**
-	 * Quickly create a published Guest Author CPT entry from the post editor autocomplete bar.
+	 * Quickly add a new Authors taxonomy term from the post editor typeahead bar when no match exists.
 	 */
-	function handle_create_guest_author_quick_ajax() {
+	function handle_create_author_term_quick_ajax() {
 		check_ajax_referer( 'theme_post_byline_nonce', 'nonce' );
 
 		if ( ! current_user_can( 'edit_posts' ) ) {
@@ -1157,29 +1365,31 @@ if ( ! function_exists( 'handle_create_guest_author_quick_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Author name is required.', 'prothom-alo' ) ), 400 );
 		}
 
-		$created_id = wp_insert_post(
-			array(
-				'post_type'   => 'guest_author',
-				'post_title'  => $name,
-				'post_status' => 'publish',
-			),
-			true
-		);
-
-		if ( is_wp_error( $created_id ) ) {
-			wp_send_json_error( array( 'message' => $created_id->get_error_message() ), 500 );
+		$inserted = wp_insert_term( $name, 'author_profile' );
+		if ( is_wp_error( $inserted ) ) {
+			if ( 'term_exists' === $inserted->get_error_code() ) {
+				$existing_id = absint( $inserted->get_error_data() );
+				if ( $existing_id > 0 ) {
+					$profile = get_author_profile_by_ref( 'term:' . $existing_id );
+					if ( $profile ) {
+						wp_send_json_success( array( 'author' => $profile ) );
+					}
+				}
+			}
+			wp_send_json_error( array( 'message' => $inserted->get_error_message() ), 500 );
 		}
 
-		if ( '' !== $designation ) {
-			update_post_meta( (int) $created_id, '_theme_author_designation', $designation );
+		$term_id = is_array( $inserted ) && isset( $inserted['term_id'] ) ? absint( $inserted['term_id'] ) : 0;
+		if ( $term_id > 0 && '' !== $designation ) {
+			update_term_meta( $term_id, '_theme_author_designation', $designation );
 		}
 
-		$profile = get_author_profile_by_ref( 'guest:' . (int) $created_id );
+		$profile = $term_id > 0 ? get_author_profile_by_ref( 'term:' . $term_id ) : null;
 		if ( ! $profile ) {
-			wp_send_json_error( array( 'message' => __( 'Created guest author could not be loaded.', 'prothom-alo' ) ), 500 );
+			wp_send_json_error( array( 'message' => __( 'Created author could not be loaded.', 'prothom-alo' ) ), 500 );
 		}
 
 		wp_send_json_success( array( 'author' => $profile ) );
 	}
 }
-add_action( 'wp_ajax_create_guest_author_quick', 'handle_create_guest_author_quick_ajax' );
+add_action( 'wp_ajax_create_author_term_quick', 'handle_create_author_term_quick_ajax' );

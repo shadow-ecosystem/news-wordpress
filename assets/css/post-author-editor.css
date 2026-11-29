@@ -1,31 +1,31 @@
-/* Post Editor Inline Author Byline field rendered directly below the headline with left border, padding, and bold text. */
+/* Post Editor Inline Author Byline field rendered directly below the headline with a thick red text-height left border and bold text. */
 
 .theme-editor-byline-wrap {
 	position: relative;
 	display: block;
 	width: 100%;
 	max-width: 100%;
-	margin: 10px 0 14px;
-	padding: 4px 0 4px 12px;
-	border-left: 3px solid #949494;
+	margin: 8px 0 12px;
+	padding: 0;
+	border: 0;
 	box-sizing: border-box;
-	transition: border-color 0.12s ease;
 }
 
-.theme-editor-byline-wrap:focus-within {
-	border-left-color: #1e1e1e;
-}
-
-.theme-editor-byline-wrap.is-masked {
-	border-left-color: #d63638;
-}
-
-.theme-editor-byline-row {
+.theme-editor-byline-bar {
 	display: flex;
 	align-items: center;
-	gap: 8px;
+	gap: 6px;
 	width: 100%;
-	min-height: 32px;
+	height: 18px;
+	min-height: 18px;
+	margin: 0;
+	padding: 0 0 0 10px;
+	border-left: 4px solid #d60000;
+	box-sizing: border-box;
+}
+
+.theme-editor-byline-wrap.is-masked .theme-editor-byline-bar {
+	border-left-color: #b32d2e;
 }
 
 .theme-editor-byline-input,
@@ -33,17 +33,19 @@
 	flex: 1 1 auto;
 	min-width: 0;
 	width: 100%;
+	height: 18px !important;
+	min-height: 0 !important;
 	margin: 0 !important;
-	padding: 2px 0 !important;
+	padding: 0 !important;
 	border: 0 !important;
 	border-radius: 0 !important;
 	outline: none !important;
 	background: transparent !important;
 	box-shadow: none !important;
 	font-family: inherit;
-	font-size: 16px;
+	font-size: 15px;
 	font-weight: 700 !important;
-	line-height: 1.45;
+	line-height: 18px !important;
 	color: #1e1e1e;
 	box-sizing: border-box;
 }
@@ -66,25 +68,26 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
+	height: 18px;
 	flex-shrink: 0;
 }
 
 .theme-editor-byline-pill {
 	display: inline-flex;
 	align-items: center;
-	height: 20px;
-	padding: 0 7px;
+	height: 16px;
+	padding: 0 6px;
 	border-radius: 2px;
 	background-color: #f0f0f0;
 	color: #1e1e1e;
 	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-	font-size: 11px;
-	font-weight: 500;
+	font-size: 10px;
+	font-weight: 600;
 	line-height: 1;
 	white-space: nowrap;
 }
 
-.theme-editor-byline-pill.is-guest {
+.theme-editor-byline-pill.is-term {
 	background-color: rgba(56, 88, 233, 0.12);
 	color: #3858e9;
 }
@@ -104,10 +107,10 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	min-width: 28px;
-	width: 28px;
-	height: 28px;
-	padding: 4px;
+	min-width: 18px;
+	width: 18px;
+	height: 18px;
+	padding: 1px;
 	margin: 0;
 	border: 0;
 	border-radius: 2px;
@@ -119,7 +122,7 @@
 }
 
 .theme-editor-byline-icon-btn:hover {
-	background-color: rgba(0, 0, 0, 0.05);
+	background-color: rgba(0, 0, 0, 0.06);
 	color: #3858e9;
 }
 
@@ -163,13 +166,12 @@
 
 .theme-editor-byline-mask-row {
 	margin-top: 6px;
-	padding-top: 6px;
-	border-top: 1px dashed rgba(0, 0, 0, 0.12);
+	padding: 4px 0 0 14px;
 }
 
 .theme-editor-byline-mask-input {
-	font-size: 14px;
-	color: #d63638;
+	font-size: 13px;
+	color: #d60000;
 }
 
 .theme-editor-byline-audit-note {
@@ -185,9 +187,9 @@
 .theme-editor-byline-dropdown {
 	position: absolute;
 	top: calc(100% + 6px);
-	left: 12px;
+	left: 14px;
 	z-index: 120;
-	width: min(360px, calc(100% - 12px));
+	width: min(360px, calc(100% - 14px));
 	max-height: 280px;
 	overflow-y: auto;
 	padding: 4px;
@@ -205,7 +207,7 @@
 	justify-content: space-between;
 	gap: 8px;
 	width: 100%;
-	padding: 7px 10px;
+	padding: 6px 10px;
 	margin: 0;
 	border: 0;
 	border-radius: 2px;
@@ -251,11 +253,8 @@
 	padding: 8px 12px;
 	background-color: #ffffff;
 	border: 1px solid #dcdcde;
-	border-left: 3px solid #949494;
 }
 
 .theme-classic-byline-container .theme-editor-byline-wrap {
 	margin: 0;
-	padding: 0;
-	border-left: 0;
 }

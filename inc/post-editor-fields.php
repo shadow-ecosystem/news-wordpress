@@ -288,6 +288,7 @@ if ( ! function_exists( 'enqueue_post_author_script' ) ) {
 				'textKey'        => 'theme_byline_text',
 				'postType'       => 'post',
 				'label'          => __( 'Author', 'prothom-alo' ),
+				'placeholder'    => __( 'Author', 'prothom-alo' ),
 				'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 				'nonce'          => wp_create_nonce( 'theme_post_byline_nonce' ),
 				'creatorName'    => $creator_name,

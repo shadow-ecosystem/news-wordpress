@@ -6,11 +6,12 @@
 	var MODE_KEY = config.modeKey || 'theme_byline_mode';
 	var TEXT_KEY = config.textKey || 'theme_byline_text';
 	var TARGET_POST_TYPE = config.postType || 'post';
+	var PLACEHOLDER_TEXT = config.placeholder || 'Author';
 	var AJAX_URL = config.ajaxUrl || window.ajaxurl || '';
 	var NONCE = config.nonce || '';
 
 	var MASK_SVG =
-		'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+		'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
 		'<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6 0 9.5 7 9.5 7a16.86 16.86 0 0 1-3.17 4.19"/>' +
 		'<path d="M14.12 14.12A3 3 0 0 1 9.88 9.88"/>' +
 		'<path d="M6.61 6.61A16.52 16.52 0 0 0 2.5 12s3.5 7 9.5 7a10.2 10.2 0 0 0 5.39-1.61"/>' +
@@ -18,7 +19,7 @@
 		'</svg>';
 
 	var CLEAR_SVG =
-		'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">' +
+		'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +
 		'<path d="M18 6 6 18M6 6l12 12"/>' +
 		'</svg>';
 
@@ -50,7 +51,7 @@
 				}
 			}
 		}
-		return config.creatorName || 'Default post creator';
+		return config.creatorName || '';
 	}
 
 	function getMetaState() {
@@ -96,27 +97,26 @@
 		var style = doc.createElement( 'style' );
 		style.id = 'theme-post-author-inline-css';
 		style.textContent =
-			'.theme-editor-byline-wrap{position:relative;display:block;width:100%;max-width:100%;margin:10px 0 14px;padding:4px 0 4px 12px;border-left:3px solid #949494;box-sizing:border-box;transition:border-color 0.12s ease}' +
-			'.theme-editor-byline-wrap:focus-within{border-left-color:#1e1e1e}' +
-			'.theme-editor-byline-wrap.is-masked{border-left-color:#d63638}' +
-			'.theme-editor-byline-row{display:flex;align-items:center;gap:8px;width:100%;min-height:32px}' +
-			'.theme-editor-byline-input,.theme-editor-byline-mask-input{flex:1 1 auto;min-width:0;width:100%;margin:0!important;padding:2px 0!important;border:0!important;border-radius:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;font-family:inherit;font-size:16px;font-weight:700!important;line-height:1.45;color:#1e1e1e;box-sizing:border-box}' +
+			'.theme-editor-byline-wrap{position:relative;display:block;width:100%;max-width:100%;margin:8px 0 12px;padding:0;border:0;box-sizing:border-box}' +
+			'.theme-editor-byline-bar{display:flex;align-items:center;gap:6px;width:100%;height:18px;min-height:18px;margin:0;padding:0 0 0 10px;border-left:4px solid #d60000;box-sizing:border-box}' +
+			'.theme-editor-byline-wrap.is-masked .theme-editor-byline-bar{border-left-color:#b32d2e}' +
+			'.theme-editor-byline-input,.theme-editor-byline-mask-input{flex:1 1 auto;min-width:0;width:100%;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;outline:none!important;background:transparent!important;box-shadow:none!important;font-family:inherit;font-size:15px;font-weight:700!important;line-height:18px!important;color:#1e1e1e;box-sizing:border-box}' +
 			'.theme-editor-byline-input::placeholder,.theme-editor-byline-mask-input::placeholder{color:rgba(30,30,30,0.45);font-weight:700;opacity:1}' +
-			'.theme-editor-byline-controls{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}' +
-			'.theme-editor-byline-pill{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:2px;background-color:#f0f0f0;color:#1e1e1e;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:500;line-height:1;white-space:nowrap}' +
-			'.theme-editor-byline-pill.is-guest{background-color:rgba(56,88,233,0.12);color:#3858e9}' +
+			'.theme-editor-byline-controls{display:inline-flex;align-items:center;gap:4px;height:18px;flex-shrink:0}' +
+			'.theme-editor-byline-pill{display:inline-flex;align-items:center;height:16px;padding:0 6px;border-radius:2px;background-color:#f0f0f0;color:#1e1e1e;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:10px;font-weight:600;line-height:1;white-space:nowrap}' +
+			'.theme-editor-byline-pill.is-term{background-color:rgba(56,88,233,0.12);color:#3858e9}' +
 			'.theme-editor-byline-pill.is-masked{background-color:#fce8e8;color:#b32d2e}' +
 			'.theme-editor-byline-pill.is-plain{background-color:#f0f0f0;color:#50575e}' +
-			'.theme-editor-byline-icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:28px;width:28px;height:28px;padding:4px;margin:0;border:0;border-radius:2px;background-color:transparent;color:#50575e;cursor:pointer;box-sizing:border-box}' +
-			'.theme-editor-byline-icon-btn:hover{background-color:rgba(0,0,0,0.05);color:#3858e9}' +
+			'.theme-editor-byline-icon-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:18px;width:18px;height:18px;padding:1px;margin:0;border:0;border-radius:2px;background-color:transparent;color:#50575e;cursor:pointer;box-sizing:border-box}' +
+			'.theme-editor-byline-icon-btn:hover{background-color:rgba(0,0,0,0.06);color:#3858e9}' +
 			'.theme-editor-byline-icon-btn.is-active{background-color:#1e1e1e;color:#ffffff}' +
 			'.theme-editor-byline-icon-btn::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 6px);right:0;z-index:40;padding:4px 8px;border-radius:2px;background-color:#1e1e1e;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:12px;font-weight:400;line-height:1.4;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,0.16);opacity:0;visibility:hidden;pointer-events:none}' +
 			'.theme-editor-byline-icon-btn:hover::after,.theme-editor-byline-icon-btn:focus-visible::after{opacity:1;visibility:visible}' +
-			'.theme-editor-byline-mask-row{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(0,0,0,0.12)}' +
-			'.theme-editor-byline-mask-input{font-size:14px;color:#d63638}' +
+			'.theme-editor-byline-mask-row{margin-top:6px;padding:4px 0 0 14px}' +
+			'.theme-editor-byline-mask-input{font-size:13px;color:#d60000}' +
 			'.theme-editor-byline-audit-note{margin-top:2px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:11px;font-weight:400;color:#757575;line-height:1.4}' +
-			'.theme-editor-byline-dropdown{position:absolute;top:calc(100% + 6px);left:12px;z-index:120;width:min(360px,calc(100% - 12px));max-height:280px;overflow-y:auto;padding:4px;border:1px solid #cccccc;border-radius:2px;background-color:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-sizing:border-box}' +
-			'.theme-editor-byline-option{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:7px 10px;margin:0;border:0;border-radius:2px;background:transparent;color:#1e1e1e;font-size:13px;text-align:left;cursor:pointer;box-sizing:border-box}' +
+			'.theme-editor-byline-dropdown{position:absolute;top:calc(100% + 6px);left:14px;z-index:120;width:min(360px,calc(100% - 14px));max-height:280px;overflow-y:auto;padding:4px;border:1px solid #cccccc;border-radius:2px;background-color:#ffffff;box-shadow:0 2px 8px rgba(0,0,0,0.12);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;box-sizing:border-box}' +
+			'.theme-editor-byline-option{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:6px 10px;margin:0;border:0;border-radius:2px;background:transparent;color:#1e1e1e;font-size:13px;text-align:left;cursor:pointer;box-sizing:border-box}' +
 			'.theme-editor-byline-option:hover,.theme-editor-byline-option:focus-visible{background-color:#f0f0f0;color:#3858e9;outline:none}' +
 			'.theme-editor-byline-option-text{display:flex;flex-direction:column;min-width:0}' +
 			'.theme-editor-byline-option-name{font-weight:600;line-height:1.35}' +
@@ -125,17 +125,21 @@
 		doc.head.appendChild( style );
 	}
 
-	function fetchAuthors( query ) {
-		if ( ! AJAX_URL || ! NONCE ) {
+	function fetchAuthors( query, abortSignal ) {
+		var trimmed = ( query || '' ).trim();
+		if ( ! AJAX_URL || ! NONCE || '' === trimmed ) {
 			return Promise.resolve( [] );
 		}
 		var params = new URLSearchParams( {
 			action: 'search_post_byline_authors',
 			nonce: NONCE,
-			search: query || '',
+			search: trimmed,
 		} );
 		return window
-			.fetch( AJAX_URL + '?' + params.toString(), { credentials: 'same-origin' } )
+			.fetch( AJAX_URL + '?' + params.toString(), {
+				credentials: 'same-origin',
+				signal: abortSignal,
+			} )
 			.then( function ( r ) {
 				return r.json();
 			} )
@@ -155,12 +159,12 @@
 			} );
 	}
 
-	function createGuestAuthorQuick( name, designation ) {
+	function createAuthorTermQuick( name, designation ) {
 		if ( ! AJAX_URL || ! NONCE || ! name ) {
 			return Promise.resolve( null );
 		}
 		var body = new URLSearchParams( {
-			action: 'create_guest_author_quick',
+			action: 'create_author_term_quick',
 			nonce: NONCE,
 			name: name,
 			designation: designation || '',
@@ -220,14 +224,15 @@
 		var wrap = doc.createElement( 'div' );
 		wrap.className = 'theme-editor-byline-wrap';
 
-		var row = doc.createElement( 'div' );
-		row.className = 'theme-editor-byline-row';
+		var bar = doc.createElement( 'div' );
+		bar.className = 'theme-editor-byline-bar';
 
 		var input = doc.createElement( 'input' );
 		input.type = 'text';
 		input.className = 'theme-editor-byline-input';
+		input.placeholder = PLACEHOLDER_TEXT;
 		input.autocomplete = 'off';
-		input.setAttribute( 'aria-label', config.label || 'Author byline' );
+		input.setAttribute( 'aria-label', config.label || 'Author' );
 
 		var controls = doc.createElement( 'div' );
 		controls.className = 'theme-editor-byline-controls';
@@ -246,16 +251,16 @@
 		clearBtn.type = 'button';
 		clearBtn.className = 'theme-editor-byline-icon-btn';
 		clearBtn.innerHTML = CLEAR_SVG;
-		clearBtn.setAttribute( 'data-tooltip', 'Revert to post creator' );
-		clearBtn.setAttribute( 'aria-label', 'Revert to post creator' );
+		clearBtn.setAttribute( 'data-tooltip', 'Clear author' );
+		clearBtn.setAttribute( 'aria-label', 'Clear author' );
 		clearBtn.hidden = true;
 
 		controls.appendChild( pill );
 		controls.appendChild( maskBtn );
 		controls.appendChild( clearBtn );
-		row.appendChild( input );
-		row.appendChild( controls );
-		wrap.appendChild( row );
+		bar.appendChild( input );
+		bar.appendChild( controls );
+		wrap.appendChild( bar );
 
 		var maskRow = doc.createElement( 'div' );
 		maskRow.className = 'theme-editor-byline-mask-row';
@@ -281,6 +286,7 @@
 
 		var currentState = Object.assign( { ref: '', mode: '', text: '' }, initialState || {} );
 		var searchTimer = null;
+		var activeController = null;
 
 		function closeDropdown() {
 			dropdown.hidden = true;
@@ -295,9 +301,13 @@
 
 			wrap.classList.toggle( 'is-masked', isMasked );
 
-			var fallbackPlaceholder = 'Author: ' + ( creatorName || getCreatorFallbackName() ) + ' (Type to select user, guest, or plain name)';
-			if ( input.placeholder !== fallbackPlaceholder ) {
-				input.placeholder = fallbackPlaceholder;
+			var fallbackName = creatorName || getCreatorFallbackName();
+			if ( fallbackName ) {
+				input.title = 'Default when empty: ' + fallbackName;
+			}
+
+			if ( input.placeholder !== PLACEHOLDER_TEXT ) {
+				input.placeholder = PLACEHOLDER_TEXT;
 			}
 
 			if ( doc.activeElement !== input ) {
@@ -314,8 +324,8 @@
 
 			if ( profile ) {
 				pill.hidden = false;
-				pill.className = 'theme-editor-byline-pill ' + ( isMasked ? 'is-masked' : 'guest' === profile.type ? 'is-guest' : 'is-user' );
-				pill.textContent = isMasked ? 'Masked' : 'guest' === profile.type ? 'Guest' : 'User';
+				pill.className = 'theme-editor-byline-pill ' + ( isMasked ? 'is-masked' : 'term' === profile.type ? 'is-term' : 'is-user' );
+				pill.textContent = isMasked ? 'Masked' : 'term' === profile.type ? 'Author' : 'User';
 
 				maskBtn.hidden = false;
 				maskBtn.classList.toggle( 'is-active', isMasked );
@@ -352,6 +362,10 @@
 		function renderDropdown( term, authors ) {
 			dropdown.innerHTML = '';
 			var trimmed = ( term || '' ).trim();
+			if ( '' === trimmed ) {
+				dropdown.hidden = true;
+				return;
+			}
 
 			authors.forEach( function ( item ) {
 				var btn = doc.createElement( 'button' );
@@ -372,8 +386,8 @@
 				}
 
 				var badge = doc.createElement( 'span' );
-				badge.className = 'theme-editor-byline-pill ' + ( 'guest' === item.type ? 'is-guest' : 'is-user' );
-				badge.textContent = 'guest' === item.type ? 'Guest' : 'User';
+				badge.className = 'theme-editor-byline-pill ' + ( 'term' === item.type ? 'is-term' : 'is-user' );
+				badge.textContent = 'term' === item.type ? 'Author' : 'User';
 
 				btn.appendChild( textBox );
 				btn.appendChild( badge );
@@ -396,59 +410,57 @@
 				dropdown.appendChild( btn );
 			} );
 
-			if ( '' !== trimmed ) {
-				var plainBtn = doc.createElement( 'button' );
-				plainBtn.type = 'button';
-				plainBtn.className = 'theme-editor-byline-option';
-				plainBtn.innerHTML =
-					'<span class="theme-editor-byline-option-text"><span class="theme-editor-byline-option-name">Use "' +
+			var hasExactAuthor = authors.some( function ( a ) {
+				return a.name && a.name.toLowerCase() === trimmed.toLowerCase();
+			} );
+			if ( ! hasExactAuthor ) {
+				var createBtn = doc.createElement( 'button' );
+				createBtn.type = 'button';
+				createBtn.className = 'theme-editor-byline-option is-create';
+				createBtn.innerHTML =
+					'<span class="theme-editor-byline-option-text"><span class="theme-editor-byline-option-name">+ Add "' +
 					escapeHtml( trimmed ) +
-					'" as writer name</span><span class="theme-editor-byline-option-sub">No author profile or link</span></span>' +
-					'<span class="theme-editor-byline-pill is-plain">Text only</span>';
-				plainBtn.addEventListener( 'mousedown', function ( evt ) {
+					'" as Author</span><span class="theme-editor-byline-option-sub">Adds to Authors taxonomy with /author/[slug]/ profile</span></span>' +
+					'<span class="theme-editor-byline-pill is-term">Author</span>';
+				createBtn.addEventListener( 'mousedown', function ( evt ) {
 					evt.preventDefault();
 				} );
-				plainBtn.addEventListener( 'click', function () {
-					var nextPatch = { ref: '', mode: 'plain', text: trimmed };
-					input.value = trimmed;
-					closeDropdown();
-					onChangeState( nextPatch );
-					syncUI( nextPatch );
-				} );
-				dropdown.appendChild( plainBtn );
-
-				var hasExactGuest = authors.some( function ( a ) {
-					return a.name && a.name.toLowerCase() === trimmed.toLowerCase();
-				} );
-				if ( ! hasExactGuest ) {
-					var createBtn = doc.createElement( 'button' );
-					createBtn.type = 'button';
-					createBtn.className = 'theme-editor-byline-option is-create';
-					createBtn.innerHTML =
-						'<span class="theme-editor-byline-option-text"><span class="theme-editor-byline-option-name">+ Create Guest Author "' +
-						escapeHtml( trimmed ) +
-						'"</span><span class="theme-editor-byline-option-sub">Adds shared /author/[slug]/ profile without WP login</span></span>' +
-						'<span class="theme-editor-byline-pill is-guest">Guest</span>';
-					createBtn.addEventListener( 'mousedown', function ( evt ) {
-						evt.preventDefault();
+				createBtn.addEventListener( 'click', function () {
+					createBtn.disabled = true;
+					createAuthorTermQuick( trimmed, '' ).then( function ( created ) {
+						if ( created ) {
+							var nextPatch = { ref: created.ref, mode: 'linked', text: '' };
+							input.value = created.name;
+							closeDropdown();
+							onChangeState( nextPatch );
+							syncUI( nextPatch );
+						} else {
+							closeDropdown();
+						}
 					} );
-					createBtn.addEventListener( 'click', function () {
-						createBtn.disabled = true;
-						createGuestAuthorQuick( trimmed, '' ).then( function ( created ) {
-							if ( created ) {
-								var nextPatch = { ref: created.ref, mode: 'linked', text: '' };
-								input.value = created.name;
-								closeDropdown();
-								onChangeState( nextPatch );
-								syncUI( nextPatch );
-							} else {
-								closeDropdown();
-							}
-						} );
-					} );
-					dropdown.appendChild( createBtn );
-				}
+				} );
+				dropdown.appendChild( createBtn );
 			}
+
+			var plainBtn = doc.createElement( 'button' );
+			plainBtn.type = 'button';
+			plainBtn.className = 'theme-editor-byline-option';
+			plainBtn.innerHTML =
+				'<span class="theme-editor-byline-option-text"><span class="theme-editor-byline-option-name">Use "' +
+				escapeHtml( trimmed ) +
+				'" (Text only)</span><span class="theme-editor-byline-option-sub">Display name only without an author profile link</span></span>' +
+				'<span class="theme-editor-byline-pill is-plain">Text only</span>';
+			plainBtn.addEventListener( 'mousedown', function ( evt ) {
+				evt.preventDefault();
+			} );
+			plainBtn.addEventListener( 'click', function () {
+				var nextPatch = { ref: '', mode: 'plain', text: trimmed };
+				input.value = trimmed;
+				closeDropdown();
+				onChangeState( nextPatch );
+				syncUI( nextPatch );
+			} );
+			dropdown.appendChild( plainBtn );
 
 			dropdown.hidden = dropdown.children.length === 0;
 		}
@@ -457,26 +469,42 @@
 			if ( searchTimer ) {
 				clearTimeout( searchTimer );
 			}
-			searchTimer = setTimeout( function () {
-				fetchAuthors( term ).then( function ( authors ) {
-					renderDropdown( term, authors );
-				} );
-			}, 160 );
-		}
+			if ( activeController ) {
+				activeController.abort();
+				activeController = null;
+			}
 
-		input.addEventListener( 'focus', function () {
-			fetchAuthors( input.value.trim() ).then( function ( authors ) {
-				renderDropdown( input.value, authors );
-			} );
-		} );
+			var trimmed = ( term || '' ).trim();
+			if ( '' === trimmed ) {
+				closeDropdown();
+				return;
+			}
+
+			searchTimer = setTimeout( function () {
+				var controller = 'undefined' !== typeof AbortController ? new AbortController() : null;
+				activeController = controller;
+				fetchAuthors( trimmed, controller ? controller.signal : undefined ).then( function ( authors ) {
+					if ( input.value.trim() !== trimmed ) {
+						return;
+					}
+					renderDropdown( trimmed, authors );
+				} );
+			}, 180 );
+		}
 
 		input.addEventListener( 'input', function () {
 			var val = input.value;
-			if ( '' === val.trim() && ! currentState.ref ) {
+			var trimmed = val.trim();
+			if ( '' === trimmed ) {
 				onChangeState( { ref: '', mode: '', text: '' } );
-			} else if ( ! currentState.ref ) {
-				onChangeState( { ref: '', mode: 'plain', text: val } );
+				syncUI( { ref: '', mode: '', text: '' } );
+				closeDropdown();
+				return;
 			}
+
+			var nextPatch = { ref: '', mode: 'plain', text: val };
+			onChangeState( nextPatch );
+			syncUI( nextPatch );
 			triggerSearch( val );
 		} );
 
@@ -494,6 +522,29 @@
 				closeDropdown();
 				if ( wasInsideDropdown ) {
 					input.focus();
+				}
+				return;
+			}
+			if ( 'ArrowDown' === e.key && ! dropdown.hidden ) {
+				var opts = dropdown.querySelectorAll( '.theme-editor-byline-option' );
+				if ( opts.length > 0 ) {
+					e.preventDefault();
+					var idx = Array.prototype.indexOf.call( opts, doc.activeElement );
+					var nextIdx = idx >= 0 && idx + 1 < opts.length ? idx + 1 : 0;
+					opts[ nextIdx ].focus();
+				}
+				return;
+			}
+			if ( 'ArrowUp' === e.key && ! dropdown.hidden ) {
+				var upOpts = dropdown.querySelectorAll( '.theme-editor-byline-option' );
+				if ( upOpts.length > 0 ) {
+					e.preventDefault();
+					var curIdx = Array.prototype.indexOf.call( upOpts, doc.activeElement );
+					if ( curIdx <= 0 ) {
+						input.focus();
+					} else {
+						upOpts[ curIdx - 1 ].focus();
+					}
 				}
 			}
 		} );

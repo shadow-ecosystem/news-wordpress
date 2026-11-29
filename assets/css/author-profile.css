@@ -5,13 +5,13 @@
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 8px;
-	margin: 8px 0 18px;
-	padding-left: 12px;
-	border-left: 3px solid var(--black38, rgba(0, 0, 0, 0.38));
+	margin: 8px 0 16px;
+	padding: 0 0 0 10px;
+	border-left: 4px solid var(--guardsman-red, #d60000);
 	font-family: var(--font-1, "Shurjo", "Siyam Rupali", "Roboto", "Arial", "Helvetica", sans-serif);
-	font-size: var(--fs-16, 16px);
+	font-size: var(--fs-15, 15px);
 	font-weight: 700;
-	line-height: 1.4;
+	line-height: 1.2;
 	color: var(--black87, rgba(0, 0, 0, 0.87));
 }
 
