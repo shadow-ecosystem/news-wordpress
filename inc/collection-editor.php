@@ -597,6 +597,7 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 
 			$item_type = isset( $entry['type'] ) ? sanitize_key( (string) $entry['type'] ) : 'post';
 			$pinned    = ! empty( $entry['pinned'] );
+			$slot      = isset( $entry['slot'] ) && absint( $entry['slot'] ) > 0 ? absint( $entry['slot'] ) : 0;
 			$devices   = sanitize_collection_item_devices( array_key_exists( 'devices', $entry ) ? $entry['devices'] : null );
 
 			if ( 'sidebar' === $item_type ) {
@@ -626,12 +627,16 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					continue;
 				}
 				$seen_keys[ $dedupe_key ] = true;
-				$sanitized[]              = array(
+				$saved_sidebar            = array(
 					'type'       => 'sidebar',
 					'sidebar_id' => $sidebar_id,
 					'pinned'     => $pinned,
 					'devices'    => $devices,
 				);
+				if ( $slot > 0 ) {
+					$saved_sidebar['slot'] = $slot;
+				}
+				$sanitized[] = $saved_sidebar;
 				continue;
 			}
 
@@ -679,6 +684,9 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					'pinned'      => $pinned,
 					'devices'     => $devices,
 				);
+				if ( $slot > 0 ) {
+					$saved_widget['slot'] = $slot;
+				}
 				if ( '' !== $raw_content ) {
 					$saved_widget['content'] = $raw_content;
 				}
@@ -716,12 +724,16 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					continue;
 				}
 				$seen_keys[ $dedupe_key ] = true;
-				$sanitized[]              = array(
+				$saved_col                = array(
 					'type'    => 'collection',
 					'id'      => $target_id,
 					'pinned'  => $pinned,
 					'devices' => $devices,
 				);
+				if ( $slot > 0 ) {
+					$saved_col['slot'] = $slot;
+				}
+				$sanitized[] = $saved_col;
 				continue;
 			}
 
@@ -764,6 +776,9 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 				'pinned'  => $pinned,
 				'devices' => $devices,
 			);
+			if ( $slot > 0 ) {
+				$saved_entry['slot'] = $slot;
+			}
 			if ( null !== $bound_version ) {
 				$saved_entry['global_version'] = (int) $bound_version;
 			}
@@ -899,22 +914,26 @@ if ( ! function_exists( 'query_collection_source_items' ) ) {
 	}
 }
 
-if ( ! function_exists( 'get_saved_collection_items' ) ) {
+if ( ! function_exists( 'enrich_sanitized_collection_items' ) ) {
 	/**
-	 * Retrieve saved collection items enriched with resolved local -> global -> original display fields.
+	 * Enrich an array of sanitized collection items with resolved display fields, widgets, and overrides.
 	 *
-	 * @param int $collection_id Collection post ID.
+	 * @param array<int, array<string, mixed>> $items         Sanitized item entries.
+	 * @param int                              $collection_id Collection post ID.
 	 * @return array<int, array<string, mixed>>
 	 */
-	function get_saved_collection_items( $collection_id ) {
-		$raw_meta          = get_post_meta( $collection_id, '_theme_collection_items', true );
-		$items             = sanitize_collection_items_payload( $raw_meta, $collection_id, false );
+	function enrich_sanitized_collection_items( $items, $collection_id = 0 ) {
 		$available_widgets = get_available_collection_widgets();
 		$usage_counts      = get_post_collection_usage_counts( $collection_id );
 		$enriched          = array();
 
-		foreach ( $items as $item ) {
+		foreach ( (array) $items as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
 			$item_type = isset( $item['type'] ) ? $item['type'] : 'post';
+			$slot_num  = isset( $item['slot'] ) && absint( $item['slot'] ) > 0 ? absint( $item['slot'] ) : 0;
 
 			if ( 'sidebar' === $item_type ) {
 				global $wp_registered_sidebars;
@@ -953,7 +972,10 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 					);
 				$summary['pinned']  = ! empty( $item['pinned'] );
 				$summary['devices'] = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
-				$enriched[]         = $summary;
+				if ( $slot_num > 0 ) {
+					$summary['slot'] = $slot_num;
+				}
+				$enriched[] = $summary;
 				continue;
 			}
 
@@ -978,7 +1000,7 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 					? wp_strip_all_tags( (string) $block_reg->description )
 					: ( $legacy_w ? $legacy_w['description'] : __( 'WordPress Widget Block', 'prothom-alo' ) );
 
-				$enriched[] = array(
+				$w_entry = array(
 					'key'        => 'widget:' . $item['instance_id'],
 					'type'       => 'widget',
 					'widgetId'   => $widget_id,
@@ -995,6 +1017,10 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 					'content'    => isset( $item['content'] ) ? (string) $item['content'] : '',
 					'instance'   => isset( $item['instance'] ) && is_array( $item['instance'] ) ? $item['instance'] : array(),
 				);
+				if ( $slot_num > 0 ) {
+					$w_entry['slot'] = $slot_num;
+				}
+				$enriched[] = $w_entry;
 				continue;
 			}
 
@@ -1003,16 +1029,49 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 				continue;
 			}
 
-			$local_data        = isset( $item['override'] ) && is_array( $item['override'] ) ? $item['override'] : array();
-			$bound_ver         = array_key_exists( 'global_version', $item ) ? (int) $item['global_version'] : null;
-			$other_cnt         = isset( $usage_counts[ (int) $post_obj->ID ] ) ? $usage_counts[ (int) $post_obj->ID ] : 0;
-			$summary           = format_collection_post_summary( $post_obj, $local_data, $bound_ver, $other_cnt );
+			$local_data         = isset( $item['override'] ) && is_array( $item['override'] ) ? $item['override'] : array();
+			$bound_ver          = array_key_exists( 'global_version', $item ) ? (int) $item['global_version'] : null;
+			$other_cnt          = isset( $usage_counts[ (int) $post_obj->ID ] ) ? $usage_counts[ (int) $post_obj->ID ] : 0;
+			$summary            = format_collection_post_summary( $post_obj, $local_data, $bound_ver, $other_cnt );
 			$summary['pinned']  = ! empty( $item['pinned'] );
 			$summary['devices'] = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
-			$enriched[]         = $summary;
+			if ( $slot_num > 0 ) {
+				$summary['slot'] = $slot_num;
+			}
+			$enriched[] = $summary;
 		}
 
 		return $enriched;
+	}
+}
+
+if ( ! function_exists( 'get_manual_saved_collection_items' ) ) {
+	/**
+	 * Retrieve enriched manually curated collection items stored in _theme_collection_items.
+	 *
+	 * @param int $collection_id Collection post ID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_manual_saved_collection_items( $collection_id ) {
+		$raw_meta = get_post_meta( $collection_id, '_theme_collection_items', true );
+		$items    = sanitize_collection_items_payload( $raw_meta, $collection_id, false );
+		return enrich_sanitized_collection_items( $items, $collection_id );
+	}
+}
+
+if ( ! function_exists( 'get_saved_collection_items' ) ) {
+	/**
+	 * Retrieve collection items cleanly across Manual and Auto (with positioned Manual overrides) modes.
+	 *
+	 * @param int $collection_id Collection post ID.
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_saved_collection_items( $collection_id ) {
+		if ( function_exists( 'get_collection_source_mode' ) && 'auto' === get_collection_source_mode( $collection_id ) && function_exists( 'get_resolved_auto_collection_items' ) ) {
+			return get_resolved_auto_collection_items( $collection_id );
+		}
+
+		return get_manual_saved_collection_items( $collection_id );
 	}
 }
 
@@ -1041,18 +1100,30 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 	 */
 	function render_collection_curator_metabox( $post ) {
 		$collection_id  = (int) $post->ID;
-		$selected_items = get_saved_collection_items( $collection_id );
-		$stored_value   = array_map(
+		$selected_items = get_manual_saved_collection_items( $collection_id );
+		$source_mode    = function_exists( 'get_collection_source_mode' ) ? get_collection_source_mode( $collection_id ) : 'manual';
+		$auto_rules     = function_exists( 'get_collection_auto_rules' ) ? get_collection_auto_rules( $collection_id ) : array();
+		$rule_labels    = function_exists( 'get_collection_auto_rule_labels' ) ? get_collection_auto_rule_labels( $auto_rules ) : array();
+		$auto_preview   = ( 'auto' === $source_mode && function_exists( 'get_resolved_auto_collection_items' ) )
+			? get_resolved_auto_collection_items( $collection_id, $auto_rules )
+			: array();
+
+		$stored_value = array_map(
 			function ( $item ) {
 				$item_devices = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+				$slot_num     = isset( $item['slot'] ) && absint( $item['slot'] ) > 0 ? absint( $item['slot'] ) : 0;
 
 				if ( 'sidebar' === $item['type'] ) {
-					return array(
+					$out = array(
 						'type'       => 'sidebar',
 						'sidebar_id' => $item['sidebarId'],
 						'pinned'     => ! empty( $item['pinned'] ),
 						'devices'    => $item_devices,
 					);
+					if ( $slot_num > 0 ) {
+						$out['slot'] = $slot_num;
+					}
+					return $out;
 				}
 
 				if ( 'widget' === $item['type'] ) {
@@ -1063,6 +1134,9 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 						'pinned'      => ! empty( $item['pinned'] ),
 						'devices'     => $item_devices,
 					);
+					if ( $slot_num > 0 ) {
+						$widget_payload['slot'] = $slot_num;
+					}
 					if ( ! empty( $item['content'] ) ) {
 						$widget_payload['content'] = (string) $item['content'];
 					}
@@ -1079,12 +1153,16 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 				}
 
 				if ( 'collection' === $item['type'] ) {
-					return array(
+					$out = array(
 						'type'    => 'collection',
 						'id'      => (int) $item['id'],
 						'pinned'  => ! empty( $item['pinned'] ),
 						'devices' => $item_devices,
 					);
+					if ( $slot_num > 0 ) {
+						$out['slot'] = $slot_num;
+					}
+					return $out;
 				}
 
 				$entry = array(
@@ -1094,6 +1172,9 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 					'devices'        => $item_devices,
 					'global_version' => isset( $item['globalVersion'] ) ? (int) $item['globalVersion'] : 0,
 				);
+				if ( $slot_num > 0 ) {
+					$entry['slot'] = $slot_num;
+				}
 				if ( ! empty( $item['localOverride'] ) ) {
 					$local = $item['localOverride'];
 					if ( '' !== $local['title'] || $local['imageId'] > 0 || '' !== $local['excerpt'] ) {
@@ -1110,17 +1191,34 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		);
 
 		$config = array(
-			'collectionId'      => $collection_id,
-			'ajaxUrl'           => admin_url( 'admin-ajax.php' ),
-			'nonce'             => wp_create_nonce( 'theme_collection_editor_nonce' ),
-			'canManageSidebars' => current_user_can( 'edit_theme_options' ),
-			'widgetsUrl'        => admin_url( 'widgets.php' ),
-			'initialQuery'      => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
-			'selected'          => $selected_items,
+			'collectionId'       => $collection_id,
+			'ajaxUrl'            => admin_url( 'admin-ajax.php' ),
+			'nonce'              => wp_create_nonce( 'theme_collection_editor_nonce' ),
+			'canManageSidebars'  => current_user_can( 'edit_theme_options' ),
+			'widgetsUrl'         => admin_url( 'widgets.php' ),
+			'mode'               => $source_mode,
+			'autoRules'          => $auto_rules,
+			'autoRuleLabels'     => $rule_labels,
+			'initialAutoPreview' => $auto_preview,
+			'initialQuery'       => query_collection_source_items( 'post', '', 1, 12, $collection_id ),
+			'selected'           => $selected_items,
 		);
 		?>
 		<div class="collection-curator-wrap">
 			<?php wp_nonce_field( 'save_collection_items_action', 'theme_collection_curator_nonce' ); ?>
+			<input
+				type="hidden"
+				id="collection-mode-input"
+				name="theme_collection_source_mode"
+				value="<?php echo esc_attr( $source_mode ); ?>"
+			>
+			<textarea
+				id="collection-auto-rules-input"
+				name="theme_collection_auto_rules"
+				class="collection-items-state-field"
+				aria-hidden="true"
+				tabindex="-1"
+			><?php echo esc_textarea( wp_json_encode( $auto_rules ) ); ?></textarea>
 			<textarea
 				id="collection-items-input"
 				name="theme_collection_items"
@@ -1140,7 +1238,7 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 
 if ( ! function_exists( 'save_collection_items_meta' ) ) {
 	/**
-	 * Persist ordered items, local overrides, and global post overrides when a Collection post is saved.
+	 * Persist source mode, auto query rules, ordered manual items, and post overrides when saved.
 	 *
 	 * @param int $post_id Saved post ID.
 	 */
@@ -1166,12 +1264,20 @@ if ( ! function_exists( 'save_collection_items_meta' ) ) {
 			return;
 		}
 
-		if ( ! isset( $_POST['theme_collection_items'] ) ) {
-			return;
+		if ( isset( $_POST['theme_collection_source_mode'] ) && function_exists( 'sanitize_collection_source_mode' ) ) {
+			$mode = sanitize_collection_source_mode( wp_unslash( $_POST['theme_collection_source_mode'] ) );
+			update_post_meta( $post_id, '_theme_collection_source_mode', $mode );
 		}
 
-		$sanitized = sanitize_collection_items_payload( $_POST['theme_collection_items'], (int) $post_id, true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		update_post_meta( $post_id, '_theme_collection_items', wp_slash( $sanitized ) );
+		if ( isset( $_POST['theme_collection_auto_rules'] ) && function_exists( 'sanitize_collection_auto_rules' ) ) {
+			$rules = sanitize_collection_auto_rules( $_POST['theme_collection_auto_rules'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			update_post_meta( $post_id, '_theme_collection_auto_rules', $rules );
+		}
+
+		if ( isset( $_POST['theme_collection_items'] ) ) {
+			$sanitized = sanitize_collection_items_payload( $_POST['theme_collection_items'], (int) $post_id, true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			update_post_meta( $post_id, '_theme_collection_items', wp_slash( $sanitized ) );
+		}
 	}
 }
 add_action( 'save_post_collection', 'save_collection_items_meta' );
@@ -1212,6 +1318,20 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 
 		wp_enqueue_media();
 
+		$auto_js_rel = '/assets/js/collection-auto-panel.js';
+		$auto_js_abs = get_template_directory() . $auto_js_rel;
+		$script_deps = array();
+		if ( file_exists( $auto_js_abs ) ) {
+			wp_enqueue_script(
+				'theme-collection-auto-panel',
+				get_template_directory_uri() . $auto_js_rel,
+				array(),
+				(string) filemtime( $auto_js_abs ),
+				true
+			);
+			$script_deps[] = 'theme-collection-auto-panel';
+		}
+
 		$rel_path = '/assets/js/collection-editor.js';
 		$abs_path = get_template_directory() . $rel_path;
 		if ( ! file_exists( $abs_path ) ) {
@@ -1221,7 +1341,7 @@ if ( ! function_exists( 'enqueue_collection_curator_script' ) ) {
 		wp_enqueue_script(
 			'theme-collection-curator',
 			get_template_directory_uri() . $rel_path,
-			array(),
+			$script_deps,
 			(string) filemtime( $abs_path ),
 			true
 		);

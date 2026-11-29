@@ -358,6 +358,8 @@
 		syncTitleCanvasHeight();
 		const rootEl = document.getElementById('collection-curator-root');
 		const stateField = document.getElementById('collection-items-input');
+		const modeField = document.getElementById('collection-mode-input');
+		const rulesField = document.getElementById('collection-auto-rules-input');
 		if (!rootEl || !stateField || rootEl.dataset.initialized === '1') {
 			return;
 		}
@@ -365,11 +367,19 @@
 
 		const config = parseCuratorConfig(rootEl);
 		const initialQuery = config.initialQuery || {};
+		const autoHelper = window.themeCollectionAutoPanel || null;
 
 		const state = {
 			collectionId: config.collectionId || 0,
 			ajaxUrl: config.ajaxUrl || window.ajaxurl || '',
 			nonce: config.nonce || '',
+			mode: config.mode === 'auto' ? 'auto' : 'manual',
+			autoRules: autoHelper ? autoHelper.cloneRules(config.autoRules) : (config.autoRules || {}),
+			autoPreviewItems: Array.isArray(config.initialAutoPreview) ? config.initialAutoPreview.slice() : [],
+			autoPreviewLoading: false,
+			previewSeq: 0,
+			previewTimer: null,
+			previewController: null,
 			sourceType: 'post',
 			availableItems: Array.isArray(initialQuery.items) ? initialQuery.items.slice() : [],
 			selectedItems: Array.isArray(config.selected) ? config.selected.slice() : [],
@@ -573,32 +583,105 @@
 
 		const rightHeader = createEl('div', 'collection-panel-header');
 		const rightTitleRow = createEl('div', 'collection-panel-title-row');
-		rightTitleRow.appendChild(createEl('h3', 'collection-panel-title', 'Collection Items'));
+		const rightTitleEl = createEl('h3', 'collection-panel-title', 'Collection Items');
+		rightTitleRow.appendChild(rightTitleEl);
 		const selectedBadge = createEl('span', 'collection-count-badge', String(state.selectedItems.length));
 		rightTitleRow.appendChild(selectedBadge);
 		rightHeader.appendChild(rightTitleRow);
-		rightHeader.appendChild(
-			createEl('p', 'collection-panel-subtitle', 'Drag to reorder, pin slots, or edit post details.')
+		const rightSubtitleEl = createEl(
+			'p',
+			'collection-panel-subtitle',
+			'Drag to reorder, pin slots, or edit post details.'
 		);
+		rightHeader.appendChild(rightSubtitleEl);
 
 		const targetList = createEl('div', 'collection-panel-body');
 		rightPanel.appendChild(rightHeader);
 		rightPanel.appendChild(targetList);
 
+		const workspaceHeader = autoHelper
+			? autoHelper.createWorkspaceHeader({
+					ajaxUrl: state.ajaxUrl,
+					nonce: state.nonce,
+					labelMaps: config.autoRuleLabels || {},
+					getMode: () => state.mode,
+					getRules: () => state.autoRules,
+					onModeChange: (nextMode) => {
+						state.mode = nextMode === 'auto' ? 'auto' : 'manual';
+						if (state.mode === 'auto') {
+							state.selectedItems = state.selectedItems.map((entry, idx) =>
+								entry.slot && Number(entry.slot) > 0 ? entry : Object.assign({}, entry, { slot: idx + 1 })
+							);
+						}
+						syncHiddenField(true);
+						syncModeChrome();
+						if (state.mode === 'auto') {
+							fetchAutoPreview();
+						} else {
+							renderTargetList();
+							renderSourceList();
+						}
+					},
+					onRulesChange: (nextRules) => {
+						state.autoRules = nextRules;
+						syncHiddenField(true);
+						if (state.mode === 'auto') {
+							scheduleAutoPreview(240);
+						}
+					},
+					onRefreshPreview: () => {
+						if (state.mode === 'auto') {
+							fetchAutoPreview();
+						}
+					},
+			  })
+			: null;
+
+		if (workspaceHeader) {
+			rootEl.appendChild(workspaceHeader.el);
+		}
 		rootEl.appendChild(leftPanel);
 		rootEl.appendChild(rightPanel);
 
-		function syncHiddenField(markDirty) {
-			const payload = state.selectedItems.map((entry) => {
+		function getAutoPreviewStatusText() {
+			if (state.mode !== 'auto') {
+				return '';
+			}
+			if (state.autoPreviewLoading) {
+				return 'Loading preview...';
+			}
+			const autoCount = state.autoPreviewItems.filter((entry) => entry.origin !== 'manual').length;
+			const manualCount = state.autoPreviewItems.filter((entry) => entry.origin === 'manual').length;
+			return autoCount + ' auto • ' + manualCount + ' manual';
+		}
+
+		function syncModeChrome() {
+			const isAuto = state.mode === 'auto';
+			rightTitleEl.textContent = isAuto ? 'Live Feed Preview (Auto + Manual)' : 'Collection Items';
+			rightSubtitleEl.textContent = isAuto
+				? 'Set Slot # or drag manual posts & widgets into any position. Manual posts are omitted from auto.'
+				: 'Drag to reorder, pin slots, or edit post details.';
+			if (workspaceHeader) {
+				workspaceHeader.sync(state.mode, getAutoPreviewStatusText(), state.autoPreviewLoading);
+			}
+		}
+
+		function buildSerializedItems() {
+			return state.selectedItems.map((entry) => {
 				const devices = normalizeItemDevices(entry.devices);
+				const slotVal = entry.slot && Number(entry.slot) > 0 ? Math.floor(Number(entry.slot)) : 0;
 
 				if (entry.type === 'sidebar') {
-					return {
+					const outSidebar = {
 						type: 'sidebar',
 						sidebar_id: entry.sidebarId,
 						pinned: Boolean(entry.pinned),
 						devices: devices,
 					};
+					if (slotVal > 0) {
+						outSidebar.slot = slotVal;
+					}
+					return outSidebar;
 				}
 
 				if (entry.type === 'widget') {
@@ -609,6 +692,9 @@
 						pinned: Boolean(entry.pinned),
 						devices: devices,
 					};
+					if (slotVal > 0) {
+						serializedWidget.slot = slotVal;
+					}
 					if (typeof entry.content === 'string' && entry.content !== '') {
 						serializedWidget.content = entry.content;
 					}
@@ -625,12 +711,16 @@
 				}
 
 				if (entry.type === 'collection') {
-					return {
+					const outCol = {
 						type: 'collection',
 						id: entry.id,
 						pinned: Boolean(entry.pinned),
 						devices: devices,
 					};
+					if (slotVal > 0) {
+						outCol.slot = slotVal;
+					}
+					return outCol;
 				}
 
 				const local = Object.assign(emptyOverrideState(), entry.localOverride || {});
@@ -641,6 +731,9 @@
 					devices: devices,
 					global_version: typeof entry.globalVersion === 'number' ? entry.globalVersion : Number(entry.latestGlobalVersion || 0),
 				};
+				if (slotVal > 0) {
+					serialized.slot = slotVal;
+				}
 
 				if (hasOverrideValues(local)) {
 					serialized.override = {
@@ -661,13 +754,88 @@
 
 				return serialized;
 			});
+		}
 
+		function syncHiddenField(markDirty) {
+			const payload = buildSerializedItems();
 			stateField.value = JSON.stringify(payload);
+			if (modeField) {
+				modeField.value = state.mode;
+			}
+			if (rulesField) {
+				rulesField.value = JSON.stringify(state.autoRules);
+			}
 
 			if (markDirty) {
 				stateField.dispatchEvent(new Event('input', { bubbles: true }));
 				stateField.dispatchEvent(new Event('change', { bubbles: true }));
 			}
+		}
+
+		function scheduleAutoPreview(delayMs) {
+			if (state.previewTimer) {
+				window.clearTimeout(state.previewTimer);
+			}
+			state.previewTimer = window.setTimeout(() => {
+				state.previewTimer = null;
+				fetchAutoPreview();
+			}, typeof delayMs === 'number' ? delayMs : 150);
+		}
+
+		function fetchAutoPreview() {
+			if (!state.ajaxUrl || !state.nonce || state.mode !== 'auto') {
+				return;
+			}
+			if (state.previewController) {
+				state.previewController.abort();
+			}
+			const seq = ++state.previewSeq;
+			const controller = typeof AbortController === 'function' ? new AbortController() : null;
+			state.previewController = controller;
+			state.autoPreviewLoading = true;
+			syncModeChrome();
+
+			const body = new URLSearchParams({
+				action: 'preview_collection_auto_items',
+				nonce: state.nonce,
+				collection_id: String(state.collectionId),
+				rules: JSON.stringify(state.autoRules),
+				manual_items: JSON.stringify(buildSerializedItems()),
+			});
+			const fetchOpts = {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+				body: body.toString(),
+			};
+			if (controller) {
+				fetchOpts.signal = controller.signal;
+			}
+
+			window
+				.fetch(state.ajaxUrl, fetchOpts)
+				.then((r) => r.json())
+				.then((res) => {
+					if (seq !== state.previewSeq) {
+						return;
+					}
+					state.previewController = null;
+					state.autoPreviewLoading = false;
+					if (res && res.success && res.data && Array.isArray(res.data.items)) {
+						state.autoPreviewItems = res.data.items;
+					}
+					syncModeChrome();
+					renderTargetList();
+					renderSourceList();
+				})
+				.catch((err) => {
+					if (seq !== state.previewSeq || (err && err.name === 'AbortError')) {
+						return;
+					}
+					state.previewController = null;
+					state.autoPreviewLoading = false;
+					syncModeChrome();
+				});
 		}
 
 		// Sync client state after Gutenberg completes metabox save so versioned Global overrides stay accurate
@@ -795,6 +963,12 @@
 				heading.appendChild(createEl('span', 'collection-type-pill is-override-global', 'Global'));
 			}
 
+			if (opts.origin === 'auto') {
+				heading.appendChild(createEl('span', 'collection-type-pill is-origin-auto', 'Auto'));
+			} else if (opts.origin === 'manual') {
+				heading.appendChild(createEl('span', 'collection-type-pill is-origin-manual', 'Manual'));
+			}
+
 			if (opts.deviceBadge) {
 				heading.appendChild(
 					createEl(
@@ -905,6 +1079,7 @@
 					title: resolved.title,
 					overrideScope: resolved.scope,
 					deviceBadge: formatDeviceBadgeText(item.devices),
+					origin: state.mode === 'auto' ? (item.origin === 'auto' ? 'auto' : 'manual') : '',
 				});
 				mainRow.replaceChild(newInfo, info);
 			}
@@ -1457,12 +1632,21 @@
 					addBtn.innerHTML = ICONS.plus + '<span>Add</span>';
 					addBtn.setAttribute('aria-label', 'Add ' + resolved.title);
 					addBtn.addEventListener('click', () => {
-						state.selectedItems = insertItemKeepingPinned(
-							state.selectedItems,
-							item,
-							state.selectedItems.length
-						);
-						commitSelectionChange();
+						if (state.mode === 'auto') {
+							const nextSlot = state.autoPreviewItems.length + 1;
+							const nextItem = createSelectedItemFromSource(item, { slot: nextSlot });
+							if (!state.selectedItems.some((entry) => entry.key === nextItem.key)) {
+								state.selectedItems = placeManualItemAtSlot(nextItem, nextSlot, -1);
+							}
+							commitSelectionChange();
+						} else {
+							state.selectedItems = insertItemKeepingPinned(
+								state.selectedItems,
+								item,
+								state.selectedItems.length
+							);
+							commitSelectionChange();
+						}
 					});
 				}
 				actions.appendChild(addBtn);
@@ -1494,27 +1678,41 @@
 		}
 
 		function renderTargetList() {
-			selectedBadge.textContent = String(state.selectedItems.length);
+			const isAutoMode = state.mode === 'auto';
+			const displayList = isAutoMode ? state.autoPreviewItems : state.selectedItems;
+			selectedBadge.textContent = String(displayList.length);
 			targetList.innerHTML = '';
 
-			if (state.selectedItems.length === 0) {
+			if (displayList.length === 0) {
 				const emptyZone = createEl(
 					'div',
 					'collection-empty-state',
-					'Drag posts, collections, or widgets here from the left, or click Add.'
+					isAutoMode
+						? 'No posts match the current Auto filters yet. Adjust Include/Exclude rules or drag an item from the left.'
+						: 'Drag posts, collections, or widgets here from the left, or click Add.'
 				);
 				targetList.appendChild(emptyZone);
 				return;
 			}
 
-			state.selectedItems.forEach((item, index) => {
-				const isEditing = item.type === 'post' && state.editingKey === item.key;
+			displayList.forEach((rawDisplayItem, index) => {
+				const isAutoItem = isAutoMode && rawDisplayItem.origin !== 'manual';
+				const manualIdx = !isAutoItem
+					? state.selectedItems.findIndex((entry) => entry.key === rawDisplayItem.key)
+					: -1;
+				const item = (!isAutoItem && manualIdx !== -1) ? state.selectedItems[manualIdx] : rawDisplayItem;
+				const actionIdx = isAutoMode ? manualIdx : index;
+
+				const isEditing = !isAutoItem && item.type === 'post' && state.editingKey === item.key;
 				const resolved = item.type === 'post' ? resolvePostDisplay(item) : { title: item.title, thumbnail: item.thumbnail, scope: 'original' };
 
-				const isDeviceMenuOpen = state.deviceMenuKey === item.key;
+				const isDeviceMenuOpen = !isAutoItem && state.deviceMenuKey === item.key;
 
 				const classes = ['collection-card'];
-				if (item.pinned) {
+				if (isAutoItem) {
+					classes.push('is-auto-card');
+				}
+				if (item.pinned && !isAutoMode) {
 					classes.push('is-pinned');
 				}
 				if (isEditing) {
@@ -1528,14 +1726,14 @@
 				}
 
 				const card = createEl('div', classes.join(' '));
-				card.draggable = !item.pinned && !isEditing && !isDeviceMenuOpen;
+				card.draggable = !isAutoItem && (!item.pinned || isAutoMode) && !isEditing && !isDeviceMenuOpen;
 				card.dataset.itemKey = item.key;
 				card.dataset.index = String(index);
 
 				const mainRow = createEl('div', 'collection-card-main');
 
 				const slotNum = createEl('span', 'collection-slot-num', String(index + 1));
-				if (item.pinned) {
+				if (item.pinned && !isAutoMode) {
 					slotNum.title = 'Pinned at slot ' + (index + 1);
 				}
 				mainRow.appendChild(slotNum);
@@ -1549,81 +1747,107 @@
 					createItemInfoEl(item, {
 						title: resolved.title,
 						overrideScope: resolved.scope,
-						deviceBadge: formatDeviceBadgeText(item.devices),
+						origin: isAutoMode ? (isAutoItem ? 'auto' : 'manual') : '',
+						deviceBadge: isAutoItem ? '' : formatDeviceBadgeText(item.devices),
 					})
 				);
 
 				const actions = createEl('div', 'collection-card-actions');
 
-				actions.appendChild(buildDeviceVisibilityAction(item, index, card));
-
-				if (item.type === 'sidebar') {
-					const editWidgetsLink = createEl('a', 'components-button has-icon collection-btn-edit');
-					editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
-					editWidgetsLink.target = '_blank';
-					editWidgetsLink.rel = 'noopener noreferrer';
-					editWidgetsLink.innerHTML = ICONS.edit;
-					editWidgetsLink.title = 'Manage widget in Appearance → Widgets (opens in new tab)';
-					editWidgetsLink.setAttribute('aria-label', 'Manage ' + resolved.title + ' in new tab');
-					actions.appendChild(editWidgetsLink);
-				} else if (item.type === 'post') {
-					const editBtn = createEl(
-						'button',
-						'components-button has-icon collection-btn-edit' + (isEditing ? ' is-pressed' : '')
-					);
-					editBtn.type = 'button';
-					editBtn.innerHTML = ICONS.edit;
-					editBtn.title = isEditing ? 'Close override panel' : 'Customize headline, image, or excerpt';
-					editBtn.setAttribute('aria-expanded', isEditing ? 'true' : 'false');
-					editBtn.setAttribute('aria-label', editBtn.title);
-					editBtn.addEventListener('click', () => {
-						state.editingKey = isEditing ? null : item.key;
-						renderTargetList();
-					});
-					actions.appendChild(editBtn);
-				}
-
-				const pinBtn = createEl(
-					'button',
-					'components-button has-icon collection-btn-pin' + (item.pinned ? ' is-pressed' : '')
-				);
-				pinBtn.type = 'button';
-				pinBtn.innerHTML = item.pinned ? ICONS.pinFilled : ICONS.pinOutline;
-				pinBtn.title = item.pinned
-					? 'Unpin from position ' + (index + 1)
-					: 'Pin in position ' + (index + 1);
-				pinBtn.setAttribute('aria-pressed', item.pinned ? 'true' : 'false');
-				pinBtn.setAttribute('aria-label', pinBtn.title);
-				pinBtn.addEventListener('click', () => {
-					state.selectedItems = state.selectedItems.map((entry, idx) =>
-						idx === index ? Object.assign({}, entry, { pinned: !entry.pinned }) : entry
-					);
-					commitSelectionChange();
-				});
-				actions.appendChild(pinBtn);
-
-				const removeBtn = createEl('button', 'components-button has-icon is-destructive collection-btn-remove');
-				removeBtn.type = 'button';
-				removeBtn.innerHTML = ICONS.remove;
-				removeBtn.title = 'Remove from collection';
-				removeBtn.setAttribute('aria-label', 'Remove ' + resolved.title);
-				removeBtn.addEventListener('click', () => {
-					if (state.editingKey === item.key) {
-						state.editingKey = null;
+				if (!isAutoItem && actionIdx !== -1) {
+					if (isAutoMode) {
+						const slotWrap = createEl('label', 'collection-slot-input-wrap');
+						slotWrap.appendChild(createEl('span', '', 'Slot'));
+						const slotInput = createEl('input', 'collection-slot-input');
+						slotInput.type = 'number';
+						slotInput.min = '1';
+						slotInput.max = '200';
+						slotInput.value = String(item.slot && Number(item.slot) > 0 ? item.slot : (index + 1));
+						slotInput.setAttribute('aria-label', 'Slot position for ' + resolved.title);
+						slotInput.addEventListener('change', () => {
+							const parsedSlot = Math.max(1, parseInt(slotInput.value, 10) || (index + 1));
+							slotInput.value = String(parsedSlot);
+							state.selectedItems = placeManualItemAtSlot(item, parsedSlot, actionIdx);
+							commitSelectionChange();
+						});
+						slotWrap.appendChild(slotInput);
+						actions.appendChild(slotWrap);
 					}
-					state.selectedItems = removeKeepingPinned(state.selectedItems, index);
-					commitSelectionChange();
-				});
-				actions.appendChild(removeBtn);
+
+					actions.appendChild(buildDeviceVisibilityAction(item, actionIdx, card));
+
+					if (item.type === 'sidebar') {
+						const editWidgetsLink = createEl('a', 'components-button has-icon collection-btn-edit');
+						editWidgetsLink.href = item.widgetsUrl || config.widgetsUrl || 'widgets.php';
+						editWidgetsLink.target = '_blank';
+						editWidgetsLink.rel = 'noopener noreferrer';
+						editWidgetsLink.innerHTML = ICONS.edit;
+						editWidgetsLink.title = 'Manage widget in Appearance → Widgets (opens in new tab)';
+						editWidgetsLink.setAttribute('aria-label', 'Manage ' + resolved.title + ' in new tab');
+						actions.appendChild(editWidgetsLink);
+					} else if (item.type === 'post') {
+						const editBtn = createEl(
+							'button',
+							'components-button has-icon collection-btn-edit' + (isEditing ? ' is-pressed' : '')
+						);
+						editBtn.type = 'button';
+						editBtn.innerHTML = ICONS.edit;
+						editBtn.title = isEditing ? 'Close override panel' : 'Customize headline, image, or excerpt';
+						editBtn.setAttribute('aria-expanded', isEditing ? 'true' : 'false');
+						editBtn.setAttribute('aria-label', editBtn.title);
+						editBtn.addEventListener('click', () => {
+							state.editingKey = isEditing ? null : item.key;
+							renderTargetList();
+						});
+						actions.appendChild(editBtn);
+					}
+
+					if (!isAutoMode) {
+						const pinBtn = createEl(
+							'button',
+							'components-button has-icon collection-btn-pin' + (item.pinned ? ' is-pressed' : '')
+						);
+						pinBtn.type = 'button';
+						pinBtn.innerHTML = item.pinned ? ICONS.pinFilled : ICONS.pinOutline;
+						pinBtn.title = item.pinned
+							? 'Unpin from position ' + (index + 1)
+							: 'Pin in position ' + (index + 1);
+						pinBtn.setAttribute('aria-pressed', item.pinned ? 'true' : 'false');
+						pinBtn.setAttribute('aria-label', pinBtn.title);
+						pinBtn.addEventListener('click', () => {
+							state.selectedItems = state.selectedItems.map((entry, idx) =>
+								idx === actionIdx ? Object.assign({}, entry, { pinned: !entry.pinned }) : entry
+							);
+							commitSelectionChange();
+						});
+						actions.appendChild(pinBtn);
+					}
+
+					const removeBtn = createEl('button', 'components-button has-icon is-destructive collection-btn-remove');
+					removeBtn.type = 'button';
+					removeBtn.innerHTML = ICONS.remove;
+					removeBtn.title = 'Remove from collection';
+					removeBtn.setAttribute('aria-label', 'Remove ' + resolved.title);
+					removeBtn.addEventListener('click', () => {
+						if (state.editingKey === item.key) {
+							state.editingKey = null;
+						}
+						state.selectedItems = isAutoMode
+							? state.selectedItems.filter((_, idx) => idx !== actionIdx)
+							: removeKeepingPinned(state.selectedItems, actionIdx);
+						commitSelectionChange();
+					});
+					actions.appendChild(removeBtn);
+				}
 
 				mainRow.appendChild(actions);
 				card.appendChild(mainRow);
 
-				if (isEditing) {
-					card.appendChild(buildOverrideDrawer(item, index, card));
+				if (isEditing && actionIdx !== -1) {
+					card.appendChild(buildOverrideDrawer(item, actionIdx, card));
 				}
 
-				if (!item.pinned && !isEditing && !isDeviceMenuOpen) {
+				if (card.draggable) {
 					card.addEventListener('dragstart', (event) => {
 						if (state.deviceMenuKey) {
 							state.deviceMenuKey = null;
@@ -1634,7 +1858,7 @@
 						}
 						state.dragContext = {
 							source: 'selected',
-							fromIndex: index,
+							fromIndex: actionIdx,
 							item: item,
 						};
 						card.classList.add('is-dragging');
@@ -1690,6 +1914,41 @@
 			});
 		}
 
+		function createSelectedItemFromSource(rawItem, extraFields) {
+			return Object.assign(
+				{},
+				rawItem,
+				{
+					pinned: false,
+					devices: normalizeItemDevices(rawItem.devices),
+					globalVersion: rawItem.globalOverride && rawItem.globalOverride.version
+						? Number(rawItem.globalOverride.version)
+						: Number(rawItem.latestGlobalVersion || 0),
+					localOverride: emptyOverrideState(),
+					saveGlobal: false,
+					updatePrevious: false,
+					clearGlobal: false,
+				},
+				extraFields || {}
+			);
+		}
+
+		function placeManualItemAtSlot(movedItem, targetSlot, excludeIndex) {
+			const normalizedSlot = Math.max(1, parseInt(targetSlot, 10) || 1);
+			const updatedItem = Object.assign({}, movedItem, { slot: normalizedSlot });
+			const remaining = state.selectedItems.filter((_, idx) => idx !== excludeIndex);
+			const insertAt = remaining.findIndex((entry) => {
+				const entrySlot = entry.slot && Number(entry.slot) > 0 ? Number(entry.slot) : 1;
+				return entrySlot >= normalizedSlot;
+			});
+			if (insertAt === -1) {
+				return remaining.concat([updatedItem]);
+			}
+			const next = remaining.slice();
+			next.splice(insertAt, 0, updatedItem);
+			return next;
+		}
+
 		function applyDropAtTargetIndex(targetIndex) {
 			const drag = state.dragContext;
 			clearDropIndicators();
@@ -1697,6 +1956,28 @@
 			state.deviceMenuKey = null;
 
 			if (!drag) {
+				return;
+			}
+
+			if (state.mode === 'auto') {
+				const targetSlot = Math.max(1, targetIndex + 1);
+				if (drag.source === 'available' && drag.item) {
+					if (state.selectedItems.some((entry) => entry.key === drag.item.key)) {
+						highlightSelectedKey(drag.item.key);
+						return;
+					}
+					const insertedItem = createSelectedItemFromSource(drag.item, { slot: targetSlot });
+					state.selectedItems = placeManualItemAtSlot(insertedItem, targetSlot, -1);
+					commitSelectionChange();
+					highlightSelectedKey(insertedItem.key);
+				} else if (drag.source === 'selected' && drag.fromIndex >= 0 && drag.fromIndex < state.selectedItems.length) {
+					state.selectedItems = placeManualItemAtSlot(
+						state.selectedItems[drag.fromIndex],
+						targetSlot,
+						drag.fromIndex
+					);
+					commitSelectionChange();
+				}
 				return;
 			}
 
@@ -1720,8 +2001,12 @@
 
 		function commitSelectionChange() {
 			syncHiddenField(true);
-			renderTargetList();
-			renderSourceList();
+			if (state.mode === 'auto') {
+				fetchAutoPreview();
+			} else {
+				renderTargetList();
+				renderSourceList();
+			}
 		}
 
 		targetList.addEventListener('dragover', (event) => {
@@ -1748,7 +2033,8 @@
 				return;
 			}
 			event.preventDefault();
-			applyDropAtTargetIndex(state.selectedItems.length);
+			const endIndex = state.mode === 'auto' ? state.autoPreviewItems.length : state.selectedItems.length;
+			applyDropAtTargetIndex(endIndex);
 		});
 
 		function fetchSourceItems(sourceType, searchTerm, pageNum, append) {
@@ -1861,6 +2147,7 @@
 		});
 
 		syncHiddenField(false);
+		syncModeChrome();
 		renderSourceList();
 		renderTargetList();
 	}

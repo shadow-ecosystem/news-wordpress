@@ -1015,7 +1015,7 @@ a.collection-btn-edit.components-button.has-icon:hover {
 	color: #1e1e1e;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 1120px) {
 	.collection-panel-target .collection-card-main {
 		flex-wrap: wrap;
 	}
@@ -1034,7 +1034,9 @@ a.collection-btn-edit.components-button.has-icon:hover {
 	.collection-device-dropdown {
 		position: static;
 	}
+}
 
+@media (max-width: 600px) {
 	.collection-device-popover.components-popover {
 		max-width: calc(100vw - 64px);
 	}

@@ -11,6 +11,7 @@ $theme_modules = array(
 	'/inc/page-editor-fields.php',
 	'/inc/media-fields.php',
 	'/inc/collection-editor.php',
+	'/inc/collection-auto-query.php',
 	'/inc/post-templates.php',
 	'/inc/icons.php',
 	'/inc/assets.php',

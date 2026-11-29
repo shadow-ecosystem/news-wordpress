@@ -144,6 +144,17 @@ if ( ! function_exists( 'enqueue_collection_editor_assets' ) ) {
 			$deps,
 			(string) filemtime( $abs_path )
 		);
+
+		$auto_rel = '/assets/css/collection-auto-panel.css';
+		$auto_abs = get_template_directory() . $auto_rel;
+		if ( file_exists( $auto_abs ) ) {
+			wp_enqueue_style(
+				'theme-collection-auto-panel',
+				get_template_directory_uri() . $auto_rel,
+				array( 'theme-collection-editor' ),
+				(string) filemtime( $auto_abs )
+			);
+		}
 	}
 }
 add_action( 'enqueue_block_assets', 'enqueue_collection_editor_assets' );
