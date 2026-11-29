@@ -873,11 +873,19 @@ document.addEventListener('DOMContentLoaded', function () {
 	var pickBtn = document.getElementById('theme-author-avatar-pick');
 	var clearBtn = document.getElementById('theme-author-avatar-clear');
 	var idInput = document.getElementById('theme-author-avatar-id');
-	var urlInput = document.getElementById('theme-author-avatar-url');
 	var preview = document.getElementById('theme-author-avatar-preview');
-	if (!pickBtn || !idInput || !urlInput) {
+	if (!pickBtn || !idInput) {
 		return;
 	}
+	var resetAvatar = function () {
+		idInput.value = '';
+		if (preview) {
+			preview.textContent = '';
+		}
+		if (clearBtn) {
+			clearBtn.style.display = 'none';
+		}
+	};
 	var frame = null;
 	pickBtn.addEventListener('click', function (e) {
 		e.preventDefault();
@@ -886,7 +894,7 @@ document.addEventListener('DOMContentLoaded', function () {
 		}
 		if (!frame) {
 			frame = wp.media({
-				title: 'Select Author Photo',
+				title: 'Select Avatar',
 				button: { text: 'Use Photo' },
 				library: { type: 'image' },
 				multiple: false
@@ -894,7 +902,6 @@ document.addEventListener('DOMContentLoaded', function () {
 			frame.on('select', function () {
 				var att = frame.state().get('selection').first().toJSON();
 				idInput.value = att.id || '';
-				urlInput.value = att.url || '';
 				if (preview && att.url) {
 					preview.textContent = '';
 					var img = document.createElement('img');
@@ -913,13 +920,16 @@ document.addEventListener('DOMContentLoaded', function () {
 	if (clearBtn) {
 		clearBtn.addEventListener('click', function (e) {
 			e.preventDefault();
-			idInput.value = '';
-			urlInput.value = '';
-			if (preview) {
-				preview.innerHTML = '';
-			}
-			clearBtn.style.display = 'none';
+			resetAvatar();
 		});
+	}
+	var addForm = document.getElementById('addtag');
+	var termsList = document.getElementById('the-list');
+	if (addForm && termsList && 'MutationObserver' in window) {
+		var listObserver = new MutationObserver(function () {
+			resetAvatar();
+		});
+		listObserver.observe(termsList, { childList: true });
 	}
 });
 JS;
@@ -936,15 +946,14 @@ if ( ! function_exists( 'render_author_term_add_fields' ) ) {
 		wp_nonce_field( 'save_author_term_meta_action', 'theme_author_term_nonce' );
 		?>
 		<div class="form-field">
-			<label for="theme-author-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
+			<label for="theme-author-designation"><?php esc_html_e( 'Designation', 'prothom-alo' ); ?></label>
 			<input type="text" name="theme_author_designation" id="theme-author-designation" value="" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
-			<p class="description"><?php esc_html_e( 'Displayed on this author’s /author/[slug]/ profile page and available when masking serious reports.', 'prothom-alo' ); ?></p>
+			<p class="description"><?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?></p>
 		</div>
 		<div class="form-field">
-			<label for="theme-author-avatar-url"><?php esc_html_e( 'Author Photo', 'prothom-alo' ); ?></label>
+			<label for="theme-author-avatar-pick"><?php esc_html_e( 'Avatar', 'prothom-alo' ); ?></label>
 			<input type="hidden" name="theme_author_avatar_id" id="theme-author-avatar-id" value="">
-			<input type="url" name="theme_author_avatar_url" id="theme-author-avatar-url" value="" placeholder="https://...">
-			<p style="margin-top:6px;">
+			<p style="margin-top:4px;">
 				<button type="button" class="button" id="theme-author-avatar-pick"><?php esc_html_e( 'Select Photo', 'prothom-alo' ); ?></button>
 				<button type="button" class="button-link-delete" id="theme-author-avatar-clear" style="display:none;margin-left:8px;"><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
 			</p>
@@ -974,21 +983,20 @@ if ( ! function_exists( 'render_author_term_edit_fields' ) ) {
 		?>
 		<tr class="form-field">
 			<th scope="row">
-				<label for="theme-author-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
+				<label for="theme-author-designation"><?php esc_html_e( 'Designation', 'prothom-alo' ); ?></label>
 			</th>
 			<td>
 				<input type="text" name="theme_author_designation" id="theme-author-designation" class="regular-text" value="<?php echo esc_attr( $designation ); ?>" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
-				<p class="description"><?php esc_html_e( 'Displayed on this author’s /author/[slug]/ profile page and pre-filled when masking serious reports.', 'prothom-alo' ); ?></p>
+				<p class="description"><?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?></p>
 			</td>
 		</tr>
 		<tr class="form-field">
 			<th scope="row">
-				<label for="theme-author-avatar-url"><?php esc_html_e( 'Author Photo', 'prothom-alo' ); ?></label>
+				<label for="theme-author-avatar-pick"><?php esc_html_e( 'Avatar', 'prothom-alo' ); ?></label>
 			</th>
 			<td>
 				<input type="hidden" name="theme_author_avatar_id" id="theme-author-avatar-id" value="<?php echo esc_attr( $avatar_id ? (string) $avatar_id : '' ); ?>">
-				<input type="url" name="theme_author_avatar_url" id="theme-author-avatar-url" class="regular-text" value="<?php echo esc_attr( $avatar_url ); ?>" placeholder="https://...">
-				<p style="margin-top:6px;">
+				<p style="margin-top:4px;">
 					<button type="button" class="button" id="theme-author-avatar-pick"><?php esc_html_e( 'Select Photo', 'prothom-alo' ); ?></button>
 					<button type="button" class="button-link-delete" id="theme-author-avatar-clear" style="<?php echo '' === $preview_src ? 'display:none;' : ''; ?>margin-left:8px;"><?php esc_html_e( 'Remove', 'prothom-alo' ); ?></button>
 				</p>
@@ -1035,14 +1043,6 @@ if ( ! function_exists( 'save_author_term_meta' ) ) {
 				update_term_meta( $term_id, '_theme_author_avatar_id', $avatar_id );
 			} else {
 				delete_term_meta( $term_id, '_theme_author_avatar_id' );
-			}
-		}
-
-		if ( isset( $_POST['theme_author_avatar_url'] ) ) {
-			$avatar_url = trim( esc_url_raw( wp_unslash( $_POST['theme_author_avatar_url'] ) ) );
-			if ( '' !== $avatar_url ) {
-				update_term_meta( $term_id, '_theme_author_avatar_url', $avatar_url );
-			} else {
 				delete_term_meta( $term_id, '_theme_author_avatar_url' );
 			}
 		}
@@ -1145,7 +1145,7 @@ if ( ! function_exists( 'render_user_profile_designation_and_audit' ) ) {
 		<table class="form-table" role="presentation">
 			<tr>
 				<th>
-					<label for="theme-user-designation"><?php esc_html_e( 'Default Designation', 'prothom-alo' ); ?></label>
+					<label for="theme-user-designation"><?php esc_html_e( 'Designation', 'prothom-alo' ); ?></label>
 				</th>
 				<td>
 					<input
@@ -1157,7 +1157,7 @@ if ( ! function_exists( 'render_user_profile_designation_and_audit' ) ) {
 						placeholder="<?php esc_attr_e( 'e.g. নিজস্ব প্রতিবেদক or Senior Reporter', 'prothom-alo' ); ?>"
 					>
 					<p class="description">
-						<?php esc_html_e( 'Displayed on this writer’s /author/[slug]/ profile page and available when masking serious reports.', 'prothom-alo' ); ?>
+						<?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?>
 					</p>
 				</td>
 			</tr>
