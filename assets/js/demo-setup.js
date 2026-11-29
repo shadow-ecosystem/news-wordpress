@@ -145,5 +145,14 @@
 			count: config.worldCount,
 			titles: config.worldTitles,
 		},
+		{
+			dataset: 'entertainment',
+			btnId: 'theme-import-entertainment-btn',
+			selectId: 'theme-import-entertainment-collection',
+			statusId: 'theme-import-entertainment-status',
+			logId: 'theme-import-entertainment-log',
+			count: config.entertainmentCount,
+			titles: config.entertainmentTitles,
+		},
 	].forEach( bindDatasetImporter );
 }() );

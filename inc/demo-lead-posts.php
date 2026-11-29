@@ -70,29 +70,45 @@ if ( ! function_exists( 'get_demo_world_posts_manifest' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_demo_entertainment_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Home Entertainment story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_entertainment_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-entertainment-posts.json' );
+	}
+}
+
 if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 	/**
 	 * Resolve manifest path and default Collection metadata for a demo dataset key.
 	 *
-	 * @param string $dataset Dataset key ('lead', 'video', or 'world').
+	 * @param string $dataset Dataset key ('lead', 'video', 'world', or 'entertainment').
 	 * @return array{manifest_path:string,default_title:string,default_slug:string}
 	 */
 	function get_demo_collection_dataset_config( $dataset ) {
 		$configs = array(
-			'lead'  => array(
+			'lead'          => array(
 				'manifest_path' => '/assets/data/demo-lead-posts.json',
 				'default_title' => 'Home Lead',
 				'default_slug'  => 'home-lead',
 			),
-			'video' => array(
+			'video'         => array(
 				'manifest_path' => '/assets/data/demo-video-posts.json',
 				'default_title' => 'Home Video',
 				'default_slug'  => 'home-video',
 			),
-			'world' => array(
+			'world'         => array(
 				'manifest_path' => '/assets/data/demo-world-posts.json',
 				'default_title' => 'Home World',
 				'default_slug'  => 'home-world',
+			),
+			'entertainment' => array(
+				'manifest_path' => '/assets/data/demo-entertainment-posts.json',
+				'default_title' => 'Home Entertainment',
+				'default_slug'  => 'home-entertainment',
 			),
 		);
 
@@ -682,10 +698,11 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 			true
 		);
 
-		$lead_manifest  = get_demo_lead_posts_manifest();
-		$video_manifest = get_demo_video_posts_manifest();
-		$world_manifest = get_demo_world_posts_manifest();
-		$extract_titles = static function ( $item ) {
+		$lead_manifest          = get_demo_lead_posts_manifest();
+		$video_manifest         = get_demo_video_posts_manifest();
+		$world_manifest         = get_demo_world_posts_manifest();
+		$entertainment_manifest = get_demo_entertainment_posts_manifest();
+		$extract_titles         = static function ( $item ) {
 			return isset( $item['title'] ) ? (string) $item['title'] : '';
 		};
 
@@ -693,14 +710,16 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 			'theme-demo-setup',
 			'themeDemoLeadConfig',
 			array(
-				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
-				'nonce'       => wp_create_nonce( 'theme_import_lead_nonce' ),
-				'count'       => count( $lead_manifest ),
-				'titles'      => array_map( $extract_titles, $lead_manifest ),
-				'videoCount'  => count( $video_manifest ),
-				'videoTitles' => array_map( $extract_titles, $video_manifest ),
-				'worldCount'  => count( $world_manifest ),
-				'worldTitles' => array_map( $extract_titles, $world_manifest ),
+				'ajaxUrl'             => admin_url( 'admin-ajax.php' ),
+				'nonce'               => wp_create_nonce( 'theme_import_lead_nonce' ),
+				'count'               => count( $lead_manifest ),
+				'titles'              => array_map( $extract_titles, $lead_manifest ),
+				'videoCount'          => count( $video_manifest ),
+				'videoTitles'         => array_map( $extract_titles, $video_manifest ),
+				'worldCount'          => count( $world_manifest ),
+				'worldTitles'         => array_map( $extract_titles, $world_manifest ),
+				'entertainmentCount'  => count( $entertainment_manifest ),
+				'entertainmentTitles' => array_map( $extract_titles, $entertainment_manifest ),
 			)
 		);
 	}

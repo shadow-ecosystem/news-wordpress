@@ -1022,6 +1022,22 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					);
 				}
 
+				if ( function_exists( 'get_demo_entertainment_posts_manifest' ) ) {
+					$entertainment_manifest = get_demo_entertainment_posts_manifest();
+					$importer_specs[]       = array(
+						'key'            => 'entertainment',
+						'heading'        => __( 'Prothom Alo Home Entertainment Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage Entertainment stories with Title, Excerpt, Full-Sized Featured Image, and sync them into "Home Entertainment" in display order.', 'prothom-alo' ),
+							count( $entertainment_manifest )
+						),
+						'select_label'   => __( 'Target Entertainment Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Entertainment" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home Entertainment Posts', 'prothom-alo' ), count( $entertainment_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-entertainment', 'Home Entertainment' ),
+					);
+				}
+
 				foreach ( $importer_specs as $spec ) {
 					render_demo_collection_importer_section( $spec, $collections );
 				}

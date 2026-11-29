@@ -195,6 +195,7 @@ if ( ! function_exists( 'get_collection_widget_variants' ) ) {
 			'variant-b' => __( 'Variant B', 'prothom-alo' ),
 			'variant-c' => __( 'Variant C', 'prothom-alo' ),
 			'variant-d' => __( 'Variant D', 'prothom-alo' ),
+			'variant-e' => __( 'Variant E', 'prothom-alo' ),
 		);
 	}
 }
@@ -404,6 +405,17 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 			$variant_d_ver
 		);
 
+		$variant_e_rel  = '/assets/css/collection-variant-e.css';
+		$variant_e_path = get_template_directory() . $variant_e_rel;
+		$variant_e_ver  = file_exists( $variant_e_path ) ? (string) filemtime( $variant_e_path ) : '1.0.0';
+
+		wp_register_style(
+			'theme-collection-variant-e',
+			get_template_directory_uri() . $variant_e_rel,
+			array( 'theme-widgets' ),
+			$variant_e_ver
+		);
+
 		$variant_c_js_rel  = '/assets/js/collection-variant-c.js';
 		$variant_c_js_path = get_template_directory() . $variant_c_js_rel;
 		$variant_c_js_ver  = file_exists( $variant_c_js_path ) ? (string) filemtime( $variant_c_js_path ) : '1.0.0';
@@ -442,8 +454,8 @@ if ( ! function_exists( 'register_widget_blocks' ) ) {
 				'category'        => 'widgets',
 				'icon'            => 'grid-view',
 				'editor_script'   => 'theme-collection-widget-block',
-				'editor_style'    => array( 'theme-widgets', 'theme-collection-variant-b', 'theme-collection-variant-c', 'theme-collection-variant-d' ),
-				'style'           => array( 'theme-widgets', 'theme-collection-variant-b', 'theme-collection-variant-c', 'theme-collection-variant-d' ),
+				'editor_style'    => array( 'theme-widgets', 'theme-collection-variant-b', 'theme-collection-variant-c', 'theme-collection-variant-d', 'theme-collection-variant-e' ),
+				'style'           => array( 'theme-widgets', 'theme-collection-variant-b', 'theme-collection-variant-c', 'theme-collection-variant-d', 'theme-collection-variant-e' ),
 				'view_script'     => array( 'theme-collection-variant-c' ),
 				'attributes'      => array(
 					'collectionId'    => array(
@@ -498,6 +510,9 @@ if ( ! function_exists( 'localize_collection_widget_block_data' ) ) {
 		}
 		if ( wp_style_is( 'theme-collection-variant-d', 'registered' ) ) {
 			wp_enqueue_style( 'theme-collection-variant-d' );
+		}
+		if ( wp_style_is( 'theme-collection-variant-e', 'registered' ) ) {
+			wp_enqueue_style( 'theme-collection-variant-e' );
 		}
 
 		if ( ! wp_script_is( 'theme-collection-widget-block', 'registered' ) ) {
