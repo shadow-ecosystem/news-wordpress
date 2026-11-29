@@ -126,6 +126,39 @@ body.editor-styles-wrapper,
 	border: 0 !important;
 }
 
+.collection-display-title-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-bottom: 14px;
+	padding: 10px 14px;
+	background-color: #f6f7f7;
+	border: 1px solid #dcdcde;
+	border-radius: 2px;
+}
+
+.collection-display-title-label {
+	font-size: 12px;
+	font-weight: 600;
+	color: #1e1e1e;
+}
+
+.collection-display-title-input {
+	min-width: 220px;
+	max-width: 320px;
+	height: 32px;
+	padding: 0 10px;
+	border: 1px solid #8c8f94;
+	border-radius: 2px;
+	font-size: 13px;
+}
+
+.collection-display-title-hint {
+	font-size: 12px;
+	color: #646970;
+}
+
 /* Modern Gutenberg Surface & DataViews-inspired Side-by-Side Workspace */
 .collection-curator {
 	display: grid;

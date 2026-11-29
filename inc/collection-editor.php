@@ -23,6 +23,20 @@ if ( ! function_exists( 'register_collection_items_meta' ) ) {
 		);
 
 		register_post_meta(
+			'collection',
+			'_theme_collection_display_title',
+			array(
+				'type'              => 'string',
+				'single'            => true,
+				'default'           => '',
+				'auth_callback'     => function () {
+					return current_user_can( 'edit_posts' );
+				},
+				'sanitize_callback' => 'sanitize_text_field',
+			)
+		);
+
+		register_post_meta(
 			'post',
 			'_theme_collection_global_override',
 			array(
@@ -1100,6 +1114,7 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 	 */
 	function render_collection_curator_metabox( $post ) {
 		$collection_id  = (int) $post->ID;
+		$display_title  = (string) get_post_meta( $collection_id, '_theme_collection_display_title', true );
 		$selected_items = get_manual_saved_collection_items( $collection_id );
 		$source_mode    = function_exists( 'get_collection_source_mode' ) ? get_collection_source_mode( $collection_id ) : 'manual';
 		$auto_rules     = function_exists( 'get_collection_auto_rules' ) ? get_collection_auto_rules( $collection_id ) : array();
@@ -1206,6 +1221,22 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		?>
 		<div class="collection-curator-wrap">
 			<?php wp_nonce_field( 'save_collection_items_action', 'theme_collection_curator_nonce' ); ?>
+			<div class="collection-display-title-row">
+				<label for="collection-display-title-input" class="collection-display-title-label">
+					<?php esc_html_e( 'Display / Tab Label (Optional)', 'prothom-alo' ); ?>
+				</label>
+				<input
+					type="text"
+					id="collection-display-title-input"
+					name="theme_collection_display_title"
+					class="regular-text collection-display-title-input"
+					value="<?php echo esc_attr( $display_title ); ?>"
+					placeholder="<?php esc_attr_e( 'Optional frontend or tab title (e.g. পঠিত)', 'prothom-alo' ); ?>"
+				>
+				<span class="collection-display-title-hint">
+					<?php esc_html_e( 'Used as the tab label when this collection is nested inside a Tabbed Collection.', 'prothom-alo' ); ?>
+				</span>
+			</div>
 			<input
 				type="hidden"
 				id="collection-mode-input"
@@ -1262,6 +1293,11 @@ if ( ! function_exists( 'save_collection_items_meta' ) ) {
 
 		if ( ! current_user_can( 'edit_post', $post_id ) ) {
 			return;
+		}
+
+		if ( isset( $_POST['theme_collection_display_title'] ) ) {
+			$display_title = sanitize_text_field( wp_unslash( $_POST['theme_collection_display_title'] ) );
+			update_post_meta( $post_id, '_theme_collection_display_title', $display_title );
 		}
 
 		if ( isset( $_POST['theme_collection_source_mode'] ) && function_exists( 'sanitize_collection_source_mode' ) ) {

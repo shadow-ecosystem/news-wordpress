@@ -1,0 +1,202 @@
+/* Tabbed Top-5 Ranked List styles (Variant I) matching Prothom Alo's পঠিত / আলোচিত / সুখবর block across viewports. */
+
+.theme-widget-collection.is-variant-i {
+	--vi-fs-18: var(--fs-18, 18px);
+	--vi-fs-20: var(--fs-20, calc(18px * 1.112));
+	--vi-fs-38: var(--fs-38, calc(18px * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112));
+	--vi-fs-47: var(--fs-47, calc(18px * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112 * 1.112));
+	--vi-black87: var(--black87, rgba(0, 0, 0, 0.87));
+	--vi-black42: rgba(0, 0, 0, 0.42);
+	--vi-divider: var(--border-color, rgba(0, 0, 0, 0.12));
+	--vi-num-gray: #929292;
+	--vi-red: var(--guardsman-red, #d60000);
+	--vi-blue: var(--lochmara-blue, #0573e6);
+	--vi-white: var(--white, #ffffff);
+	font-family: var(--font-1, "Shurjo", "Siyam Rupali", "Roboto", "Arial", "Helvetica", sans-serif);
+	font-size: var(--vi-fs-18);
+	line-height: 1.3;
+	color: var(--vi-black87);
+	background-color: var(--vi-white);
+	margin-bottom: var(--space3_2, 31.986px);
+}
+
+.theme-widget-collection.is-variant-i *,
+.theme-widget-collection.is-variant-i *::before,
+.theme-widget-collection.is-variant-i *::after {
+	box-sizing: border-box;
+}
+
+@media (max-width: 833px) {
+	.theme-widget-collection.is-variant-i {
+		max-width: 802px;
+		margin-left: auto;
+		margin-right: auto;
+	}
+}
+
+@media (min-width: 834px) {
+	.theme-widget-collection.is-variant-i {
+		margin-bottom: var(--space4_8, 48.0006px);
+	}
+}
+
+@media (min-width: 834px) and (max-width: 1279px) {
+	.theme-widget-collection.is-variant-i {
+		max-width: 1008px;
+		margin-left: auto;
+		margin-right: auto;
+	}
+}
+
+@media (min-width: 1280px) {
+	.theme-widget-collection.is-variant-i {
+		margin-bottom: var(--space6_4, 64.008px);
+	}
+}
+
+/* Tab Header with 4px top bar, 1px bottom line, and 3px red active indicator */
+.is-variant-i .vi-tabs-bar {
+	position: relative;
+	display: flex;
+	align-items: flex-start;
+	justify-content: flex-start;
+	padding-top: var(--space1_4, 14px);
+	border-bottom: 1px solid var(--vi-black42);
+}
+
+.is-variant-i .vi-tabs-bar::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 4px;
+	background-color: var(--vi-black42);
+}
+
+.is-variant-i .vi-tab-heading {
+	margin: 0;
+	padding: 0;
+	flex-shrink: 0;
+	font-size: inherit;
+	font-weight: inherit;
+	line-height: inherit;
+}
+
+.is-variant-i .vi-tab-btn {
+	display: block;
+	margin: 0;
+	padding: var(--space0_4, 4px) var(--space1_6, 16px) var(--space1_8, 18px);
+	border: 0;
+	background: transparent;
+	font-family: inherit;
+	font-size: var(--vi-fs-18);
+	font-weight: 700;
+	line-height: 1.33;
+	color: var(--vi-black87);
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.is-variant-i .vi-tab-btn.is-active,
+.is-variant-i .vi-tab-btn:hover,
+.is-variant-i .vi-tab-btn:focus-visible {
+	border-bottom: 3px solid var(--vi-red);
+	margin-bottom: -1px;
+	color: var(--vi-black87);
+	outline: none;
+}
+
+.is-variant-i .vi-tab-panel[hidden] {
+	display: none;
+}
+
+/* Mobile & Tablet (< 876px): horizontal 42px rank numeral beside headline */
+.is-variant-i .vi-stories-list {
+	padding-bottom: var(--space2_4, 24px);
+}
+
+.split-section-grid .theme-widget-collection.is-variant-i .vi-stories-list {
+	padding-bottom: 0;
+}
+
+.is-variant-i .vi-story-row:not(:last-child)::after {
+	content: "";
+	display: block;
+	border-bottom: 1px solid var(--vi-divider);
+}
+
+.is-variant-i .vi-story-inner {
+	display: grid;
+	grid-template-columns: 42px minmax(0, 1fr);
+	column-gap: 0;
+	align-items: start;
+	padding: var(--space1_6, 16px) 0;
+}
+
+.is-variant-i .vi-rank-num {
+	display: block;
+	width: 42px;
+	padding-left: 0;
+	font-family: var(--font-2, "Shurjo", "Siyam Rupali", "Roboto", "Arial", "Helvetica", sans-serif);
+	font-size: var(--vi-fs-38);
+	font-weight: 700;
+	line-height: 1.17;
+	color: var(--vi-num-gray);
+}
+
+.is-variant-i .vi-headline {
+	margin: 0;
+	min-width: 0;
+	font-family: inherit;
+	font-size: var(--vi-fs-18);
+	font-weight: 700;
+	line-height: 1.3;
+	color: var(--vi-black87);
+}
+
+.is-variant-i .vi-title-link {
+	display: block;
+	color: inherit;
+	text-decoration: none;
+	transition: color var(--trans-duration, 0.15s);
+}
+
+.is-variant-i .vi-title-link:hover,
+.is-variant-i .vi-title-link:focus-visible {
+	color: var(--vi-blue);
+	outline: none;
+}
+
+.is-variant-i .vi-empty-tab {
+	margin: 0;
+	padding: var(--space1_6, 16px) 0;
+	font-size: 14px;
+	color: #757575;
+}
+
+/* Desktop & Large Tablet Landscape (>= 876px): stacked numeral above headline */
+@media (min-width: 876px) {
+	.is-variant-i .vi-tab-btn {
+		font-size: var(--vi-fs-20);
+	}
+
+	.is-variant-i .vi-stories-list {
+		padding-bottom: 0;
+	}
+
+	.is-variant-i .vi-story-inner {
+		grid-template-columns: minmax(0, 1fr);
+		row-gap: var(--space1_2, 12px);
+	}
+
+	.is-variant-i .vi-story-row:last-child .vi-story-inner {
+		padding-bottom: 0;
+	}
+
+	.is-variant-i .vi-rank-num {
+		width: auto;
+		font-size: var(--vi-fs-47);
+		padding-left: var(--space0_8, 8px);
+	}
+}

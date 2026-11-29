@@ -30,6 +30,7 @@
 		{ value: 'variant-f', label: 'Variant F' },
 		{ value: 'variant-g', label: 'Variant G' },
 		{ value: 'variant-h', label: 'Variant H' },
+		{ value: 'variant-i', label: 'Variant I' },
 	];
 
 	function getInitialCollections() {
@@ -359,7 +360,7 @@
 								variant: val && val !== 'default' ? String( val ) : '',
 							} );
 						},
-						help: 'Choose layout style. Variant A matches the Header Right strip; Variant B matches the Homepage Hero layout; Variant C matches the Homepage Video carousel; Variant D matches the Homepage World section; Variant E matches the Homepage Entertainment section; Variant F matches the Homepage Lifestyle section; Variant G matches the Homepage Dark Video Bento & Mobile Carousel section; Variant H matches the Homepage Sports section.',
+						help: 'Choose layout style. Variant A matches the Header Right strip; Variant B matches the Homepage Hero layout; Variant C matches the Homepage Video carousel; Variant D matches the Homepage World section; Variant E matches the Homepage Entertainment section; Variant F matches the Homepage Lifestyle section; Variant G matches the Homepage Dark Video Bento & Mobile Carousel section; Variant H matches the Homepage Sports section; Variant I matches the Tabbed Top-5 Ranked List (পঠিত / আলোচিত / সুখবর) section.',
 					} ),
 					el( TextControl, {
 						label: 'Name',
