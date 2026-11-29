@@ -1,0 +1,92 @@
+/* Overlay Hide/Show toggle button positioned on the right side of the Page Title in the editor. */
+
+.editor-visual-editor__post-title-wrapper.has-theme-title-toggle,
+.edit-post-visual-editor__post-title-wrapper.has-theme-title-toggle {
+	position: relative;
+}
+
+.editor-visual-editor__post-title-wrapper.has-theme-title-toggle .wp-block-post-title,
+.edit-post-visual-editor__post-title-wrapper.has-theme-title-toggle .wp-block-post-title {
+	padding-right: 44px;
+	transition: opacity 0.15s ease;
+}
+
+.editor-visual-editor__post-title-wrapper.has-theme-title-toggle .wp-block-post-title.is-theme-title-hidden,
+.edit-post-visual-editor__post-title-wrapper.has-theme-title-toggle .wp-block-post-title.is-theme-title-hidden {
+	opacity: 0.45;
+}
+
+.theme-page-title-toggle-btn {
+	position: absolute;
+	top: 0;
+	right: 0;
+	z-index: 20;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 32px;
+	height: 32px;
+	margin: 0;
+	padding: 0;
+	border: 1px solid rgba(0, 0, 0, 0.14);
+	border-radius: 4px;
+	background-color: rgba(255, 255, 255, 0.92);
+	color: #50575e;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.theme-page-title-toggle-btn:hover,
+.theme-page-title-toggle-btn:focus-visible {
+	background-color: #f0f0f1;
+	border-color: rgba(0, 0, 0, 0.35);
+	color: #1d2327;
+	outline: none;
+}
+
+.theme-page-title-toggle-btn:focus-visible {
+	box-shadow: 0 0 0 2px #2271b1;
+}
+
+.theme-page-title-toggle-btn.is-hidden-state {
+	background-color: #fdf2f2;
+	border-color: rgba(214, 54, 56, 0.4);
+	color: #d63638;
+}
+
+.theme-page-title-toggle-btn.is-hidden-state:hover,
+.theme-page-title-toggle-btn.is-hidden-state:focus-visible {
+	background-color: #fbe5e5;
+	border-color: #d63638;
+	color: #b32d2e;
+}
+
+.theme-page-title-toggle-svg {
+	display: block;
+	width: 18px;
+	height: 18px;
+	pointer-events: none;
+}
+
+/* Classic Editor overlay placement inside #titlewrap */
+#titlewrap.has-theme-title-toggle {
+	position: relative;
+}
+
+#titlewrap.has-theme-title-toggle #title {
+	padding-right: 44px;
+}
+
+#titlewrap.has-theme-title-toggle #title.is-theme-title-hidden {
+	color: #8c8f94;
+}
+
+.theme-classic-title-toggle-btn {
+	position: absolute;
+	top: 50%;
+	right: 8px;
+	transform: translateY(-50%);
+	width: 28px;
+	height: 28px;
+}

@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom WordPress Page settings (Sidebar toggle to hide page title on selected pages).
+ * Custom WordPress Page settings (inline title overlay toggle to hide page title on selected pages).
  */
 
 if ( ! function_exists( 'sanitize_page_title_visibility_flag' ) ) {
@@ -62,12 +62,46 @@ if ( ! function_exists( 'should_hide_page_title' ) ) {
 	}
 }
 
+if ( ! function_exists( 'enqueue_page_title_toggle_styles' ) ) {
+	/**
+	 * Enqueue the Page title overlay toggle stylesheet in both the Block Editor canvas and Classic Editor.
+	 */
+	function enqueue_page_title_toggle_styles() {
+		if ( ! function_exists( 'get_current_admin_editor_post_type' ) || 'page' !== get_current_admin_editor_post_type() ) {
+			return;
+		}
+
+		$rel_path = '/assets/css/page-title-toggle.css';
+		$abs_path = get_template_directory() . $rel_path;
+		if ( ! file_exists( $abs_path ) ) {
+			return;
+		}
+
+		wp_enqueue_style(
+			'theme-page-title-toggle',
+			get_template_directory_uri() . $rel_path,
+			array(),
+			(string) filemtime( $abs_path )
+		);
+	}
+}
+add_action( 'enqueue_block_assets', 'enqueue_page_title_toggle_styles' );
+add_action( 'admin_enqueue_scripts', 'enqueue_page_title_toggle_styles' );
+
 if ( ! function_exists( 'enqueue_page_title_toggle_script' ) ) {
 	/**
-	 * Enqueue the Gutenberg Page sidebar panel checkbox script on Page editing screens.
+	 * Enqueue the Page title overlay hide-toggle script on Page editing screens.
 	 */
 	function enqueue_page_title_toggle_script() {
 		if ( ! function_exists( 'get_current_admin_editor_post_type' ) || 'page' !== get_current_admin_editor_post_type() ) {
+			return;
+		}
+
+		$is_block_editor = function_exists( 'get_current_screen' )
+			&& get_current_screen() instanceof WP_Screen
+			&& get_current_screen()->is_block_editor();
+
+		if ( 'admin_enqueue_scripts' === current_action() && $is_block_editor ) {
 			return;
 		}
 
@@ -77,10 +111,14 @@ if ( ! function_exists( 'enqueue_page_title_toggle_script' ) ) {
 			return;
 		}
 
+		$deps = $is_block_editor
+			? array( 'wp-data', 'wp-core-data', 'wp-editor' )
+			: array();
+
 		wp_enqueue_script(
 			'theme-page-title-toggle',
 			get_template_directory_uri() . $rel_path,
-			array( 'wp-plugins', 'wp-editor', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data' ),
+			$deps,
 			(string) filemtime( $abs_path ),
 			true
 		);
@@ -89,67 +127,51 @@ if ( ! function_exists( 'enqueue_page_title_toggle_script' ) ) {
 			'theme-page-title-toggle',
 			'themePageTitleToggleConfig',
 			array(
-				'metaKey'    => 'theme_hide_page_title',
-				'postType'   => 'page',
-				'panelTitle' => __( 'Page Display', 'prothom-alo' ),
-				'fieldLabel' => __( 'Hide page title', 'prothom-alo' ),
-				'fieldHelp'  => __( 'Turn on to hide the page title heading on the frontend for this page.', 'prothom-alo' ),
+				'metaKey'   => 'theme_hide_page_title',
+				'postType'  => 'page',
+				'hideLabel' => __( 'Hide page title', 'prothom-alo' ),
+				'showLabel' => __( 'Show page title', 'prothom-alo' ),
 			)
 		);
 	}
 }
 add_action( 'enqueue_block_editor_assets', 'enqueue_page_title_toggle_script' );
+add_action( 'admin_enqueue_scripts', 'enqueue_page_title_toggle_script' );
 
-if ( ! function_exists( 'register_classic_page_title_metabox' ) ) {
+if ( ! function_exists( 'render_classic_page_title_toggle' ) ) {
 	/**
-	 * Register a Classic Editor sidebar metabox fallback for Page title visibility.
-	 */
-	function register_classic_page_title_metabox() {
-		add_meta_box(
-			'theme-page-title-visibility',
-			__( 'Page Display', 'prothom-alo' ),
-			'render_classic_page_title_metabox',
-			'page',
-			'side',
-			'high',
-			array(
-				'__back_compat_meta_box' => true,
-			)
-		);
-	}
-}
-add_action( 'add_meta_boxes_page', 'register_classic_page_title_metabox' );
-
-if ( ! function_exists( 'render_classic_page_title_metabox' ) ) {
-	/**
-	 * Render the Classic Editor sidebar checkbox to toggle Page title visibility.
+	 * Render Classic Editor title visibility hidden field and overlay toggle button.
 	 *
 	 * @param WP_Post $post Current page post object.
 	 */
-	function render_classic_page_title_metabox( $post ) {
+	function render_classic_page_title_toggle( $post ) {
 		if ( ! ( $post instanceof WP_Post ) || 'page' !== $post->post_type ) {
+			return;
+		}
+
+		if ( function_exists( 'use_block_editor_for_post' ) && use_block_editor_for_post( $post ) ) {
 			return;
 		}
 
 		$is_hidden = should_hide_page_title( $post->ID );
 		wp_nonce_field( 'save_page_title_visibility_action', 'theme_page_title_visibility_nonce' );
 		?>
-		<p>
-			<label for="theme-hide-page-title">
-				<input
-					type="checkbox"
-					id="theme-hide-page-title"
-					name="theme_hide_page_title"
-					value="1"
-					<?php checked( $is_hidden, true ); ?>
-				>
-				<?php esc_html_e( 'Hide page title', 'prothom-alo' ); ?>
-			</label>
-		</p>
-		<p class="description"><?php esc_html_e( 'Turn on to hide the page title heading on the frontend for this page.', 'prothom-alo' ); ?></p>
+		<input
+			type="hidden"
+			id="theme-hide-page-title-input"
+			name="theme_hide_page_title"
+			value="<?php echo $is_hidden ? '1' : '0'; ?>"
+		>
+		<button
+			type="button"
+			id="theme-classic-title-toggle"
+			class="theme-page-title-toggle-btn theme-classic-title-toggle-btn"
+			aria-pressed="<?php echo $is_hidden ? 'true' : 'false'; ?>"
+		></button>
 		<?php
 	}
 }
+add_action( 'edit_form_after_title', 'render_classic_page_title_toggle' );
 
 if ( ! function_exists( 'save_classic_page_title_visibility_meta' ) ) {
 	/**
