@@ -142,6 +142,23 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			);
 		}
 
+		if ( is_singular( 'post' ) ) {
+			wp_enqueue_style(
+				'theme-single-post',
+				$theme_uri . '/assets/css/single-post.css',
+				array( 'theme-fonts', 'theme-style', 'theme-header' ),
+				get_theme_asset_version( '/assets/css/single-post.css' )
+			);
+
+			wp_enqueue_script(
+				'theme-single-post',
+				$theme_uri . '/assets/js/single-post.js',
+				array(),
+				get_theme_asset_version( '/assets/js/single-post.js' ),
+				true
+			);
+		}
+
 		wp_enqueue_script(
 			'theme-header',
 			$theme_uri . '/assets/js/header.js',

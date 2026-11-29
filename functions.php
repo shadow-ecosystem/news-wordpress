@@ -14,6 +14,7 @@ $theme_modules = array(
 	'/inc/collection-editor.php',
 	'/inc/collection-auto-query.php',
 	'/inc/post-templates.php',
+	'/inc/single-post.php',
 	'/inc/icons.php',
 	'/inc/assets.php',
 	'/inc/navigation.php',
