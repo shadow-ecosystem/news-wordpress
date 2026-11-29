@@ -947,8 +947,8 @@ if ( ! function_exists( 'render_author_term_add_fields' ) ) {
 		?>
 		<div class="form-field">
 			<label for="theme-author-designation"><?php esc_html_e( 'Designation', 'prothom-alo' ); ?></label>
-			<input type="text" name="theme_author_designation" id="theme-author-designation" value="" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
-			<p class="description"><?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?></p>
+			<input type="text" name="theme_author_designation" id="theme-author-designation" value="">
+			<p class="description"><?php esc_html_e( 'Displays beside the author’s name when provided.', 'prothom-alo' ); ?></p>
 		</div>
 		<div class="form-field">
 			<label for="theme-author-avatar-pick"><?php esc_html_e( 'Avatar', 'prothom-alo' ); ?></label>
@@ -986,8 +986,8 @@ if ( ! function_exists( 'render_author_term_edit_fields' ) ) {
 				<label for="theme-author-designation"><?php esc_html_e( 'Designation', 'prothom-alo' ); ?></label>
 			</th>
 			<td>
-				<input type="text" name="theme_author_designation" id="theme-author-designation" class="regular-text" value="<?php echo esc_attr( $designation ); ?>" placeholder="<?php esc_attr_e( 'e.g. বিশেষ প্রতিনিধি or Special Correspondent', 'prothom-alo' ); ?>">
-				<p class="description"><?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?></p>
+				<input type="text" name="theme_author_designation" id="theme-author-designation" class="regular-text" value="<?php echo esc_attr( $designation ); ?>">
+				<p class="description"><?php esc_html_e( 'Displays beside the author’s name when provided.', 'prothom-alo' ); ?></p>
 			</td>
 		</tr>
 		<tr class="form-field">
@@ -1154,10 +1154,9 @@ if ( ! function_exists( 'render_user_profile_designation_and_audit' ) ) {
 						name="theme_author_designation"
 						class="regular-text"
 						value="<?php echo esc_attr( $designation ); ?>"
-						placeholder="<?php esc_attr_e( 'e.g. নিজস্ব প্রতিবেদক or Senior Reporter', 'prothom-alo' ); ?>"
 					>
 					<p class="description">
-						<?php esc_html_e( 'The designation appears beside the name if any.', 'prothom-alo' ); ?>
+						<?php esc_html_e( 'Displays beside the author’s name when provided.', 'prothom-alo' ); ?>
 					</p>
 				</td>
 			</tr>
