@@ -129,8 +129,8 @@ if ( ! function_exists( 'enqueue_page_title_toggle_script' ) ) {
 			array(
 				'metaKey'   => 'theme_hide_page_title',
 				'postType'  => 'page',
-				'hideLabel' => __( 'Hide page title', 'prothom-alo' ),
-				'showLabel' => __( 'Show page title', 'prothom-alo' ),
+				'hideLabel' => __( 'Hide Title', 'prothom-alo' ),
+				'showLabel' => __( 'Show Title', 'prothom-alo' ),
 			)
 		);
 	}
@@ -153,7 +153,8 @@ if ( ! function_exists( 'render_classic_page_title_toggle' ) ) {
 			return;
 		}
 
-		$is_hidden = should_hide_page_title( $post->ID );
+		$is_hidden   = should_hide_page_title( $post->ID );
+		$toggle_text = $is_hidden ? __( 'Show Title', 'prothom-alo' ) : __( 'Hide Title', 'prothom-alo' );
 		wp_nonce_field( 'save_page_title_visibility_action', 'theme_page_title_visibility_nonce' );
 		?>
 		<input
@@ -167,6 +168,8 @@ if ( ! function_exists( 'render_classic_page_title_toggle' ) ) {
 			id="theme-classic-title-toggle"
 			class="theme-page-title-toggle-btn theme-classic-title-toggle-btn"
 			aria-pressed="<?php echo $is_hidden ? 'true' : 'false'; ?>"
+			aria-label="<?php echo esc_attr( $toggle_text ); ?>"
+			data-tooltip="<?php echo esc_attr( $toggle_text ); ?>"
 		></button>
 		<?php
 	}

@@ -613,3 +613,25 @@
 		font-size: var(--fs-16, 16px);
 	}
 }
+
+.collection-widget-sidebar-vis {
+	display: contents;
+}
+
+@media (max-width: 833px) {
+	.theme-widget-collection .is-hide-mobile {
+		display: none !important;
+	}
+}
+
+@media (min-width: 834px) and (max-width: 1279px) {
+	.theme-widget-collection .is-hide-tablet {
+		display: none !important;
+	}
+}
+
+@media (min-width: 1280px) {
+	.theme-widget-collection .is-hide-desktop {
+		display: none !important;
+	}
+}

@@ -490,6 +490,82 @@ if ( ! function_exists( 'is_allowed_collection_widget_type' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_collection_device_options' ) ) {
+	/**
+	 * Return canonical viewport device keys allowed for per-item visibility selection.
+	 *
+	 * @return array<int, string>
+	 */
+	function get_collection_device_options() {
+		return array( 'mobile', 'tablet', 'desktop' );
+	}
+}
+
+if ( ! function_exists( 'sanitize_collection_item_devices' ) ) {
+	/**
+	 * Normalize per-item viewport visibility devices, defaulting to all viewports when unset.
+	 *
+	 * @param mixed $raw_devices Raw device array or null/unset value.
+	 * @return array<int, string>
+	 */
+	function sanitize_collection_item_devices( $raw_devices ) {
+		$allowed = get_collection_device_options();
+		if ( ! is_array( $raw_devices ) ) {
+			return $allowed;
+		}
+
+		$clean = array();
+		foreach ( $raw_devices as $entry ) {
+			$key = sanitize_key( (string) $entry );
+			if ( in_array( $key, $allowed, true ) && ! in_array( $key, $clean, true ) ) {
+				$clean[] = $key;
+			}
+		}
+
+		return $clean;
+	}
+}
+
+if ( ! function_exists( 'is_collection_item_visible_on_device' ) ) {
+	/**
+	 * Check whether a collection item is configured to display on the given viewport device.
+	 *
+	 * @param array<string, mixed> $item   Collection item array.
+	 * @param string               $device Target device slug ('mobile', 'tablet', 'desktop').
+	 * @return bool
+	 */
+	function is_collection_item_visible_on_device( $item, $device ) {
+		$target = sanitize_key( (string) $device );
+		if ( ! in_array( $target, get_collection_device_options(), true ) ) {
+			return true;
+		}
+
+		$devices = sanitize_collection_item_devices( is_array( $item ) && array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+		return in_array( $target, $devices, true );
+	}
+}
+
+if ( ! function_exists( 'get_collection_item_visibility_classes' ) ) {
+	/**
+	 * Return responsive CSS hiding classes for viewports where a collection item is disabled.
+	 *
+	 * @param array<string, mixed> $item Collection item array.
+	 * @return string
+	 */
+	function get_collection_item_visibility_classes( $item ) {
+		$devices = sanitize_collection_item_devices( is_array( $item ) && array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+		$classes = array();
+
+		foreach ( get_collection_device_options() as $device ) {
+			if ( ! in_array( $device, $devices, true ) ) {
+				$classes[] = 'is-hide-' . $device;
+			}
+		}
+
+		return implode( ' ', $classes );
+	}
+}
+
 if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 	/**
 	 * Sanitize and deduplicate ordered collection items, optionally applying global post overrides on save.
@@ -521,6 +597,7 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 
 			$item_type = isset( $entry['type'] ) ? sanitize_key( (string) $entry['type'] ) : 'post';
 			$pinned    = ! empty( $entry['pinned'] );
+			$devices   = sanitize_collection_item_devices( array_key_exists( 'devices', $entry ) ? $entry['devices'] : null );
 
 			if ( 'sidebar' === $item_type ) {
 				global $wp_registered_sidebars;
@@ -553,6 +630,7 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					'type'       => 'sidebar',
 					'sidebar_id' => $sidebar_id,
 					'pinned'     => $pinned,
+					'devices'    => $devices,
 				);
 				continue;
 			}
@@ -599,6 +677,7 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 					'widget_id'   => $widget_id,
 					'instance_id' => $instance_id,
 					'pinned'      => $pinned,
+					'devices'     => $devices,
 				);
 				if ( '' !== $raw_content ) {
 					$saved_widget['content'] = $raw_content;
@@ -638,9 +717,10 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 				}
 				$seen_keys[ $dedupe_key ] = true;
 				$sanitized[]              = array(
-					'type'   => 'collection',
-					'id'     => $target_id,
-					'pinned' => $pinned,
+					'type'    => 'collection',
+					'id'      => $target_id,
+					'pinned'  => $pinned,
+					'devices' => $devices,
 				);
 				continue;
 			}
@@ -679,9 +759,10 @@ if ( ! function_exists( 'sanitize_collection_items_payload' ) ) {
 			}
 
 			$saved_entry = array(
-				'type'   => 'post',
-				'id'     => $target_id,
-				'pinned' => $pinned,
+				'type'    => 'post',
+				'id'      => $target_id,
+				'pinned'  => $pinned,
+				'devices' => $devices,
 			);
 			if ( null !== $bound_version ) {
 				$saved_entry['global_version'] = (int) $bound_version;
@@ -870,8 +951,9 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 						'widgetsUrl' => admin_url( 'widgets.php' ),
 						'thumbnail'  => '',
 					);
-				$summary['pinned'] = ! empty( $item['pinned'] );
-				$enriched[]        = $summary;
+				$summary['pinned']  = ! empty( $item['pinned'] );
+				$summary['devices'] = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+				$enriched[]         = $summary;
 				continue;
 			}
 
@@ -909,6 +991,7 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 					'badge'      => ( $legacy_w && ! empty( $legacy_w['isTheme'] ) ) ? __( 'Theme Widget', 'prothom-alo' ) : __( 'Widget', 'prothom-alo' ),
 					'thumbnail'  => '',
 					'pinned'     => ! empty( $item['pinned'] ),
+					'devices'    => sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null ),
 					'content'    => isset( $item['content'] ) ? (string) $item['content'] : '',
 					'instance'   => isset( $item['instance'] ) && is_array( $item['instance'] ) ? $item['instance'] : array(),
 				);
@@ -924,8 +1007,9 @@ if ( ! function_exists( 'get_saved_collection_items' ) ) {
 			$bound_ver         = array_key_exists( 'global_version', $item ) ? (int) $item['global_version'] : null;
 			$other_cnt         = isset( $usage_counts[ (int) $post_obj->ID ] ) ? $usage_counts[ (int) $post_obj->ID ] : 0;
 			$summary           = format_collection_post_summary( $post_obj, $local_data, $bound_ver, $other_cnt );
-			$summary['pinned'] = ! empty( $item['pinned'] );
-			$enriched[]        = $summary;
+			$summary['pinned']  = ! empty( $item['pinned'] );
+			$summary['devices'] = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+			$enriched[]         = $summary;
 		}
 
 		return $enriched;
@@ -960,11 +1044,14 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 		$selected_items = get_saved_collection_items( $collection_id );
 		$stored_value   = array_map(
 			function ( $item ) {
+				$item_devices = sanitize_collection_item_devices( array_key_exists( 'devices', $item ) ? $item['devices'] : null );
+
 				if ( 'sidebar' === $item['type'] ) {
 					return array(
 						'type'       => 'sidebar',
 						'sidebar_id' => $item['sidebarId'],
 						'pinned'     => ! empty( $item['pinned'] ),
+						'devices'    => $item_devices,
 					);
 				}
 
@@ -974,6 +1061,7 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 						'widget_id'   => $item['widgetId'],
 						'instance_id' => $item['instanceId'],
 						'pinned'      => ! empty( $item['pinned'] ),
+						'devices'     => $item_devices,
 					);
 					if ( ! empty( $item['content'] ) ) {
 						$widget_payload['content'] = (string) $item['content'];
@@ -992,9 +1080,10 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 
 				if ( 'collection' === $item['type'] ) {
 					return array(
-						'type'   => 'collection',
-						'id'     => (int) $item['id'],
-						'pinned' => ! empty( $item['pinned'] ),
+						'type'    => 'collection',
+						'id'      => (int) $item['id'],
+						'pinned'  => ! empty( $item['pinned'] ),
+						'devices' => $item_devices,
 					);
 				}
 
@@ -1002,6 +1091,7 @@ if ( ! function_exists( 'render_collection_curator_metabox' ) ) {
 					'type'           => 'post',
 					'id'             => (int) $item['id'],
 					'pinned'         => ! empty( $item['pinned'] ),
+					'devices'        => $item_devices,
 					'global_version' => isset( $item['globalVersion'] ) ? (int) $item['globalVersion'] : 0,
 				);
 				if ( ! empty( $item['localOverride'] ) ) {

@@ -160,14 +160,20 @@ if ( ! function_exists( 'partition_collection_hero_items' ) ) {
 	 *
 	 * @param array<int, array<string, mixed>> $items       Resolved collection items.
 	 * @param array<int, int>                  $visited_ids Recursion guard IDs.
-	 * @return array{stories: array<int, array<string, mixed>>, widgets: array<int, string>}
+	 * @param string                           $device      Optional target viewport ('mobile', 'tablet', 'desktop') to filter items.
+	 * @return array{stories: array<int, array<string, mixed>>, widgets: array<int, string>, desktop_wide_candidate: string}
 	 */
-	function partition_collection_hero_items( $items, $visited_ids = array() ) {
-		$stories = array();
-		$widgets = array();
+	function partition_collection_hero_items( $items, $visited_ids = array(), $device = '' ) {
+		$stories                = array();
+		$widgets                = array();
+		$desktop_wide_candidate = '';
 
 		foreach ( $items as $item ) {
 			if ( ! is_array( $item ) ) {
+				continue;
+			}
+
+			if ( '' !== $device && function_exists( 'is_collection_item_visible_on_device' ) && ! is_collection_item_visible_on_device( $item, $device ) ) {
 				continue;
 			}
 
@@ -180,6 +186,13 @@ if ( ! function_exists( 'partition_collection_hero_items' ) ) {
 					: '';
 				if ( '' !== $sidebar_html ) {
 					$widgets[] = $sidebar_html;
+					if ( 'desktop' === $device && count( $widgets ) > 1 && function_exists( 'is_collection_item_visible_on_device' ) ) {
+						$is_desktop_only = ! is_collection_item_visible_on_device( $item, 'mobile' )
+							&& ! is_collection_item_visible_on_device( $item, 'tablet' );
+						if ( $is_desktop_only && '' === $desktop_wide_candidate ) {
+							$desktop_wide_candidate = $sidebar_html;
+						}
+					}
 				}
 				continue;
 			}
@@ -193,6 +206,13 @@ if ( ! function_exists( 'partition_collection_hero_items' ) ) {
 					: '';
 				if ( '' !== $widget_html ) {
 					$widgets[] = $widget_html;
+					if ( 'desktop' === $device && count( $widgets ) > 1 && function_exists( 'is_collection_item_visible_on_device' ) ) {
+						$is_desktop_only = ! is_collection_item_visible_on_device( $item, 'mobile' )
+							&& ! is_collection_item_visible_on_device( $item, 'tablet' );
+						if ( $is_desktop_only && '' === $desktop_wide_candidate ) {
+							$desktop_wide_candidate = $widget_html;
+						}
+					}
 				}
 				continue;
 			}
@@ -208,12 +228,15 @@ if ( ! function_exists( 'partition_collection_hero_items' ) ) {
 					if ( $can_read ) {
 						$nested_visited = array_merge( $visited_ids, array( $nested_id ) );
 						$nested_items   = get_saved_collection_items( $nested_id );
-						$nested_parts   = partition_collection_hero_items( $nested_items, $nested_visited );
+						$nested_parts   = partition_collection_hero_items( $nested_items, $nested_visited, $device );
 						foreach ( $nested_parts['stories'] as $nested_story ) {
 							$stories[] = $nested_story;
 						}
 						foreach ( $nested_parts['widgets'] as $nested_widget ) {
 							$widgets[] = $nested_widget;
+						}
+						if ( '' === $desktop_wide_candidate && ! empty( $nested_parts['desktop_wide_candidate'] ) ) {
+							$desktop_wide_candidate = (string) $nested_parts['desktop_wide_candidate'];
 						}
 					}
 				}
@@ -227,8 +250,37 @@ if ( ! function_exists( 'partition_collection_hero_items' ) ) {
 		}
 
 		return array(
-			'stories' => array_slice( $stories, 0, 20 ),
-			'widgets' => array_slice( $widgets, 0, 3 ),
+			'stories'                => array_slice( $stories, 0, 20 ),
+			'widgets'                => array_slice( $widgets, 0, 3 ),
+			'desktop_wide_candidate' => $desktop_wide_candidate,
+		);
+	}
+}
+
+if ( ! function_exists( 'split_collection_hero_slots' ) ) {
+	/**
+	 * Slice partitioned hero stories and widgets into named layout slots for a viewport.
+	 *
+	 * @param array<string, mixed> $partitioned Partitioned hero arrays from partition_collection_hero_items().
+	 * @return array<string, mixed>
+	 */
+	function split_collection_hero_slots( $partitioned ) {
+		$stories    = isset( $partitioned['stories'] ) && is_array( $partitioned['stories'] ) ? $partitioned['stories'] : array();
+		$widgets    = isset( $partitioned['widgets'] ) && is_array( $partitioned['widgets'] ) ? $partitioned['widgets'] : array();
+		$wide_alt   = isset( $partitioned['desktop_wide_candidate'] ) ? (string) $partitioned['desktop_wide_candidate'] : '';
+		$widget_two = isset( $widgets[2] ) ? (string) $widgets[2] : $wide_alt;
+
+		return array(
+			'lead_story'     => isset( $stories[0] ) ? $stories[0] : null,
+			'left_top'       => array_slice( $stories, 1, 3 ),
+			'center_row2'    => array_slice( $stories, 4, 2 ),
+			'right_stories'  => array_slice( $stories, 6, 3 ),
+			'center_row3'    => array_slice( $stories, 9, 3 ),
+			'center_row4'    => array_slice( $stories, 12, 3 ),
+			'bottom_stories' => array_slice( $stories, 15, 5 ),
+			'widget_top'     => isset( $widgets[0] ) ? (string) $widgets[0] : '',
+			'widget_second'  => isset( $widgets[1] ) ? (string) $widgets[1] : '',
+			'widget_wide'    => $widget_two,
 		);
 	}
 }
@@ -331,7 +383,7 @@ if ( ! function_exists( 'render_collection_hero_headline' ) ) {
 	 * @param string               $link_target Optional anchor target attributes.
 	 * @return string
 	 */
-	function render_collection_hero_headline( $story, $extra_class = '', $link_target = '' ) {
+	function render_collection_hero_headline( $story, $extra_class = '', $link_target = '', $tag = 'h3' ) {
 		$title     = isset( $story['title'] ) ? (string) $story['title'] : '';
 		$kicker    = isset( $story['kicker'] ) ? (string) $story['kicker'] : '';
 		$permalink = isset( $story['permalink'] ) ? (string) $story['permalink'] : '';
@@ -339,6 +391,9 @@ if ( ! function_exists( 'render_collection_hero_headline' ) ) {
 		if ( '' === $title && '' === $kicker ) {
 			return '';
 		}
+
+		$allowed_tags = array( 'h1', 'h2', 'h3' );
+		$heading_tag  = in_array( $tag, $allowed_tags, true ) ? $tag : 'h3';
 
 		$inner = '';
 		if ( '' !== $kicker ) {
@@ -351,7 +406,7 @@ if ( ! function_exists( 'render_collection_hero_headline' ) ) {
 			: '<span class="hero-title-link">' . $inner . '</span>';
 
 		$classes = trim( 'hero-headline ' . $extra_class );
-		return '<div class="hero-headline-wrap"><h3 class="' . esc_attr( $classes ) . '">' . $link_markup . '</h3></div>';
+		return '<div class="hero-headline-wrap"><' . $heading_tag . ' class="' . esc_attr( $classes ) . '">' . $link_markup . '</' . $heading_tag . '></div>';
 	}
 }
 
@@ -406,13 +461,14 @@ if ( ! function_exists( 'render_collection_hero_story_card' ) ) {
 		$card_class   = isset( $card_config['card_class'] ) ? (string) $card_config['card_class'] : '';
 		$aspect       = isset( $card_config['aspect'] ) ? (string) $card_config['aspect'] : '3x2';
 		$image_size   = isset( $card_config['image_size'] ) ? (string) $card_config['image_size'] : 'medium_large';
+		$heading_tag  = isset( $card_config['tag'] ) ? (string) $card_config['tag'] : 'h3';
 		$show_caption = ! empty( $card_config['show_caption'] );
 		$show_excerpt = ! empty( $card_config['show_excerpt'] );
 		$show_time    = ! empty( $card_config['show_time'] );
 		$link_target  = isset( $card_config['link_target'] ) ? (string) $card_config['link_target'] : '';
 
 		if ( 'headline-only' === $layout ) {
-			$headline = render_collection_hero_headline( $story, 'is-headline-item ' . $card_class, $link_target );
+			$headline = render_collection_hero_headline( $story, 'is-headline-item ' . $card_class, $link_target, $heading_tag );
 			if ( '' === $headline ) {
 				return '';
 			}
@@ -423,7 +479,7 @@ if ( ! function_exists( 'render_collection_hero_story_card' ) ) {
 
 		if ( 'lead-split' === $layout ) {
 			$media    = render_collection_hero_image_block( $story, '3x2', $image_size, $show_caption, $link_target );
-			$headline = render_collection_hero_headline( $story, '', $link_target );
+			$headline = render_collection_hero_headline( $story, '', $link_target, $heading_tag );
 			return '<article class="' . esc_attr( trim( 'hero-card hero-card--lead-split ' . $card_class ) ) . '">'
 				. '<div class="hero-lead-split-grid">'
 				. '<div class="hero-lead-split-media">' . $media . '</div>'
@@ -434,7 +490,7 @@ if ( ! function_exists( 'render_collection_hero_story_card' ) ) {
 
 		if ( 'top-image' === $layout ) {
 			$media    = render_collection_hero_image_block( $story, $aspect, $image_size, false, $link_target );
-			$headline = render_collection_hero_headline( $story, '', $link_target );
+			$headline = render_collection_hero_headline( $story, '', $link_target, $heading_tag );
 			return '<article class="' . esc_attr( trim( 'hero-card hero-card--top-img ' . $card_class ) ) . '">'
 				. $media
 				. $headline
@@ -444,7 +500,7 @@ if ( ! function_exists( 'render_collection_hero_story_card' ) ) {
 		}
 
 		if ( 'text-only' === $layout ) {
-			$headline = render_collection_hero_headline( $story, '', $link_target );
+			$headline = render_collection_hero_headline( $story, '', $link_target, $heading_tag );
 			return '<article class="' . esc_attr( trim( 'hero-card hero-card--text ' . $card_class ) ) . '">'
 				. $headline
 				. $meta['excerpt']
@@ -454,7 +510,7 @@ if ( ! function_exists( 'render_collection_hero_story_card' ) ) {
 
 		// Default: 'horizontal' floated media beside headline/excerpt/time.
 		$media    = render_collection_hero_image_block( $story, $aspect, $image_size, $show_caption, $link_target );
-		$headline = render_collection_hero_headline( $story, '', $link_target );
+		$headline = render_collection_hero_headline( $story, '', $link_target, $heading_tag );
 
 		return '<article class="' . esc_attr( trim( 'hero-card hero-card--h ' . $card_class ) ) . '">'
 			. '<div class="hero-card-inner">'

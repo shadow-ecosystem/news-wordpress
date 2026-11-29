@@ -21,6 +21,27 @@
 		{ id: 'sidebar', label: 'Widgets', placeholder: 'Search widgets...' },
 	];
 
+	const DEVICE_OPTIONS = [
+		{ id: 'mobile', label: 'Mobile' },
+		{ id: 'tablet', label: 'Tablet' },
+		{ id: 'desktop', label: 'Desktop' },
+	];
+
+	const DEFAULT_DEVICE_IDS = DEVICE_OPTIONS.map((opt) => opt.id);
+
+	function normalizeItemDevices(rawDevices) {
+		if (!Array.isArray(rawDevices)) {
+			return DEFAULT_DEVICE_IDS.slice();
+		}
+		const clean = [];
+		DEFAULT_DEVICE_IDS.forEach((id) => {
+			if (rawDevices.indexOf(id) !== -1) {
+				clean.push(id);
+			}
+		});
+		return clean;
+	}
+
 	function emptyOverrideState() {
 		return { title: '', imageId: 0, imageUrl: '', excerpt: '' };
 	}
@@ -115,6 +136,7 @@
 			: Number(sourceItem.latestGlobalVersion || 0);
 		const itemToInsert = Object.assign({}, sourceItem, {
 			pinned: false,
+			devices: normalizeItemDevices(sourceItem.devices),
 			globalVersion: initialGlobalVer,
 			localOverride: emptyOverrideState(),
 			saveGlobal: false,
@@ -545,11 +567,14 @@
 
 		function syncHiddenField(markDirty) {
 			const payload = state.selectedItems.map((entry) => {
+				const devices = normalizeItemDevices(entry.devices);
+
 				if (entry.type === 'sidebar') {
 					return {
 						type: 'sidebar',
 						sidebar_id: entry.sidebarId,
 						pinned: Boolean(entry.pinned),
+						devices: devices,
 					};
 				}
 
@@ -559,6 +584,7 @@
 						widget_id: entry.widgetId,
 						instance_id: entry.instanceId,
 						pinned: Boolean(entry.pinned),
+						devices: devices,
 					};
 					if (typeof entry.content === 'string' && entry.content !== '') {
 						serializedWidget.content = entry.content;
@@ -580,6 +606,7 @@
 						type: 'collection',
 						id: entry.id,
 						pinned: Boolean(entry.pinned),
+						devices: devices,
 					};
 				}
 
@@ -588,6 +615,7 @@
 					type: 'post',
 					id: entry.id,
 					pinned: Boolean(entry.pinned),
+					devices: devices,
 					global_version: typeof entry.globalVersion === 'number' ? entry.globalVersion : Number(entry.latestGlobalVersion || 0),
 				};
 
@@ -840,12 +868,60 @@
 				}
 			}
 			if (info) {
+				const existingDevices = info.querySelector('.collection-card-devices');
 				const newInfo = createItemInfoEl(item, {
 					title: resolved.title,
 					overrideScope: resolved.scope,
 				});
+				if (existingDevices) {
+					newInfo.appendChild(existingDevices);
+				}
 				mainRow.replaceChild(newInfo, info);
 			}
+		}
+
+		function createDeviceVisibilityControl(item, index) {
+			const activeDevices = normalizeItemDevices(item.devices);
+			const wrap = createEl('div', 'collection-card-devices');
+			wrap.setAttribute('role', 'group');
+			wrap.setAttribute('aria-label', 'Show on devices');
+
+			wrap.appendChild(createEl('span', 'collection-device-prefix', 'Show on:'));
+
+			DEVICE_OPTIONS.forEach((opt) => {
+				const isChecked = activeDevices.indexOf(opt.id) !== -1;
+				const chip = createEl('label', 'collection-device-chip' + (isChecked ? ' is-checked' : ''));
+				const checkbox = createEl('input', 'collection-device-checkbox');
+				checkbox.type = 'checkbox';
+				checkbox.value = opt.id;
+				checkbox.checked = isChecked;
+
+				checkbox.addEventListener('change', () => {
+					updatePostOverrideItem(index, (copy) => {
+						const cur = normalizeItemDevices(copy.devices);
+						if (checkbox.checked) {
+							if (cur.indexOf(opt.id) === -1) {
+								cur.push(opt.id);
+							}
+							copy.devices = normalizeItemDevices(cur);
+						} else {
+							copy.devices = cur.filter((dev) => dev !== opt.id);
+						}
+						return copy;
+					});
+					chip.classList.toggle('is-checked', checkbox.checked);
+				});
+
+				chip.addEventListener('mousedown', (evt) => {
+					evt.stopPropagation();
+				});
+
+				chip.appendChild(checkbox);
+				chip.appendChild(document.createTextNode(opt.label));
+				wrap.appendChild(chip);
+			});
+
+			return wrap;
 		}
 
 		function buildOverrideDrawer(item, index, card) {
@@ -1371,12 +1447,12 @@
 					mainRow.appendChild(visual);
 				}
 
-				mainRow.appendChild(
-					createItemInfoEl(item, {
-						title: resolved.title,
-						overrideScope: resolved.scope,
-					})
-				);
+				const infoEl = createItemInfoEl(item, {
+					title: resolved.title,
+					overrideScope: resolved.scope,
+				});
+				infoEl.appendChild(createDeviceVisibilityControl(item, index));
+				mainRow.appendChild(infoEl);
 
 				const actions = createEl('div', 'collection-card-actions');
 

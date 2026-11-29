@@ -16,33 +16,28 @@ $variant         = function_exists( 'sanitize_collection_widget_variant' )
 	: 'variant-b';
 $link_target     = $open_in_new_tab ? ' target="_blank" rel="noopener noreferrer"' : '';
 
-if ( ! function_exists( 'partition_collection_hero_items' ) ) {
+if ( ! function_exists( 'partition_collection_hero_items' ) || ! function_exists( 'split_collection_hero_slots' ) ) {
 	return;
 }
 
-$hero_data = partition_collection_hero_items( $items, $visited_ids );
-$stories   = $hero_data['stories'];
-$widgets   = $hero_data['widgets'];
+$mobile_raw  = partition_collection_hero_items( $items, $visited_ids, 'mobile' );
+$tablet_raw  = partition_collection_hero_items( $items, $visited_ids, 'tablet' );
+$desktop_raw = partition_collection_hero_items( $items, $visited_ids, 'desktop' );
 
-if ( empty( $stories ) && empty( $widgets ) ) {
+$has_any_mobile  = ! empty( $mobile_raw['stories'] ) || ! empty( $mobile_raw['widgets'] );
+$has_any_tablet  = ! empty( $tablet_raw['stories'] ) || ! empty( $tablet_raw['widgets'] );
+$has_any_desktop = ! empty( $desktop_raw['stories'] ) || ! empty( $desktop_raw['widgets'] );
+
+if ( ! $has_any_mobile && ! $has_any_tablet && ! $has_any_desktop ) {
 	return;
 }
 
-$lead_story      = isset( $stories[0] ) ? $stories[0] : null;
-$left_top        = array_slice( $stories, 1, 3 );
-$center_row2     = array_slice( $stories, 4, 2 );
-$right_stories   = array_slice( $stories, 6, 3 );
-$center_row3     = array_slice( $stories, 9, 3 );
-$center_row4     = array_slice( $stories, 12, 3 );
-$bottom_stories  = array_slice( $stories, 15, 5 );
-$mobile_grid_six = array_merge( $center_row3, $center_row4 );
-$desktop_left    = array_merge( $left_top, $bottom_stories );
+$m = split_collection_hero_slots( $mobile_raw );
+$t = split_collection_hero_slots( $tablet_raw );
+$d = split_collection_hero_slots( $desktop_raw );
 
-$widget_top    = isset( $widgets[0] ) ? (string) $widgets[0] : '';
-$widget_second = isset( $widgets[1] ) ? (string) $widgets[1] : '';
-$widget_wide   = isset( $widgets[2] ) ? (string) $widgets[2] : '';
-
-$has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( $center_row2 ) || ! empty( $right_stories ) || '' !== $widget_second || ! empty( $mobile_grid_six ) || ! empty( $bottom_stories );
+$mobile_grid_six      = array_merge( $m['center_row3'], $m['center_row4'] );
+$has_mobile_after_lead = '' !== $m['widget_top'] || ! empty( $m['left_top'] ) || ! empty( $m['center_row2'] ) || ! empty( $m['right_stories'] ) || '' !== $m['widget_second'] || ! empty( $mobile_grid_six ) || ! empty( $m['bottom_stories'] );
 ?>
 <section class="theme-widget theme-widget-collection is-variant-b hero-section-root" data-collection-id="<?php echo esc_attr( (string) $collection_id ); ?>" data-variant="<?php echo esc_attr( $variant ); ?>">
 	<?php if ( '' !== $section_name ) : ?>
@@ -59,10 +54,10 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 
 	<!-- Mobile Layout (<= 833px) -->
 	<div class="hero-mobile-layout">
-		<?php if ( null !== $lead_story ) : ?>
+		<?php if ( null !== $m['lead_story'] ) : ?>
 			<?php
 			echo render_collection_hero_story_card(
-				$lead_story,
+				$m['lead_story'],
 				array(
 					'layout'       => 'top-image',
 					'card_class'   => 'hero-mobile-lead hero-mobile-divider' . ( ! $has_mobile_after_lead ? ' is-terminal-item' : '' ),
@@ -77,14 +72,14 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			?>
 		<?php endif; ?>
 
-		<?php if ( '' !== $widget_top ) : ?>
+		<?php if ( '' !== $m['widget_top'] ) : ?>
 			<div class="hero-mobile-widget hero-mobile-widget--top">
-				<div class="hero-widget-box"><?php echo $widget_top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+				<div class="hero-widget-box"><?php echo $m['widget_top']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 			</div>
 		<?php endif; ?>
 
 		<?php
-		foreach ( $left_top as $story ) {
+		foreach ( $m['left_top'] as $story ) {
 			echo render_collection_hero_story_card(
 				$story,
 				array(
@@ -100,10 +95,10 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 		}
 		?>
 
-		<?php if ( ! empty( $center_row2 ) ) : ?>
+		<?php if ( ! empty( $m['center_row2'] ) ) : ?>
 			<div class="hero-mobile-grid">
 				<?php
-				foreach ( $center_row2 as $story ) {
+				foreach ( $m['center_row2'] as $story ) {
 					echo render_collection_hero_story_card(
 						$story,
 						array(
@@ -122,7 +117,7 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 		<?php endif; ?>
 
 		<?php
-		foreach ( $right_stories as $story ) {
+		foreach ( $m['right_stories'] as $story ) {
 			echo render_collection_hero_story_card(
 				$story,
 				array(
@@ -138,9 +133,9 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 		}
 		?>
 
-		<?php if ( '' !== $widget_second ) : ?>
+		<?php if ( '' !== $m['widget_second'] ) : ?>
 			<div class="hero-mobile-widget hero-mobile-widget--mid">
-				<div class="hero-widget-box"><?php echo $widget_second; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+				<div class="hero-widget-box"><?php echo $m['widget_second']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 			</div>
 		<?php endif; ?>
 
@@ -166,7 +161,7 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 		<?php endif; ?>
 
 		<?php
-		foreach ( $bottom_stories as $story ) {
+		foreach ( $m['bottom_stories'] as $story ) {
 			echo render_collection_hero_story_card(
 				$story,
 				array(
@@ -186,20 +181,20 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 	<!-- Tablet Layout (834px .. 1279px) -->
 	<div class="hero-tablet-layout">
 		<?php
-		$tablet_has_rows_after_1 = ! empty( $left_top ) || ! empty( $center_row2 ) || ! empty( $right_stories ) || ! empty( $center_row3 ) || ! empty( $center_row4 ) || ! empty( $bottom_stories );
-		$tablet_has_rows_after_2 = ! empty( $center_row2 ) || ! empty( $right_stories ) || ! empty( $center_row3 ) || ! empty( $center_row4 ) || ! empty( $bottom_stories );
-		$tablet_has_rows_after_3 = ! empty( $right_stories ) || ! empty( $center_row3 ) || ! empty( $center_row4 ) || ! empty( $bottom_stories );
-		$tablet_has_rows_after_4 = ! empty( $center_row3 ) || ! empty( $center_row4 ) || ! empty( $bottom_stories );
-		$tablet_has_rows_after_5 = ! empty( $center_row4 ) || ! empty( $bottom_stories ) || '' !== $widget_second;
-		$tablet_has_rows_after_6 = ! empty( $bottom_stories ) || '' !== $widget_second;
+		$tablet_has_rows_after_1 = ! empty( $t['left_top'] ) || ! empty( $t['center_row2'] ) || ! empty( $t['right_stories'] ) || ! empty( $t['center_row3'] ) || ! empty( $t['center_row4'] ) || ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
+		$tablet_has_rows_after_2 = ! empty( $t['center_row2'] ) || ! empty( $t['right_stories'] ) || ! empty( $t['center_row3'] ) || ! empty( $t['center_row4'] ) || ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
+		$tablet_has_rows_after_3 = ! empty( $t['right_stories'] ) || ! empty( $t['center_row3'] ) || ! empty( $t['center_row4'] ) || ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
+		$tablet_has_rows_after_4 = ! empty( $t['center_row3'] ) || ! empty( $t['center_row4'] ) || ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
+		$tablet_has_rows_after_5 = ! empty( $t['center_row4'] ) || ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
+		$tablet_has_rows_after_6 = ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'];
 		?>
 
-		<?php if ( null !== $lead_story || '' !== $widget_top ) : ?>
-			<div class="hero-tablet-row hero-tablet-lead-row<?php echo '' === $widget_top ? ' is-no-widget' : ''; ?><?php echo $tablet_has_rows_after_1 ? ' has-row-divider' : ''; ?>">
+		<?php if ( null !== $t['lead_story'] || '' !== $t['widget_top'] ) : ?>
+			<div class="hero-tablet-row hero-tablet-lead-row<?php echo '' === $t['widget_top'] ? ' is-no-widget' : ''; ?><?php echo $tablet_has_rows_after_1 ? ' has-row-divider' : ''; ?>">
 				<?php
-				if ( null !== $lead_story ) {
+				if ( null !== $t['lead_story'] ) {
 					echo render_collection_hero_story_card(
-						$lead_story,
+						$t['lead_story'],
 						array(
 							'layout'       => 'horizontal',
 							'card_class'   => 'hero-tablet-lead',
@@ -213,18 +208,18 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 					); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 				}
 				?>
-				<?php if ( '' !== $widget_top ) : ?>
+				<?php if ( '' !== $t['widget_top'] ) : ?>
 					<div class="hero-tablet-widget hero-tablet-widget--top">
-						<div class="hero-widget-box"><?php echo $widget_top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+						<div class="hero-widget-box"><?php echo $t['widget_top']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 					</div>
 				<?php endif; ?>
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $left_top ) ) : ?>
+		<?php if ( ! empty( $t['left_top'] ) ) : ?>
 			<div class="hero-tablet-row hero-tablet-cols3 hero-tablet-xxwla<?php echo $tablet_has_rows_after_2 ? ' has-row-divider' : ''; ?>">
 				<?php
-				foreach ( $left_top as $story ) {
+				foreach ( $t['left_top'] as $story ) {
 					echo render_collection_hero_story_card(
 						$story,
 						array(
@@ -242,11 +237,11 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $center_row2 ) ) : ?>
+		<?php if ( ! empty( $t['center_row2'] ) ) : ?>
 			<div class="hero-tablet-kwpyl<?php echo $tablet_has_rows_after_3 ? ' has-row-divider' : ''; ?>">
-				<div class="hero-tablet-cols2 hero-tablet-q1bna<?php echo $tablet_has_rows_after_3 ? ' has-row-divider' : ''; ?>">
+				<div class="hero-tablet-cols2 hero-tablet-q1bna">
 					<?php
-					foreach ( $center_row2 as $story ) {
+					foreach ( $t['center_row2'] as $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -265,10 +260,10 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $right_stories ) ) : ?>
+		<?php if ( ! empty( $t['right_stories'] ) ) : ?>
 			<div class="hero-tablet-row hero-tablet-cols3 hero-tablet-hwagy<?php echo $tablet_has_rows_after_4 ? ' has-row-divider' : ''; ?>">
 				<?php
-				foreach ( $right_stories as $story ) {
+				foreach ( $t['right_stories'] as $story ) {
 					echo render_collection_hero_story_card(
 						$story,
 						array(
@@ -286,10 +281,10 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $center_row3 ) ) : ?>
+		<?php if ( ! empty( $t['center_row3'] ) ) : ?>
 			<div class="hero-tablet-row hero-tablet-cols3 hero-tablet-n1gd2<?php echo $tablet_has_rows_after_5 ? ' has-row-divider' : ''; ?>">
 				<?php
-				foreach ( $center_row3 as $story ) {
+				foreach ( $t['center_row3'] as $story ) {
 					echo render_collection_hero_story_card(
 						$story,
 						array(
@@ -307,11 +302,11 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $center_row4 ) ) : ?>
+		<?php if ( ! empty( $t['center_row4'] ) ) : ?>
 			<div class="hero-tablet-d5ofv<?php echo $tablet_has_rows_after_6 ? ' has-row-divider' : ''; ?>">
 				<div class="hero-tablet-cols3 hero-tablet-iqjac">
 					<?php
-					foreach ( $center_row4 as $story ) {
+					foreach ( $t['center_row4'] as $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -328,12 +323,12 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		<?php endif; ?>
 
-		<?php if ( ! empty( $bottom_stories ) || '' !== $widget_second ) : ?>
-			<div class="hero-tablet-bottom-row<?php echo '' === $widget_second ? ' is-no-widget' : ''; ?>">
-				<?php if ( ! empty( $bottom_stories ) ) : ?>
+		<?php if ( ! empty( $t['bottom_stories'] ) || '' !== $t['widget_second'] ) : ?>
+			<div class="hero-tablet-bottom-row<?php echo '' === $t['widget_second'] ? ' is-no-widget' : ''; ?>">
+				<?php if ( ! empty( $t['bottom_stories'] ) ) : ?>
 					<div class="hero-tablet-headline-list">
 						<?php
-						foreach ( $bottom_stories as $story ) {
+						foreach ( $t['bottom_stories'] as $story ) {
 							echo render_collection_hero_story_card(
 								$story,
 								array(
@@ -346,9 +341,9 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 						?>
 					</div>
 				<?php endif; ?>
-				<?php if ( '' !== $widget_second ) : ?>
+				<?php if ( '' !== $t['widget_second'] ) : ?>
 					<div class="hero-tablet-widget hero-tablet-widget--bottom">
-						<div class="hero-widget-box"><?php echo $widget_second; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+						<div class="hero-widget-box"><?php echo $t['widget_second']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 					</div>
 				<?php endif; ?>
 			</div>
@@ -356,6 +351,7 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 	</div>
 
 	<!-- Desktop Layout (>= 1280px) -->
+	<?php $desktop_left = array_merge( $d['left_top'], $d['bottom_stories'] ); ?>
 	<div class="hero-desktop-layout">
 		<div class="hero-desktop-cols">
 			<!-- Left Column -->
@@ -396,16 +392,17 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			<!-- Center Column -->
 			<div class="hero-desktop-center-wrap">
 				<div class="hero-desktop-center-grid">
-					<?php if ( null !== $lead_story ) : ?>
+					<?php if ( null !== $d['lead_story'] ) : ?>
 						<div class="hero-desktop-lead-row">
 							<?php
 							echo render_collection_hero_story_card(
-								$lead_story,
+								$d['lead_story'],
 								array(
 									'layout'       => 'lead-split',
 									'card_class'   => 'hero-desktop-lead-card',
 									'aspect'       => '3x2',
 									'image_size'   => 'large',
+									'tag'          => 'h1',
 									'show_caption' => true,
 									'show_excerpt' => true,
 									'show_time'    => true,
@@ -417,8 +414,8 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 					<?php endif; ?>
 
 					<?php
-					$has_after_center_2 = ! empty( $center_row3 ) || ! empty( $center_row4 );
-					foreach ( $center_row2 as $i => $story ) {
+					$has_after_center_2 = ! empty( $d['center_row3'] ) || ! empty( $d['center_row4'] );
+					foreach ( $d['center_row2'] as $i => $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -433,8 +430,8 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 						); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					}
 
-					$has_after_center_3 = ! empty( $center_row4 );
-					foreach ( $center_row3 as $i => $story ) {
+					$has_after_center_3 = ! empty( $d['center_row4'] );
+					foreach ( $d['center_row3'] as $i => $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -449,7 +446,7 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 						); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 					}
 
-					foreach ( $center_row4 as $i => $story ) {
+					foreach ( $d['center_row4'] as $i => $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -468,14 +465,14 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			<!-- Right Column -->
 			<div class="hero-desktop-right-wrap">
 				<div class="hero-desktop-right">
-					<?php if ( '' !== $widget_top ) : ?>
+					<?php if ( '' !== $d['widget_top'] ) : ?>
 						<div class="hero-desktop-right-widget">
-							<div class="hero-widget-box"><?php echo $widget_top; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+							<div class="hero-widget-box"><?php echo $d['widget_top']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 						</div>
 					<?php endif; ?>
 
 					<?php
-					foreach ( $right_stories as $story ) {
+					foreach ( $d['right_stories'] as $story ) {
 						echo render_collection_hero_story_card(
 							$story,
 							array(
@@ -494,9 +491,9 @@ $has_mobile_after_lead = '' !== $widget_top || ! empty( $left_top ) || ! empty( 
 			</div>
 		</div>
 
-		<?php if ( '' !== $widget_wide ) : ?>
+		<?php if ( '' !== $d['widget_wide'] ) : ?>
 			<div class="hero-desktop-wide-band">
-				<div class="hero-widget-box hero-widget-box--wide"><?php echo $widget_wide; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
+				<div class="hero-widget-box hero-widget-box--wide"><?php echo $d['widget_wide']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?></div>
 			</div>
 		<?php endif; ?>
 	</div>
