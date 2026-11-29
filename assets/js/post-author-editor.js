@@ -27,6 +27,9 @@
 	if ( config.initialProfile && config.initialProfile.ref ) {
 		profileCache[ config.initialProfile.ref ] = config.initialProfile;
 	}
+	if ( config.creatorProfile && config.creatorProfile.ref ) {
+		profileCache[ config.creatorProfile.ref ] = config.creatorProfile;
+	}
 
 	var mountedWidgets = [];
 
@@ -39,7 +42,7 @@
 		return editor && typeof editor.getCurrentPostType === 'function' ? editor.getCurrentPostType() : '';
 	}
 
-	function getCreatorFallbackName() {
+	function getCreatorFallbackProfile() {
 		var editor = getEditorStore();
 		if ( editor && typeof editor.getEditedPostAttribute === 'function' && wp.data.select( 'core' ) ) {
 			var authorId = editor.getEditedPostAttribute( 'author' );
@@ -47,11 +50,43 @@
 				var core = wp.data.select( 'core' );
 				var users = typeof core.getUsers === 'function' ? core.getUsers( { include: [ authorId ] } ) : null;
 				if ( Array.isArray( users ) && users[ 0 ] && users[ 0 ].name ) {
-					return users[ 0 ].name;
+					var refKey = 'user:' + authorId;
+					var cached = profileCache[ refKey ];
+					var resolvedProfile = {
+						ref: refKey,
+						type: 'user',
+						id: authorId,
+						name: users[ 0 ].name,
+						slug: users[ 0 ].slug || ( cached && cached.slug ) || '',
+						designation: ( cached && cached.designation ) || '',
+					};
+					profileCache[ refKey ] = resolvedProfile;
+					return resolvedProfile;
+				}
+				if ( profileCache[ 'user:' + authorId ] ) {
+					return profileCache[ 'user:' + authorId ];
 				}
 			}
 		}
-		return config.creatorName || '';
+		if ( config.creatorProfile && config.creatorProfile.name ) {
+			return config.creatorProfile;
+		}
+		if ( config.creatorName ) {
+			return {
+				ref: '',
+				type: 'user',
+				id: 0,
+				name: config.creatorName,
+				slug: '',
+				designation: '',
+			};
+		}
+		return null;
+	}
+
+	function getCreatorFallbackName() {
+		var creator = getCreatorFallbackProfile();
+		return creator && creator.name ? creator.name : '';
 	}
 
 	function getMetaState() {
@@ -295,15 +330,18 @@
 
 		function syncUI( nextState, creatorName ) {
 			currentState = Object.assign( { ref: '', mode: '', text: '' }, nextState || {} );
-			var profile = currentState.ref ? profileCache[ currentState.ref ] : null;
-			var isMasked = Boolean( profile && 'designation_only' === currentState.mode );
-			var isPlain = ! profile && ( 'plain' === currentState.mode || '' !== currentState.text );
+			var explicitProfile = currentState.ref ? profileCache[ currentState.ref ] : null;
+			var isMasked = Boolean( explicitProfile && 'designation_only' === currentState.mode );
+			var isPlain = ! explicitProfile && ( 'plain' === currentState.mode || '' !== currentState.text );
+			var isDefaultCreator = ! explicitProfile && ! isPlain;
+			var creatorProfile = getCreatorFallbackProfile();
+			var activeProfile = explicitProfile || ( isDefaultCreator ? creatorProfile : null );
 
 			wrap.classList.toggle( 'is-masked', isMasked );
 
-			var fallbackName = creatorName || getCreatorFallbackName();
+			var fallbackName = ( creatorProfile && creatorProfile.name ) || creatorName || '';
 			if ( fallbackName ) {
-				input.title = 'Default when empty: ' + fallbackName;
+				input.title = 'Default author: ' + fallbackName;
 			}
 
 			if ( input.placeholder !== PLACEHOLDER_TEXT ) {
@@ -312,38 +350,42 @@
 
 			if ( doc.activeElement !== input ) {
 				var targetInputVal = '';
-				if ( profile ) {
-					targetInputVal = profile.name;
+				if ( explicitProfile ) {
+					targetInputVal = explicitProfile.name;
 				} else if ( isPlain ) {
 					targetInputVal = currentState.text;
+				} else if ( fallbackName ) {
+					targetInputVal = fallbackName;
 				}
 				if ( input.value !== targetInputVal ) {
 					input.value = targetInputVal;
 				}
 			}
 
-			if ( profile ) {
+			if ( activeProfile ) {
 				pill.hidden = false;
-				pill.className = 'theme-editor-byline-pill ' + ( isMasked ? 'is-masked' : 'term' === profile.type ? 'is-term' : 'is-user' );
-				pill.textContent = isMasked ? 'Masked' : 'term' === profile.type ? 'Author' : 'User';
+				pill.className = 'theme-editor-byline-pill ' + ( isMasked ? 'is-masked' : 'term' === activeProfile.type ? 'is-term' : 'is-user' );
+				pill.textContent = isMasked ? 'Masked' : 'term' === activeProfile.type ? 'Author' : 'User';
 
-				maskBtn.hidden = false;
+				maskBtn.hidden = ! activeProfile.ref;
 				maskBtn.classList.toggle( 'is-active', isMasked );
 				maskBtn.setAttribute( 'aria-pressed', isMasked ? 'true' : 'false' );
 				var tip = isMasked ? 'Show author name & profile' : 'Show designation only (hide author link)';
 				maskBtn.setAttribute( 'data-tooltip', tip );
 				maskBtn.setAttribute( 'aria-label', tip );
 
-				clearBtn.hidden = false;
+				clearBtn.hidden = isDefaultCreator;
+				clearBtn.setAttribute( 'data-tooltip', 'Reset to default author' );
+				clearBtn.setAttribute( 'aria-label', 'Reset to default author' );
 
 				maskRow.hidden = ! isMasked;
 				if ( doc.activeElement !== maskInput ) {
-					var maskVal = currentState.text || profile.designation || '';
+					var maskVal = currentState.text || activeProfile.designation || '';
 					if ( maskInput.value !== maskVal ) {
 						maskInput.value = maskVal;
 					}
 				}
-				auditNote.textContent = 'Backend tracked: ' + profile.name + ' • Public displays unlinked designation only';
+				auditNote.textContent = 'Backend tracked: ' + activeProfile.name + ' • Public displays unlinked designation only';
 			} else if ( isPlain ) {
 				pill.hidden = false;
 				pill.className = 'theme-editor-byline-pill is-plain';
@@ -351,6 +393,8 @@
 				maskBtn.hidden = true;
 				maskRow.hidden = true;
 				clearBtn.hidden = false;
+				clearBtn.setAttribute( 'data-tooltip', 'Reset to default author' );
+				clearBtn.setAttribute( 'aria-label', 'Reset to default author' );
 			} else {
 				pill.hidden = true;
 				maskBtn.hidden = true;
@@ -512,6 +556,7 @@
 			setTimeout( function () {
 				if ( ! wrap.contains( doc.activeElement ) ) {
 					closeDropdown();
+					syncUI( currentState );
 				}
 			}, 140 );
 		} );
@@ -550,16 +595,24 @@
 		} );
 
 		maskBtn.addEventListener( 'click', function () {
-			if ( ! currentState.ref ) {
+			var fallbackProfile = getCreatorFallbackProfile();
+			var targetRef = currentState.ref || ( fallbackProfile && fallbackProfile.ref ) || '';
+			if ( ! targetRef ) {
 				return;
 			}
-			var profile = profileCache[ currentState.ref ];
+			var profile = profileCache[ targetRef ] || fallbackProfile;
 			var nextMasked = 'designation_only' !== currentState.mode;
-			var nextPatch = {
-				ref: currentState.ref,
-				mode: nextMasked ? 'designation_only' : 'linked',
-				text: nextMasked ? ( currentState.text || ( profile && profile.designation ) || '' ) : '',
-			};
+			var nextPatch = nextMasked
+				? {
+						ref: targetRef,
+						mode: 'designation_only',
+						text: currentState.text || ( profile && profile.designation ) || '',
+				  }
+				: {
+						ref: fallbackProfile && targetRef === fallbackProfile.ref ? '' : targetRef,
+						mode: fallbackProfile && targetRef === fallbackProfile.ref ? '' : 'linked',
+						text: '',
+				  };
 			onChangeState( nextPatch );
 			syncUI( nextPatch );
 			if ( nextMasked ) {

@@ -275,9 +275,12 @@ if ( ! function_exists( 'enqueue_post_author_script' ) ) {
 			? get_author_profile_by_ref( $saved_ref )
 			: null;
 
-		$creator_id   = ( $post instanceof WP_Post && $post->post_author > 0 ) ? (int) $post->post_author : get_current_user_id();
-		$creator_user = $creator_id > 0 ? get_userdata( $creator_id ) : null;
-		$creator_name = ( $creator_user instanceof WP_User ) ? (string) $creator_user->display_name : '';
+		$creator_id      = ( $post instanceof WP_Post && $post->post_author > 0 ) ? (int) $post->post_author : get_current_user_id();
+		$creator_user    = $creator_id > 0 ? get_userdata( $creator_id ) : null;
+		$creator_name    = ( $creator_user instanceof WP_User ) ? (string) $creator_user->display_name : '';
+		$creator_profile = ( $creator_id > 0 && function_exists( 'get_author_profile_by_ref' ) )
+			? get_author_profile_by_ref( 'user:' . $creator_id )
+			: null;
 
 		wp_localize_script(
 			'theme-post-author-editor',
@@ -292,6 +295,7 @@ if ( ! function_exists( 'enqueue_post_author_script' ) ) {
 				'ajaxUrl'        => admin_url( 'admin-ajax.php' ),
 				'nonce'          => wp_create_nonce( 'theme_post_byline_nonce' ),
 				'creatorName'    => $creator_name,
+				'creatorProfile' => $creator_profile,
 				'initialProfile' => $initial_profile,
 			)
 		);
