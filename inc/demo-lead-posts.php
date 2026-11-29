@@ -81,11 +81,22 @@ if ( ! function_exists( 'get_demo_entertainment_posts_manifest' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_demo_lifestyle_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Home Lifestyle story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_lifestyle_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-lifestyle-posts.json' );
+	}
+}
+
 if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 	/**
 	 * Resolve manifest path and default Collection metadata for a demo dataset key.
 	 *
-	 * @param string $dataset Dataset key ('lead', 'video', 'world', or 'entertainment').
+	 * @param string $dataset Dataset key ('lead', 'video', 'world', 'entertainment', or 'lifestyle').
 	 * @return array{manifest_path:string,default_title:string,default_slug:string}
 	 */
 	function get_demo_collection_dataset_config( $dataset ) {
@@ -109,6 +120,11 @@ if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 				'manifest_path' => '/assets/data/demo-entertainment-posts.json',
 				'default_title' => 'Home Entertainment',
 				'default_slug'  => 'home-entertainment',
+			),
+			'lifestyle'     => array(
+				'manifest_path' => '/assets/data/demo-lifestyle-posts.json',
+				'default_title' => 'Home Lifestyle',
+				'default_slug'  => 'home-lifestyle',
 			),
 		);
 
@@ -702,6 +718,7 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 		$video_manifest         = get_demo_video_posts_manifest();
 		$world_manifest         = get_demo_world_posts_manifest();
 		$entertainment_manifest = get_demo_entertainment_posts_manifest();
+		$lifestyle_manifest     = get_demo_lifestyle_posts_manifest();
 		$extract_titles         = static function ( $item ) {
 			return isset( $item['title'] ) ? (string) $item['title'] : '';
 		};
@@ -720,6 +737,8 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 				'worldTitles'         => array_map( $extract_titles, $world_manifest ),
 				'entertainmentCount'  => count( $entertainment_manifest ),
 				'entertainmentTitles' => array_map( $extract_titles, $entertainment_manifest ),
+				'lifestyleCount'      => count( $lifestyle_manifest ),
+				'lifestyleTitles'     => array_map( $extract_titles, $lifestyle_manifest ),
 			)
 		);
 	}

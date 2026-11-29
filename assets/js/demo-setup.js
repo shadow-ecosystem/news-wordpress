@@ -154,5 +154,14 @@
 			count: config.entertainmentCount,
 			titles: config.entertainmentTitles,
 		},
+		{
+			dataset: 'lifestyle',
+			btnId: 'theme-import-lifestyle-btn',
+			selectId: 'theme-import-lifestyle-collection',
+			statusId: 'theme-import-lifestyle-status',
+			logId: 'theme-import-lifestyle-log',
+			count: config.lifestyleCount,
+			titles: config.lifestyleTitles,
+		},
 	].forEach( bindDatasetImporter );
 }() );

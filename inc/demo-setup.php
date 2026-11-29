@@ -1038,6 +1038,22 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					);
 				}
 
+				if ( function_exists( 'get_demo_lifestyle_posts_manifest' ) ) {
+					$lifestyle_manifest = get_demo_lifestyle_posts_manifest();
+					$importer_specs[]   = array(
+						'key'            => 'lifestyle',
+						'heading'        => __( 'Prothom Alo Home Lifestyle Posts', 'prothom-alo' ),
+						'description'    => sprintf(
+							__( 'Import all %d current homepage Lifestyle stories with Title, Excerpt, Full-Sized Featured Image, and sync them into "Home Lifestyle" in display order.', 'prothom-alo' ),
+							count( $lifestyle_manifest )
+						),
+						'select_label'   => __( 'Target Lifestyle Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Home Lifestyle" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Home Lifestyle Posts', 'prothom-alo' ), count( $lifestyle_manifest ) ),
+						'default_col_id' => $find_collection_id( 'home-lifestyle', 'Home Lifestyle' ),
+					);
+				}
+
 				foreach ( $importer_specs as $spec ) {
 					render_demo_collection_importer_section( $spec, $collections );
 				}

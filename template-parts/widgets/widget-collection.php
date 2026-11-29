@@ -75,6 +75,7 @@ $variant_partials = array(
 	'variant-c' => 'collection-variant-c',
 	'variant-d' => 'collection-variant-d',
 	'variant-e' => 'collection-variant-e',
+	'variant-f' => 'collection-variant-f',
 );
 if ( isset( $variant_partials[ $variant ] ) ) :
 	get_template_part(
