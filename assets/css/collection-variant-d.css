@@ -300,7 +300,7 @@
 	position: absolute;
 	bottom: calc(var(--space1_6, 16px) * -1);
 	left: 0;
-	width: calc(100% + var(--space1_6, 16px));
+	width: calc(200% + var(--space1_6, 16px));
 	height: 1px;
 	background-color: var(--vd-black38);
 }
@@ -353,7 +353,7 @@
 	}
 
 	.is-variant-d .vd-grid-card:nth-child(odd):nth-last-child(n+3)::after {
-		width: calc(100% + var(--space2_4, 24px));
+		width: calc(200% + var(--space2_4, 24px));
 	}
 }
 
@@ -380,6 +380,6 @@
 	}
 
 	.is-variant-d .vd-grid-card:nth-child(odd):nth-last-child(n+3)::after {
-		width: calc(100% + var(--space3_2, 31.986px));
+		width: calc(200% + var(--space3_2, 31.986px));
 	}
 }
