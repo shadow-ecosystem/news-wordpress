@@ -156,6 +156,38 @@
 			} );
 		}
 
+		// Prevent native horizontal scroll inside overflow:hidden viewport on keyboard focus / scrollIntoView.
+		viewport.addEventListener( 'scroll', function () {
+			if ( viewport.scrollLeft !== 0 ) {
+				viewport.scrollLeft = 0;
+			}
+		} );
+
+		track.addEventListener( 'focusin', function ( event ) {
+			var slideEl = event.target && event.target.closest ? event.target.closest( '.vc-slide' ) : null;
+			if ( ! slideEl ) {
+				return;
+			}
+			var slideIdx = slides.indexOf( slideEl );
+			if ( slideIdx === -1 ) {
+				return;
+			}
+			var fullVisible = Math.floor( getLayoutMetrics().slidesPerView );
+			if ( slideIdx < currentIndex ) {
+				goTo( slideIdx );
+			} else if ( slideIdx >= currentIndex + fullVisible ) {
+				goTo( slideIdx - fullVisible + 1 );
+			}
+			if ( viewport.scrollLeft !== 0 ) {
+				viewport.scrollLeft = 0;
+			}
+			window.requestAnimationFrame( function () {
+				if ( viewport.scrollLeft !== 0 ) {
+					viewport.scrollLeft = 0;
+				}
+			} );
+		} );
+
 		// Touch swipe navigation on mobile & tablet.
 		var touchStartX = 0;
 		var touchStartY = 0;

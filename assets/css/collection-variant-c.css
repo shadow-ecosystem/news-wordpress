@@ -132,7 +132,7 @@
 	display: flex;
 	align-items: stretch;
 	gap: 16px;
-	padding: 0 var(--space1_6, 16px) var(--space2_4, 24px);
+	padding: 0 var(--space1_6, 16px) var(--space3_2, 32px);
 	transition: transform 0.3s ease-out;
 	will-change: transform;
 }
@@ -146,7 +146,7 @@
 @media (min-width: 834px) {
 	.is-variant-c .vc-track {
 		gap: 24px;
-		padding: 0 0 var(--space2_4, 24px);
+		padding: 0 0 var(--space3_2, 32px);
 	}
 
 	.is-variant-c .vc-slide {
@@ -267,7 +267,6 @@
 .is-variant-c .vc-kicker {
 	display: contents;
 	color: var(--vc-red);
-	margin-right: var(--space0_4, 4px);
 	transition: color var(--trans-duration, 0.15s);
 }
 
@@ -325,7 +324,7 @@
 /* Navigation Arrows */
 .is-variant-c .vc-nav-btn {
 	position: absolute;
-	top: 41%;
+	top: 46%;
 	transform: translateY(-50%);
 	z-index: 3;
 	display: flex;
@@ -418,7 +417,8 @@
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	min-height: 8px;
+	height: 12px;
+	min-height: 12px;
 }
 
 .is-variant-c .vc-pagination.is-hidden {

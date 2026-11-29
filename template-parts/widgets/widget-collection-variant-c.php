@@ -45,13 +45,13 @@ $next_svg = function_exists( 'get_header_svg_icon' ) ? get_header_svg_icon( 'car
 				}
 				?>
 			</div>
-			<button type="button" class="vc-nav-btn vc-nav-prev is-disabled" aria-label="<?php esc_attr_e( 'Previous slide', 'prothom-alo' ); ?>" aria-disabled="true" disabled>
-				<?php echo $prev_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			</button>
-			<button type="button" class="vc-nav-btn vc-nav-next" aria-label="<?php esc_attr_e( 'Next slide', 'prothom-alo' ); ?>">
-				<?php echo $next_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-			</button>
 		</div>
+		<button type="button" class="vc-nav-btn vc-nav-prev is-disabled" aria-label="<?php esc_attr_e( 'Previous slide', 'prothom-alo' ); ?>" aria-disabled="true" disabled>
+			<?php echo $prev_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		</button>
+		<button type="button" class="vc-nav-btn vc-nav-next" aria-label="<?php esc_attr_e( 'Next slide', 'prothom-alo' ); ?>">
+			<?php echo $next_svg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+		</button>
 		<div class="vc-pagination" aria-label="<?php esc_attr_e( 'Carousel pagination', 'prothom-alo' ); ?>"></div>
 	</div>
 </section>
