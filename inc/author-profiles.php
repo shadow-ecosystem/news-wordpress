@@ -1193,84 +1193,76 @@ if ( ! function_exists( 'save_user_profile_designation_meta' ) ) {
 add_action( 'personal_options_update', 'save_user_profile_designation_meta' );
 add_action( 'edit_user_profile_update', 'save_user_profile_designation_meta' );
 
-if ( ! function_exists( 'add_post_byline_audit_column' ) ) {
+if ( ! function_exists( 'replace_post_list_author_column' ) ) {
 	/**
-	 * Add Byline / Writer audit column to WP Admin All Posts list.
+	 * Replace default author column with a single Author column reflecting the selected post author or creator.
 	 *
 	 * @param array<string, string> $columns Existing table columns.
 	 * @return array<string, string>
 	 */
-	function add_post_byline_audit_column( $columns ) {
-		$updated = array();
+	function replace_post_list_author_column( $columns ) {
+		$updated  = array();
+		$inserted = false;
+
 		foreach ( $columns as $key => $label ) {
-			$updated[ $key ] = $label;
 			if ( 'author' === $key ) {
-				$updated['theme_writer_audit'] = __( 'Byline / Actual Writer', 'prothom-alo' );
+				$updated['theme_post_author'] = __( 'Author', 'prothom-alo' );
+				$inserted                     = true;
+				continue;
 			}
+			$updated[ $key ] = $label;
 		}
-		if ( ! isset( $updated['theme_writer_audit'] ) ) {
-			$updated['theme_writer_audit'] = __( 'Byline / Actual Writer', 'prothom-alo' );
+
+		if ( ! $inserted ) {
+			$updated['theme_post_author'] = __( 'Author', 'prothom-alo' );
 		}
 
 		return $updated;
 	}
 }
-add_filter( 'manage_post_posts_columns', 'add_post_byline_audit_column' );
+add_filter( 'manage_post_posts_columns', 'replace_post_list_author_column' );
 
-if ( ! function_exists( 'render_post_byline_audit_column' ) ) {
+if ( ! function_exists( 'render_post_list_author_column' ) ) {
 	/**
-	 * Populate Byline / Actual Writer audit column in All Posts admin screen.
+	 * Render only the clean Author name in the All Posts admin list without extra labels.
 	 *
 	 * @param string $column  Column key.
 	 * @param int    $post_id Row post ID.
 	 */
-	function render_post_byline_audit_column( $column, $post_id ) {
-		if ( 'theme_writer_audit' !== $column ) {
+	function render_post_list_author_column( $column, $post_id ) {
+		if ( 'theme_post_author' !== $column ) {
 			return;
 		}
 
-		$byline = get_post_byline_data( $post_id );
-		if ( '' === $byline['name'] ) {
+		$byline      = get_post_byline_data( $post_id );
+		$author_data = is_array( $byline['backend_author'] ) ? $byline['backend_author'] : null;
+		$author_name = $author_data && '' !== $author_data['name'] ? (string) $author_data['name'] : (string) $byline['name'];
+
+		if ( '' === $author_name ) {
 			echo '—';
 			return;
 		}
 
-		if ( $byline['is_masked'] && is_array( $byline['backend_author'] ) ) {
+		if ( $author_data && 'user' === $author_data['type'] && ! empty( $author_data['id'] ) ) {
+			$filter_url = add_query_arg(
+				array(
+					'post_type' => 'post',
+					'author'    => absint( $author_data['id'] ),
+				),
+				admin_url( 'edit.php' )
+			);
 			printf(
-				'<strong>%s</strong> <span class="description">(%s)</span><br><span class="description">%s %s</span>',
-				esc_html( $byline['name'] ),
-				esc_html__( 'Designation Only', 'prothom-alo' ),
-				esc_html__( 'Writer:', 'prothom-alo' ),
-				esc_html( $byline['backend_author']['name'] )
+				'<a href="%s">%s</a>',
+				esc_url( $filter_url ),
+				esc_html( $author_name )
 			);
 			return;
 		}
 
-		if ( 'plain' === $byline['mode'] ) {
-			printf(
-				'<strong>%s</strong> <span class="description">(%s)</span>',
-				esc_html( $byline['name'] ),
-				esc_html__( 'Text only', 'prothom-alo' )
-			);
-			return;
-		}
-
-		if ( is_array( $byline['backend_author'] ) ) {
-			$type_tag = 'term' === $byline['backend_author']['type']
-				? __( 'Author', 'prothom-alo' )
-				: __( 'User', 'prothom-alo' );
-			printf(
-				'<strong>%s</strong> <span class="description">(%s)</span>',
-				esc_html( $byline['name'] ),
-				esc_html( $type_tag )
-			);
-			if ( 'fallback' === $byline['mode'] ) {
-				echo '<br><span class="description">' . esc_html__( 'Default creator', 'prothom-alo' ) . '</span>';
-			}
-		}
+		echo esc_html( $author_name );
 	}
 }
-add_action( 'manage_post_posts_custom_column', 'render_post_byline_audit_column', 10, 2 );
+add_action( 'manage_post_posts_custom_column', 'render_post_list_author_column', 10, 2 );
 
 if ( ! function_exists( 'handle_search_post_byline_authors_ajax' ) ) {
 	/**
