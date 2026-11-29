@@ -24,11 +24,13 @@
 				categories: Array.isArray(inc.categories) ? inc.categories.slice() : [],
 				tags: Array.isArray(inc.tags) ? inc.tags.slice() : [],
 				authors: Array.isArray(inc.authors) ? inc.authors.slice() : [],
+				templates: Array.isArray(inc.templates) ? inc.templates.slice() : [],
 			},
 			exclude: {
 				categories: Array.isArray(exc.categories) ? exc.categories.slice() : [],
 				tags: Array.isArray(exc.tags) ? exc.tags.slice() : [],
 				authors: Array.isArray(exc.authors) ? exc.authors.slice() : [],
+				templates: Array.isArray(exc.templates) ? exc.templates.slice() : [],
 			},
 			limit: typeof r.limit === 'number' ? r.limit : 10,
 			orderby: normalizedOrderBy,
@@ -240,6 +242,7 @@
 			categories: Object.assign({}, (options.labelMaps && options.labelMaps.categories) || {}),
 			tags: Object.assign({}, (options.labelMaps && options.labelMaps.tags) || {}),
 			authors: Object.assign({}, (options.labelMaps && options.labelMaps.authors) || {}),
+			templates: Object.assign({}, (options.labelMaps && options.labelMaps.templates) || {}),
 		};
 
 		var columns = el('div', 'collection-auto-columns');
@@ -253,6 +256,7 @@
 				{ key: 'categories', filterType: 'category', label: 'Categories', placeholder: 'Search categories...' },
 				{ key: 'tags', filterType: 'tag', label: 'Tags', placeholder: 'Search tags...' },
 				{ key: 'authors', filterType: 'author', label: 'Authors', placeholder: 'Search users or authors...' },
+				{ key: 'templates', filterType: 'template', label: 'Post Templates', placeholder: 'Search templates (Standard, Video, Photo)...' },
 			].forEach(function (spec) {
 				var picker = createTokenPicker({
 					label: spec.label,

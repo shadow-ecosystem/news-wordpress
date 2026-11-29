@@ -64,11 +64,13 @@ if ( ! function_exists( 'get_default_collection_auto_rules' ) ) {
 				'categories' => array(),
 				'tags'       => array(),
 				'authors'    => array(),
+				'templates'  => array(),
 			),
 			'exclude' => array(
 				'categories' => array(),
 				'tags'       => array(),
 				'authors'    => array(),
+				'templates'  => array(),
 			),
 			'limit'   => 10,
 			'orderby' => 'date',
@@ -128,6 +130,67 @@ if ( ! function_exists( 'sanitize_collection_term_id_list' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_collection_post_template_choices' ) ) {
+	/**
+	 * Return canonical post template slug => label options available for Auto filters.
+	 *
+	 * @return array<string, string>
+	 */
+	function get_collection_post_template_choices() {
+		$choices = array(
+			'default' => __( 'Standard (Default)', 'prothom-alo' ),
+		);
+
+		$theme = function_exists( 'wp_get_theme' ) ? wp_get_theme() : null;
+		if ( $theme && method_exists( $theme, 'get_post_templates' ) ) {
+			$post_templates = $theme->get_post_templates( null, 'post' );
+			if ( is_array( $post_templates ) ) {
+				foreach ( $post_templates as $slug => $label ) {
+					$clean_slug = trim( sanitize_text_field( (string) $slug ) );
+					if ( '' !== $clean_slug && 'default' !== $clean_slug ) {
+						$choices[ $clean_slug ] = wp_strip_all_tags( (string) $label );
+					}
+				}
+			}
+		} elseif ( function_exists( 'get_virtual_post_templates' ) ) {
+			foreach ( get_virtual_post_templates() as $slug => $label ) {
+				$clean_slug = trim( sanitize_text_field( (string) $slug ) );
+				if ( '' !== $clean_slug && 'default' !== $clean_slug ) {
+					$choices[ $clean_slug ] = wp_strip_all_tags( (string) $label );
+				}
+			}
+		}
+
+		return $choices;
+	}
+}
+
+if ( ! function_exists( 'sanitize_collection_template_slug_list' ) ) {
+	/**
+	 * Sanitize an array of registered post template slugs ('default', 'video', 'photo', etc.).
+	 *
+	 * @param mixed $raw_list Raw template slug values.
+	 * @return array<int, string>
+	 */
+	function sanitize_collection_template_slug_list( $raw_list ) {
+		if ( ! is_array( $raw_list ) ) {
+			return array();
+		}
+
+		$allowed = get_collection_post_template_choices();
+		$clean   = array();
+
+		foreach ( $raw_list as $raw_slug ) {
+			$slug = trim( sanitize_text_field( (string) $raw_slug ) );
+			if ( '' !== $slug && isset( $allowed[ $slug ] ) && ! in_array( $slug, $clean, true ) ) {
+				$clean[] = $slug;
+			}
+		}
+
+		return $clean;
+	}
+}
+
 if ( ! function_exists( 'sanitize_collection_auto_rules' ) ) {
 	/**
 	 * Sanitize Include/Exclude filters, limit, orderby, and order direction for Auto collections.
@@ -163,11 +226,13 @@ if ( ! function_exists( 'sanitize_collection_auto_rules' ) ) {
 				'categories' => sanitize_collection_term_id_list( $raw_inc['categories'] ?? array() ),
 				'tags'       => sanitize_collection_term_id_list( $raw_inc['tags'] ?? array() ),
 				'authors'    => sanitize_collection_author_ref_list( $raw_inc['authors'] ?? array() ),
+				'templates'  => sanitize_collection_template_slug_list( $raw_inc['templates'] ?? array() ),
 			),
 			'exclude' => array(
 				'categories' => sanitize_collection_term_id_list( $raw_exc['categories'] ?? array() ),
 				'tags'       => sanitize_collection_term_id_list( $raw_exc['tags'] ?? array() ),
 				'authors'    => sanitize_collection_author_ref_list( $raw_exc['authors'] ?? array() ),
+				'templates'  => sanitize_collection_template_slug_list( $raw_exc['templates'] ?? array() ),
 			),
 			'limit'   => $limit,
 			'orderby' => $orderby,
@@ -299,6 +364,59 @@ if ( ! function_exists( 'filter_collection_auto_author_clauses' ) ) {
 	}
 }
 add_filter( 'posts_clauses', 'filter_collection_auto_author_clauses', 10, 2 );
+
+if ( ! function_exists( 'filter_collection_auto_template_clauses' ) ) {
+	/**
+	 * Filter WP_Query SQL clauses to include/exclude post templates cleanly (treating empty/missing meta as 'default').
+	 *
+	 * @param array<string, string> $clauses Query SQL clauses.
+	 * @param WP_Query              $query   WP_Query instance.
+	 * @return array<string, string>
+	 */
+	function filter_collection_auto_template_clauses( $clauses, $query ) {
+		if ( ! ( $query instanceof WP_Query ) ) {
+			return $clauses;
+		}
+
+		$template_filter = $query->get( 'theme_collection_template_filter' );
+		if ( ! is_array( $template_filter ) ) {
+			return $clauses;
+		}
+
+		$inc_templates = sanitize_collection_template_slug_list( $template_filter['include'] ?? array() );
+		$exc_templates = sanitize_collection_template_slug_list( $template_filter['exclude'] ?? array() );
+
+		if ( empty( $inc_templates ) && empty( $exc_templates ) ) {
+			return $clauses;
+		}
+
+		global $wpdb;
+		$alias = 'theme_col_tpl';
+
+		$clauses['join'] .= " LEFT JOIN {$wpdb->postmeta} AS {$alias} ON ({$wpdb->posts}.ID = {$alias}.post_id AND {$alias}.meta_key = '_wp_page_template')";
+
+		$expr = "COALESCE(NULLIF({$alias}.meta_value, ''), 'default')";
+
+		if ( ! empty( $inc_templates ) ) {
+			$inc_placeholders = implode( ', ', array_fill( 0, count( $inc_templates ), '%s' ) );
+			$clauses['where'] .= ' AND ' . $wpdb->prepare( "{$expr} IN ({$inc_placeholders})", $inc_templates ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+
+		if ( ! empty( $exc_templates ) ) {
+			$exc_placeholders = implode( ', ', array_fill( 0, count( $exc_templates ), '%s' ) );
+			$clauses['where'] .= ' AND ' . $wpdb->prepare( "{$expr} NOT IN ({$exc_placeholders})", $exc_templates ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		}
+
+		if ( false === stripos( (string) $clauses['groupby'], "{$wpdb->posts}.ID" ) ) {
+			$clauses['groupby'] = '' !== trim( (string) $clauses['groupby'] )
+				? $clauses['groupby'] . ", {$wpdb->posts}.ID"
+				: "{$wpdb->posts}.ID";
+		}
+
+		return $clauses;
+	}
+}
+add_filter( 'posts_clauses', 'filter_collection_auto_template_clauses', 12, 2 );
 
 if ( ! function_exists( 'filter_collection_auto_read_sort_clauses' ) ) {
 	/**
@@ -432,6 +550,15 @@ if ( ! function_exists( 'query_collection_auto_posts' ) ) {
 
 		if ( 'read_count' === $norm['orderby'] ) {
 			$query_args['theme_collection_read_sort'] = $norm['order'];
+		}
+
+		$inc_templates = $norm['include']['templates'];
+		$exc_templates = $norm['exclude']['templates'];
+		if ( ! empty( $inc_templates ) || ! empty( $exc_templates ) ) {
+			$query_args['theme_collection_template_filter'] = array(
+				'include' => $inc_templates,
+				'exclude' => $exc_templates,
+			);
 		}
 
 		$clean_excluded_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $excluded_post_ids ) ) ) );
@@ -596,6 +723,7 @@ if ( ! function_exists( 'get_collection_auto_rule_labels' ) ) {
 			'categories' => array(),
 			'tags'       => array(),
 			'authors'    => array(),
+			'templates'  => array(),
 		);
 
 		$cat_ids = array_values( array_unique( array_merge( $norm['include']['categories'], $norm['exclude']['categories'] ) ) );
@@ -653,6 +781,18 @@ if ( ! function_exists( 'get_collection_auto_rule_labels' ) ) {
 						'sub'   => 'term' === $profile['type'] ? __( 'Author', 'prothom-alo' ) : __( 'User', 'prothom-alo' ),
 					);
 				}
+			}
+		}
+
+		$template_choices = get_collection_post_template_choices();
+		$template_slugs   = array_values( array_unique( array_merge( $norm['include']['templates'], $norm['exclude']['templates'] ) ) );
+		foreach ( $template_slugs as $tpl_slug ) {
+			if ( isset( $template_choices[ $tpl_slug ] ) ) {
+				$out['templates'][ $tpl_slug ] = array(
+					'id'    => $tpl_slug,
+					'label' => $template_choices[ $tpl_slug ],
+					'sub'   => __( 'Template', 'prothom-alo' ),
+				);
 			}
 		}
 
@@ -741,6 +881,17 @@ if ( ! function_exists( 'handle_search_collection_filter_terms_ajax' ) ) {
 						);
 					}
 				}
+			}
+		} elseif ( 'template' === $filter_type ) {
+			foreach ( get_collection_post_template_choices() as $tpl_slug => $tpl_label ) {
+				if ( '' !== $search && false === stripos( $tpl_label, $search ) && false === stripos( $tpl_slug, $search ) ) {
+					continue;
+				}
+				$items[] = array(
+					'id'    => $tpl_slug,
+					'label' => $tpl_label,
+					'sub'   => $tpl_slug,
+				);
 			}
 		}
 
