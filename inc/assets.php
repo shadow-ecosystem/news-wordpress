@@ -70,6 +70,13 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 		);
 
 		wp_enqueue_style(
+			'theme-collection-variant-c',
+			$theme_uri . '/assets/css/collection-variant-c.css',
+			array( 'theme-widgets' ),
+			get_theme_asset_version( '/assets/css/collection-variant-c.css' )
+		);
+
+		wp_enqueue_style(
 			'theme-footer',
 			$theme_uri . '/assets/css/footer.css',
 			array( 'theme-fonts', 'theme-style', 'theme-header' ),
@@ -81,6 +88,14 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			$theme_uri . '/assets/js/header.js',
 			array(),
 			get_theme_asset_version( '/assets/js/header.js' ),
+			true
+		);
+
+		wp_enqueue_script(
+			'theme-collection-variant-c',
+			$theme_uri . '/assets/js/collection-variant-c.js',
+			array(),
+			get_theme_asset_version( '/assets/js/collection-variant-c.js' ),
 			true
 		);
 	}

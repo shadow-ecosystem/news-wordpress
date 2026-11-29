@@ -70,10 +70,11 @@ if ( empty( $items ) ) :
 	return;
 endif;
 
-if ( 'variant-b' === $variant ) :
+if ( 'variant-b' === $variant || 'variant-c' === $variant ) :
+	$variant_slug = 'variant-c' === $variant ? 'collection-variant-c' : 'collection-variant-b';
 	get_template_part(
 		'template-parts/widgets/widget',
-		'collection-variant-b',
+		$variant_slug,
 		array_merge(
 			$args,
 			array(
@@ -107,7 +108,10 @@ endif;
 	<div class="collection-widget-items">
 		<?php foreach ( $items as $item ) : ?>
 			<?php
-			$item_type = isset( $item['type'] ) ? (string) $item['type'] : 'post';
+			$item_type  = isset( $item['type'] ) ? (string) $item['type'] : 'post';
+			$vis_class  = function_exists( 'get_collection_item_visibility_classes' )
+				? get_collection_item_visibility_classes( $item )
+				: '';
 
 			if ( 'collection' === $item_type ) :
 				$nested_id   = isset( $item['id'] ) ? absint( $item['id'] ) : 0;
@@ -116,7 +120,7 @@ endif;
 					: '';
 				if ( '' !== trim( $nested_html ) ) :
 					?>
-					<div class="collection-widget-item collection-widget-nested">
+					<div class="<?php echo esc_attr( trim( 'collection-widget-item collection-widget-nested ' . $vis_class ) ); ?>">
 						<?php echo $nested_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 					<?php
@@ -130,8 +134,16 @@ endif;
 					? render_embedded_collection_sidebar( $sidebar_id )
 					: '';
 				if ( '' !== trim( $sidebar_html ) ) :
-					// Emit widget area children directly with no outer wrapper so each widget acts as a collection item.
-					echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					if ( '' !== $vis_class ) :
+						?>
+						<div class="<?php echo esc_attr( trim( 'collection-widget-sidebar-vis ' . $vis_class ) ); ?>">
+							<?php echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</div>
+						<?php
+					else :
+						// Emit widget area children directly with no outer wrapper so each widget acts as a collection item.
+						echo $sidebar_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+					endif;
 				endif;
 				continue;
 			endif;
@@ -145,7 +157,7 @@ endif;
 					: '';
 				if ( '' !== trim( $widget_html ) ) :
 					?>
-					<div class="collection-widget-item collection-widget-embedded-widget">
+					<div class="<?php echo esc_attr( trim( 'collection-widget-item collection-widget-embedded-widget ' . $vis_class ) ); ?>">
 						<?php echo $widget_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 					<?php
@@ -190,8 +202,11 @@ endif;
 					. '<span class="collection-post-media-label">' . esc_html( $badge_meta['label'] ) . '</span>'
 					. '</span>';
 			}
-			$article_classes = 'collection-widget-item collection-widget-post'
-				. ( is_array( $badge_meta ) ? ' is-media-template is-' . $badge_meta['template'] . '-template' : '' );
+			$article_classes = trim(
+				'collection-widget-item collection-widget-post'
+				. ( is_array( $badge_meta ) ? ' is-media-template is-' . $badge_meta['template'] . '-template' : '' )
+				. ( '' !== $vis_class ? ' ' . $vis_class : '' )
+			);
 			?>
 			<article class="<?php echo esc_attr( $article_classes ); ?>">
 				<?php if ( '' !== $image_html ) : ?>

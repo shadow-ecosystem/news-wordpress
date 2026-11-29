@@ -21,6 +21,7 @@ $theme_modules = array(
 	'/inc/demo-lead-posts.php',
 	'/inc/widgets.php',
 	'/inc/collection-variant-b.php',
+	'/inc/collection-variant-c.php',
 	'/inc/header-widget.php',
 	'/inc/custom-sidebars.php',
 	'/inc/svg-upload.php',

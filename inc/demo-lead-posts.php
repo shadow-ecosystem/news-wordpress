@@ -3,14 +3,15 @@
  * Bundled Prothom Alo Lead Section posts manifest and authenticated batch importer.
  */
 
-if ( ! function_exists( 'get_demo_lead_posts_manifest' ) ) {
+if ( ! function_exists( 'load_demo_posts_manifest' ) ) {
 	/**
-	 * Load the ordered list of Prothom Alo Lead section story specs from bundled JSON.
+	 * Load an ordered list of Prothom Alo story specs from a bundled JSON file.
 	 *
+	 * @param string $relative_path Theme-relative JSON manifest path.
 	 * @return array<int, array<string, mixed>>
 	 */
-	function get_demo_lead_posts_manifest() {
-		$path = get_template_directory() . '/assets/data/demo-lead-posts.json';
+	function load_demo_posts_manifest( $relative_path ) {
+		$path = get_template_directory() . $relative_path;
 		if ( ! file_exists( $path ) ) {
 			return array();
 		}
@@ -33,6 +34,28 @@ if ( ! function_exists( 'get_demo_lead_posts_manifest' ) ) {
 				}
 			)
 		);
+	}
+}
+
+if ( ! function_exists( 'get_demo_lead_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Lead section story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_lead_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-lead-posts.json' );
+	}
+}
+
+if ( ! function_exists( 'get_demo_video_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Home Video story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_video_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-video-posts.json' );
 	}
 }
 
@@ -439,13 +462,15 @@ if ( ! function_exists( 'import_single_demo_lead_post' ) ) {
 
 if ( ! function_exists( 'sync_demo_lead_collection' ) ) {
 	/**
-	 * Populate or update the target Hero Collection with imported Lead section post IDs in display order.
+	 * Populate or update the target Collection with imported story post IDs in display order.
 	 *
 	 * @param array<int, int> $post_ids             Ordered WordPress post IDs.
-	 * @param int             $target_collection_id Optional existing collection ID; creates "Home Lead" when 0.
+	 * @param int             $target_collection_id Optional existing collection ID; creates fallback collection when 0.
+	 * @param string          $default_title        Default collection title when creating.
+	 * @param string          $default_slug         Default collection slug when creating/matching.
 	 * @return array{collection_id:int,collection_title:string,count:int}
 	 */
-	function sync_demo_lead_collection( $post_ids, $target_collection_id = 0 ) {
+	function sync_demo_lead_collection( $post_ids, $target_collection_id = 0, $default_title = 'Home Lead', $default_slug = 'home-lead' ) {
 		$clean_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $post_ids ) ) ) );
 		$target_id = absint( $target_collection_id );
 
@@ -457,7 +482,7 @@ if ( ! function_exists( 'sync_demo_lead_collection' ) ) {
 			$existing = get_posts(
 				array(
 					'post_type'      => 'collection',
-					'name'           => 'home-lead',
+					'name'           => sanitize_title( (string) $default_slug ),
 					'post_status'    => array( 'publish', 'draft', 'pending', 'future', 'private' ),
 					'posts_per_page' => 1,
 					'fields'         => 'ids',
@@ -470,8 +495,8 @@ if ( ! function_exists( 'sync_demo_lead_collection' ) ) {
 				$created_id = wp_insert_post(
 					array(
 						'post_type'    => 'collection',
-						'post_title'   => 'Home Lead',
-						'post_name'    => 'home-lead',
+						'post_title'   => sanitize_text_field( (string) $default_title ),
+						'post_name'    => sanitize_title( (string) $default_slug ),
 						'post_status'  => 'publish',
 						'post_content' => '',
 					),
@@ -545,8 +570,9 @@ if ( ! function_exists( 'handle_import_demo_lead_post_ajax' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid story index.', 'prothom-alo' ) ), 400 );
 		}
 
+		$dataset  = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
 		$index    = (int) $raw_index;
-		$manifest = get_demo_lead_posts_manifest();
+		$manifest = 'video' === $dataset ? get_demo_video_posts_manifest() : get_demo_lead_posts_manifest();
 		if ( ! isset( $manifest[ $index ] ) ) {
 			wp_send_json_error( array( 'message' => __( 'Invalid story index.', 'prothom-alo' ) ), 400 );
 		}
@@ -563,7 +589,7 @@ add_action( 'wp_ajax_import_demo_lead_post', 'handle_import_demo_lead_post_ajax'
 
 if ( ! function_exists( 'handle_sync_demo_lead_collection_ajax' ) ) {
 	/**
-	 * Handle authenticated AJAX synchronization of imported Lead post IDs into a Hero Collection.
+	 * Handle authenticated AJAX synchronization of imported post IDs into a target Collection.
 	 */
 	function handle_sync_demo_lead_collection_ajax() {
 		check_ajax_referer( 'theme_import_lead_nonce', 'nonce' );
@@ -574,8 +600,12 @@ if ( ! function_exists( 'handle_sync_demo_lead_collection_ajax' ) ) {
 
 		$raw_ids       = isset( $_POST['post_ids'] ) && is_array( $_POST['post_ids'] ) ? wp_unslash( $_POST['post_ids'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 		$collection_id = isset( $_POST['collection_id'] ) ? absint( wp_unslash( $_POST['collection_id'] ) ) : 0;
+		$dataset       = isset( $_POST['dataset'] ) ? sanitize_key( wp_unslash( $_POST['dataset'] ) ) : 'lead';
 
-		$sync_result = sync_demo_lead_collection( array_map( 'absint', $raw_ids ), $collection_id );
+		$default_title = 'video' === $dataset ? 'Home Video' : 'Home Lead';
+		$default_slug  = 'video' === $dataset ? 'home-video' : 'home-lead';
+
+		$sync_result = sync_demo_lead_collection( array_map( 'absint', $raw_ids ), $collection_id, $default_title, $default_slug );
 		wp_send_json_success( $sync_result );
 	}
 }
@@ -583,7 +613,7 @@ add_action( 'wp_ajax_sync_demo_lead_collection', 'handle_sync_demo_lead_collecti
 
 if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 	/**
-	 * Enqueue the batched Prothom Alo Lead section importer script on Appearance -> Demo Setup.
+	 * Enqueue the batched Prothom Alo Lead & Video section importer script on Appearance -> Demo Setup.
 	 *
 	 * @param string $hook_suffix Current admin page hook suffix.
 	 */
@@ -606,22 +636,22 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 			true
 		);
 
-		$manifest = get_demo_lead_posts_manifest();
-		$titles   = array_map(
-			static function ( $item ) {
-				return isset( $item['title'] ) ? (string) $item['title'] : '';
-			},
-			$manifest
-		);
+		$lead_manifest  = get_demo_lead_posts_manifest();
+		$video_manifest = get_demo_video_posts_manifest();
+		$extract_titles = static function ( $item ) {
+			return isset( $item['title'] ) ? (string) $item['title'] : '';
+		};
 
 		wp_localize_script(
 			'theme-demo-setup',
 			'themeDemoLeadConfig',
 			array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'theme_import_lead_nonce' ),
-				'count'   => count( $manifest ),
-				'titles'  => $titles,
+				'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+				'nonce'       => wp_create_nonce( 'theme_import_lead_nonce' ),
+				'count'       => count( $lead_manifest ),
+				'titles'      => array_map( $extract_titles, $lead_manifest ),
+				'videoCount'  => count( $video_manifest ),
+				'videoTitles' => array_map( $extract_titles, $video_manifest ),
 			)
 		);
 	}

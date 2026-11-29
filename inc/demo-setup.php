@@ -957,6 +957,49 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					<span id="theme-import-lead-status" style="margin-left: 12px; font-weight: 600;"></span>
 				</p>
 				<ul id="theme-import-lead-log" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
+
+				<?php if ( function_exists( 'get_demo_video_posts_manifest' ) ) : ?>
+					<?php
+					$video_manifest       = get_demo_video_posts_manifest();
+					$default_video_col_id = 0;
+					foreach ( $collections as $col_obj ) {
+						if ( 'home-video' === $col_obj->post_name || 'Home Video' === $col_obj->post_title ) {
+							$default_video_col_id = (int) $col_obj->ID;
+							break;
+						}
+					}
+					?>
+					<hr style="margin: 28px 0;">
+					<h2><?php esc_html_e( 'Prothom Alo Home Video Posts', 'prothom-alo' ); ?></h2>
+					<p>
+						<?php
+						echo esc_html(
+							sprintf(
+								__( 'Import all %d current homepage Video stories with Title, Excerpt, Full-Sized Featured Image, Video template, and sync them into "Home Video" in display order.', 'prothom-alo' ),
+								count( $video_manifest )
+							)
+						);
+						?>
+					</p>
+					<p>
+						<label for="theme-import-video-collection"><strong><?php esc_html_e( 'Target Video Collection:', 'prothom-alo' ); ?></strong></label>
+						<select id="theme-import-video-collection">
+							<option value="0"><?php esc_html_e( 'Create / Update "Home Video" Collection', 'prothom-alo' ); ?></option>
+							<?php foreach ( $collections as $col_obj ) : ?>
+								<option value="<?php echo esc_attr( (string) $col_obj->ID ); ?>"<?php selected( $default_video_col_id, (int) $col_obj->ID ); ?>>
+									<?php echo esc_html( $col_obj->post_title . ' (#' . $col_obj->ID . ')' ); ?>
+								</option>
+							<?php endforeach; ?>
+						</select>
+					</p>
+					<p>
+						<button type="button" id="theme-import-video-btn" class="button button-secondary">
+							<?php esc_html_e( 'Import All 9 Home Video Posts', 'prothom-alo' ); ?>
+						</button>
+						<span id="theme-import-video-status" style="margin-left: 12px; font-weight: 600;"></span>
+					</p>
+					<ul id="theme-import-video-log" style="max-height: 260px; overflow-y: auto; background: #fff; border: 1px solid #dcdcde; padding: 10px 14px; list-style: disc inside;"></ul>
+				<?php endif; ?>
 			<?php endif; ?>
 		</div>
 		<?php
