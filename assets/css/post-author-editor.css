@@ -1,0 +1,261 @@
+/* Post Editor Inline Author Byline field rendered directly below the headline with left border, padding, and bold text. */
+
+.theme-editor-byline-wrap {
+	position: relative;
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	margin: 10px 0 14px;
+	padding: 4px 0 4px 12px;
+	border-left: 3px solid #949494;
+	box-sizing: border-box;
+	transition: border-color 0.12s ease;
+}
+
+.theme-editor-byline-wrap:focus-within {
+	border-left-color: #1e1e1e;
+}
+
+.theme-editor-byline-wrap.is-masked {
+	border-left-color: #d63638;
+}
+
+.theme-editor-byline-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 32px;
+}
+
+.theme-editor-byline-input,
+.theme-editor-byline-mask-input {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: 100%;
+	margin: 0 !important;
+	padding: 2px 0 !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	outline: none !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	font-family: inherit;
+	font-size: 16px;
+	font-weight: 700 !important;
+	line-height: 1.45;
+	color: #1e1e1e;
+	box-sizing: border-box;
+}
+
+.theme-editor-byline-input::placeholder,
+.theme-editor-byline-mask-input::placeholder {
+	color: rgba(30, 30, 30, 0.45);
+	font-weight: 700;
+	opacity: 1;
+}
+
+.theme-editor-byline-input:focus,
+.theme-editor-byline-mask-input:focus {
+	border: 0 !important;
+	outline: none !important;
+	box-shadow: none !important;
+}
+
+.theme-editor-byline-controls {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	flex-shrink: 0;
+}
+
+.theme-editor-byline-pill {
+	display: inline-flex;
+	align-items: center;
+	height: 20px;
+	padding: 0 7px;
+	border-radius: 2px;
+	background-color: #f0f0f0;
+	color: #1e1e1e;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 11px;
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.theme-editor-byline-pill.is-guest {
+	background-color: rgba(56, 88, 233, 0.12);
+	color: #3858e9;
+}
+
+.theme-editor-byline-pill.is-masked {
+	background-color: #fce8e8;
+	color: #b32d2e;
+}
+
+.theme-editor-byline-pill.is-plain {
+	background-color: #f0f0f0;
+	color: #50575e;
+}
+
+.theme-editor-byline-icon-btn {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 28px;
+	width: 28px;
+	height: 28px;
+	padding: 4px;
+	margin: 0;
+	border: 0;
+	border-radius: 2px;
+	background-color: transparent;
+	color: #50575e;
+	cursor: pointer;
+	box-sizing: border-box;
+	transition: background-color 0.1s linear, color 0.1s linear;
+}
+
+.theme-editor-byline-icon-btn:hover {
+	background-color: rgba(0, 0, 0, 0.05);
+	color: #3858e9;
+}
+
+.theme-editor-byline-icon-btn:focus-visible {
+	box-shadow: 0 0 0 2px #3858e9;
+	outline: 2px solid transparent;
+}
+
+.theme-editor-byline-icon-btn.is-active {
+	background-color: #1e1e1e;
+	color: #ffffff;
+}
+
+.theme-editor-byline-icon-btn::after {
+	content: attr(data-tooltip);
+	position: absolute;
+	bottom: calc(100% + 6px);
+	right: 0;
+	z-index: 40;
+	padding: 4px 8px;
+	border-radius: 2px;
+	background-color: #1e1e1e;
+	color: #ffffff;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 1.4;
+	white-space: nowrap;
+	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+	transition: opacity 0.08s ease;
+}
+
+.theme-editor-byline-icon-btn:hover::after,
+.theme-editor-byline-icon-btn:focus-visible::after {
+	opacity: 1;
+	visibility: visible;
+}
+
+.theme-editor-byline-mask-row {
+	margin-top: 6px;
+	padding-top: 6px;
+	border-top: 1px dashed rgba(0, 0, 0, 0.12);
+}
+
+.theme-editor-byline-mask-input {
+	font-size: 14px;
+	color: #d63638;
+}
+
+.theme-editor-byline-audit-note {
+	margin-top: 2px;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	font-size: 11px;
+	font-weight: 400;
+	color: #757575;
+	line-height: 1.4;
+}
+
+/* Native WordPress Gutenberg autocomplete dropdown */
+.theme-editor-byline-dropdown {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 12px;
+	z-index: 120;
+	width: min(360px, calc(100% - 12px));
+	max-height: 280px;
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid #cccccc;
+	border-radius: 2px;
+	background-color: #ffffff;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	box-sizing: border-box;
+}
+
+.theme-editor-byline-option {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	width: 100%;
+	padding: 7px 10px;
+	margin: 0;
+	border: 0;
+	border-radius: 2px;
+	background: transparent;
+	color: #1e1e1e;
+	font-size: 13px;
+	text-align: left;
+	cursor: pointer;
+	box-sizing: border-box;
+}
+
+.theme-editor-byline-option:hover,
+.theme-editor-byline-option:focus-visible {
+	background-color: #f0f0f0;
+	color: #3858e9;
+	outline: none;
+}
+
+.theme-editor-byline-option-text {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.theme-editor-byline-option-name {
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.theme-editor-byline-option-sub {
+	font-size: 11px;
+	color: #757575;
+	line-height: 1.3;
+}
+
+.theme-editor-byline-option.is-create .theme-editor-byline-option-name {
+	color: #3858e9;
+}
+
+/* Classic Editor fallback placement right below #titlediv */
+.theme-classic-byline-container {
+	margin: 10px 0 14px;
+	padding: 8px 12px;
+	background-color: #ffffff;
+	border: 1px solid #dcdcde;
+	border-left: 3px solid #949494;
+}
+
+.theme-classic-byline-container .theme-editor-byline-wrap {
+	margin: 0;
+	padding: 0;
+	border-left: 0;
+}

@@ -111,6 +111,16 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			get_theme_asset_version( '/assets/css/footer.css' )
 		);
 
+		$is_guest_author = function_exists( 'get_queried_guest_author' ) && null !== get_queried_guest_author();
+		if ( is_author() || $is_guest_author || is_single() ) {
+			wp_enqueue_style(
+				'theme-author-profile',
+				$theme_uri . '/assets/css/author-profile.css',
+				array( 'theme-style' ),
+				get_theme_asset_version( '/assets/css/author-profile.css' )
+			);
+		}
+
 		wp_enqueue_script(
 			'theme-header',
 			$theme_uri . '/assets/js/header.js',

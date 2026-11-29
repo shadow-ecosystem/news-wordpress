@@ -7,6 +7,7 @@ $theme_modules = array(
 	'/inc/theme-setup.php',
 	'/inc/post-types.php',
 	'/inc/post-editor-fields.php',
+	'/inc/author-profiles.php',
 	'/inc/page-editor-fields.php',
 	'/inc/media-fields.php',
 	'/inc/collection-editor.php',

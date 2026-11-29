@@ -13,6 +13,9 @@ get_header();
 				<?php if ( ! function_exists( 'should_hide_page_title' ) || ! should_hide_page_title() ) : ?>
 					<?php the_title( '<h2>', '</h2>' ); ?>
 				<?php endif; ?>
+				<?php if ( is_single() && function_exists( 'render_post_byline_markup' ) ) : ?>
+					<?php echo render_post_byline_markup( get_the_ID() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<?php endif; ?>
 				<div class="entry-content">
 					<?php the_content(); ?>
 				</div>
