@@ -8,6 +8,7 @@ $theme_modules = array(
 	'/inc/post-types.php',
 	'/inc/post-read-counter.php',
 	'/inc/single-post.php',
+	'/inc/category-archive.php',
 	'/inc/post-editor-fields.php',
 	'/inc/author-profiles.php',
 	'/inc/page-editor-fields.php',

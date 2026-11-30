@@ -159,6 +159,35 @@ if ( ! function_exists( 'enqueue_frontend_assets' ) ) {
 			);
 		}
 
+		if ( ! $is_author_term && ! is_author() && ( is_category() || is_tag() || is_archive() ) ) {
+			wp_enqueue_style(
+				'theme-category-archive',
+				$theme_uri . '/assets/css/category-archive.css',
+				array( 'theme-header' ),
+				get_theme_asset_version( '/assets/css/category-archive.css' )
+			);
+
+			wp_enqueue_script(
+				'theme-category-archive',
+				$theme_uri . '/assets/js/category-archive.js',
+				array(),
+				get_theme_asset_version( '/assets/js/category-archive.js' ),
+				true
+			);
+
+			wp_localize_script(
+				'theme-category-archive',
+				'themeCategoryArchiveConfig',
+				array(
+					'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+					'nonce'        => wp_create_nonce( 'theme_category_load_more' ),
+					'defaultLabel' => __( 'আরও', 'prothom-alo' ),
+					'loadingLabel' => __( 'লোড হচ্ছে...', 'prothom-alo' ),
+					'errorLabel'   => __( 'সংবাদ লোড করা যায়নি। আবার চেষ্টা করুন।', 'prothom-alo' ),
+				)
+			);
+		}
+
 		wp_enqueue_script(
 			'theme-header',
 			$theme_uri . '/assets/js/header.js',
