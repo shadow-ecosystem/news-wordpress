@@ -1,0 +1,342 @@
+/* Interactive Image Focus Point Picker for Media Modal, Classic Edit Screen, and Block Editor. */
+
+.theme-media-focus-enhanced .compat-attachment-fields .compat-field-theme_media_focus {
+	display: none;
+}
+
+.theme-media-focus-setting {
+	display: block;
+	clear: both;
+	margin-top: 8px;
+	padding-top: 8px;
+}
+
+.theme-media-focus-setting::after {
+	content: "";
+	display: table;
+	clear: both;
+}
+
+.attachment-details .setting.theme-media-focus-setting .name,
+.media-sidebar .setting.theme-media-focus-setting .name {
+	float: none;
+	display: block;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+	margin: 0 0 6px;
+	padding: 0;
+	text-align: left;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+.attachment-details .setting.theme-media-focus-setting .theme-focus-picker,
+.media-sidebar .setting.theme-media-focus-setting .theme-focus-picker {
+	float: none;
+	width: 100%;
+	margin: 0;
+}
+
+/* Two-column Media Library Grid Modal alignment */
+@media (min-width: 900px) {
+	.attachment-details.save-ready .attachment-info .settings .setting.theme-media-focus-setting .name {
+		float: left;
+		width: 35%;
+		margin-right: 4%;
+		padding-top: 4px;
+		text-align: right;
+		font-weight: 400;
+		color: #646970;
+	}
+
+	.attachment-details.save-ready .attachment-info .settings .setting.theme-media-focus-setting .theme-focus-picker {
+		float: right;
+		width: 61%;
+	}
+}
+
+.theme-focus-picker {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	width: 100%;
+}
+
+.theme-focus-picker *,
+.theme-focus-picker *::before,
+.theme-focus-picker *::after {
+	box-sizing: border-box;
+}
+
+.theme-focus-canvas-box {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	min-height: 96px;
+	padding: 8px;
+	border: 1px solid #c3c4c7;
+	border-radius: 4px;
+	background-color: #f0f0f1;
+	background-image:
+		linear-gradient(45deg, #e5e5e7 25%, transparent 25%),
+		linear-gradient(-45deg, #e5e5e7 25%, transparent 25%),
+		linear-gradient(45deg, transparent 75%, #e5e5e7 75%),
+		linear-gradient(-45deg, transparent 75%, #e5e5e7 75%);
+	background-size: 14px 14px;
+	background-position: 0 0, 0 7px, 7px -7px, -7px 0;
+	overflow: hidden;
+}
+
+.theme-focus-stage {
+	position: relative;
+	display: inline-block;
+	max-width: 100%;
+	line-height: 0;
+	cursor: crosshair;
+	user-select: none;
+	-webkit-user-select: none;
+	touch-action: none;
+	border-radius: 2px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+}
+
+.theme-focus-stage.is-dragging {
+	cursor: grabbing;
+}
+
+.theme-focus-preview-img {
+	display: block;
+	max-width: 100%;
+	max-height: 176px;
+	width: auto;
+	height: auto;
+	pointer-events: none;
+	user-select: none;
+	-webkit-user-drag: none;
+}
+
+.theme-focus-grid {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	opacity: 0.25;
+	transition: opacity 0.15s ease;
+	background-image:
+		linear-gradient(to right, rgba(255, 255, 255, 0.75) 1px, transparent 1px),
+		linear-gradient(to bottom, rgba(255, 255, 255, 0.75) 1px, transparent 1px);
+	background-size: 33.333% 33.333%;
+}
+
+.theme-focus-stage:hover .theme-focus-grid,
+.theme-focus-stage.is-dragging .theme-focus-grid {
+	opacity: 0.65;
+}
+
+.theme-focus-line-x,
+.theme-focus-line-y {
+	position: absolute;
+	pointer-events: none;
+	opacity: 0.75;
+}
+
+.theme-focus-line-x {
+	top: 0;
+	bottom: 0;
+	width: 1px;
+	background-color: rgba(255, 255, 255, 0.9);
+	box-shadow: 0 0 1px rgba(0, 0, 0, 0.75);
+	transform: translateX(-50%);
+}
+
+.theme-focus-line-y {
+	left: 0;
+	right: 0;
+	height: 1px;
+	background-color: rgba(255, 255, 255, 0.9);
+	box-shadow: 0 0 1px rgba(0, 0, 0, 0.75);
+	transform: translateY(-50%);
+}
+
+.theme-focus-pin {
+	position: absolute;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	border: 2px solid #ffffff;
+	background-color: rgba(5, 115, 230, 0.32);
+	box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.65), 0 2px 5px rgba(0, 0, 0, 0.35);
+	transform: translate(-50%, -50%);
+	pointer-events: none;
+	transition: transform 0.1s ease;
+}
+
+.theme-focus-pin::after {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: 50%;
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background-color: #ffffff;
+	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+	transform: translate(-50%, -50%);
+}
+
+.theme-focus-stage.is-dragging .theme-focus-pin {
+	transform: translate(-50%, -50%) scale(1.15);
+	background-color: rgba(214, 0, 0, 0.42);
+}
+
+.theme-focus-controls-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+
+.theme-focus-coord-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 12px;
+	color: #3c434a;
+}
+
+.theme-focus-coord-label {
+	font-weight: 600;
+	color: #50575e;
+}
+
+.theme-focus-coord-input {
+	width: 50px !important;
+	min-width: 50px !important;
+	max-width: 54px !important;
+	height: 28px !important;
+	min-height: 28px !important;
+	margin: 0 !important;
+	padding: 2px 4px !important;
+	font-size: 12px !important;
+	line-height: 1.2 !important;
+	border: 1px solid #8c8f94 !important;
+	border-radius: 3px !important;
+	background-color: #ffffff !important;
+	color: #1d2327 !important;
+	float: none !important;
+}
+
+.theme-focus-reset-btn {
+	height: 28px;
+	min-height: 28px;
+	padding: 0 8px;
+	font-size: 12px;
+	line-height: 26px;
+	border: 1px solid #c3c4c7;
+	border-radius: 3px;
+	background: #f6f7f7;
+	color: #2271b1;
+	cursor: pointer;
+}
+
+.theme-focus-reset-btn:hover:not(:disabled) {
+	border-color: #2271b1;
+	background: #f0f6fc;
+	color: #135e96;
+}
+
+.theme-focus-reset-btn:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.theme-focus-meta-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.theme-focus-help {
+	margin: 0;
+	font-size: 11.5px;
+	line-height: 1.35;
+	color: #646970;
+}
+
+.theme-focus-status {
+	flex-shrink: 0;
+	font-size: 11.5px;
+	font-weight: 600;
+	color: #008a20;
+}
+
+.theme-focus-status.is-saving {
+	color: #646970;
+}
+
+.theme-focus-status.is-error {
+	color: #d63638;
+}
+
+.theme-focus-thumb-preview-wrap {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-left: auto;
+}
+
+.theme-focus-thumb-label {
+	font-size: 11px;
+	color: #646970;
+}
+
+.theme-focus-thumb-box {
+	width: 30px;
+	height: 30px;
+	border: 1px solid #c3c4c7;
+	border-radius: 2px;
+	overflow: hidden;
+	background: #e5e5e7;
+	flex-shrink: 0;
+}
+
+.theme-focus-thumb-img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 50% 50%;
+}
+
+/* Classic Attachment Edit Screen wrapper */
+.theme-classic-media-focus-wrap {
+	margin: 12px 0 14px;
+	max-width: 440px;
+}
+
+.theme-classic-media-focus-title {
+	display: block;
+	margin-bottom: 6px;
+	font-weight: 600;
+	color: #1d2327;
+}
+
+/* Block Editor Featured Image sidebar panel */
+.theme-editor-featured-focus-panel {
+	margin-top: 12px;
+	padding-top: 12px;
+	border-top: 1px solid #e0e0e0;
+}
+
+.theme-editor-featured-focus-heading {
+	display: block;
+	margin: 0 0 6px;
+	font-size: 11px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+	color: #1e1e1e;
+}

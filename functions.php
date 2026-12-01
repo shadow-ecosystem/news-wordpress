@@ -13,6 +13,7 @@ $theme_modules = array(
 	'/inc/author-profiles.php',
 	'/inc/page-editor-fields.php',
 	'/inc/media-fields.php',
+	'/inc/image-focus-crop.php',
 	'/inc/collection-editor.php',
 	'/inc/collection-auto-query.php',
 	'/inc/post-templates.php',

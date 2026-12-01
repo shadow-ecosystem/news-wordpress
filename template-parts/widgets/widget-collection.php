@@ -184,10 +184,26 @@ endif;
 				continue;
 			}
 
-			$permalink  = get_permalink( $post_id );
-			$image_id   = isset( $item['imageId'] ) ? absint( $item['imageId'] ) : 0;
-			$image_html = $image_id > 0
-				? wp_get_attachment_image(
+			$permalink                = get_permalink( $post_id );
+			$image_id                 = isset( $item['imageId'] ) ? absint( $item['imageId'] ) : 0;
+			$is_header_card_variant   = ( 'variant-a' === $variant )
+				|| ( 'default' === $variant && function_exists( 'is_rendering_header_right_area' ) && is_rendering_header_right_area() );
+			$skip_mobile_header_media = $is_header_card_variant
+				&& function_exists( 'is_rendering_header_right_mobile_slot' )
+				&& is_rendering_header_right_mobile_slot();
+
+			if ( $image_id <= 0 || $skip_mobile_header_media ) {
+				$image_html = '';
+			} elseif ( $is_header_card_variant && function_exists( 'render_header_story_responsive_image' ) ) {
+				$image_html = render_header_story_responsive_image(
+					$image_id,
+					array(
+						'class'   => 'collection-widget-img',
+						'loading' => 'lazy',
+					)
+				);
+			} else {
+				$image_html = wp_get_attachment_image(
 					$image_id,
 					'medium_large',
 					false,
@@ -195,8 +211,8 @@ endif;
 						'class'   => 'collection-widget-img',
 						'loading' => 'lazy',
 					)
-				)
-				: '';
+				);
+			}
 			$item_title   = isset( $item['title'] ) ? (string) $item['title'] : '';
 			$excerpt      = isset( $item['excerpt'] ) ? (string) $item['excerpt'] : '';
 			$meta_text    = isset( $item['meta'] ) ? (string) $item['meta'] : '';

@@ -55,6 +55,12 @@
 	background-color: #f2f2f2;
 }
 
+.collection-widget-picture {
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
 .collection-widget-img {
 	display: block;
 	width: 100%;

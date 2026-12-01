@@ -60,6 +60,28 @@ if ( ! function_exists( 'strip_duplicate_mobile_header_widget_id' ) ) {
 	}
 }
 
+if ( ! function_exists( 'is_rendering_header_right_area' ) ) {
+	/**
+	 * Check whether the Header Right widget area is currently being rendered.
+	 *
+	 * @return bool
+	 */
+	function is_rendering_header_right_area() {
+		return ! empty( $GLOBALS['theme_ActiveHeaderRightSlot'] );
+	}
+}
+
+if ( ! function_exists( 'is_rendering_header_right_mobile_slot' ) ) {
+	/**
+	 * Check whether the mobile-only Header Right strip (.header-mobile-widget-strip) is currently being rendered.
+	 *
+	 * @return bool
+	 */
+	function is_rendering_header_right_mobile_slot() {
+		return isset( $GLOBALS['theme_ActiveHeaderRightSlot'] ) && 'mobile' === $GLOBALS['theme_ActiveHeaderRightSlot'];
+	}
+}
+
 if ( ! function_exists( 'render_header_right_widget_slot' ) ) {
 	/**
 	 * Render the desktop Row-1 or mobile sibling Header Right widget area slot.
@@ -75,16 +97,26 @@ if ( ! function_exists( 'render_header_right_widget_slot' ) ) {
 		$markup     = '';
 
 		if ( $has_active ) {
+			$prev_slot = isset( $GLOBALS['theme_ActiveHeaderRightSlot'] ) ? $GLOBALS['theme_ActiveHeaderRightSlot'] : null;
+			$GLOBALS['theme_ActiveHeaderRightSlot'] = $is_mobile ? 'mobile' : 'desktop';
+
 			if ( $is_mobile ) {
 				add_filter( 'dynamic_sidebar_params', 'strip_duplicate_mobile_header_widget_id' );
 			}
 
 			ob_start();
-			dynamic_sidebar( 'header-right' );
-			$markup = trim( (string) ob_get_clean() );
-
-			if ( $is_mobile ) {
-				remove_filter( 'dynamic_sidebar_params', 'strip_duplicate_mobile_header_widget_id' );
+			try {
+				dynamic_sidebar( 'header-right' );
+				$markup = trim( (string) ob_get_clean() );
+			} finally {
+				if ( $is_mobile ) {
+					remove_filter( 'dynamic_sidebar_params', 'strip_duplicate_mobile_header_widget_id' );
+				}
+				if ( null === $prev_slot ) {
+					unset( $GLOBALS['theme_ActiveHeaderRightSlot'] );
+				} else {
+					$GLOBALS['theme_ActiveHeaderRightSlot'] = $prev_slot;
+				}
 			}
 		}
 
