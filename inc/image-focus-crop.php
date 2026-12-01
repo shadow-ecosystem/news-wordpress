@@ -142,9 +142,15 @@ if ( ! function_exists( 'get_active_crop_attachment_id' ) ) {
 	 * @return int
 	 */
 	function get_active_crop_attachment_id() {
-		return isset( $GLOBALS['theme_active_crop_attachment_id'] )
-			? absint( $GLOBALS['theme_active_crop_attachment_id'] )
-			: 0;
+		if ( ! empty( $GLOBALS['theme_active_crop_attachment_id'] ) ) {
+			return absint( $GLOBALS['theme_active_crop_attachment_id'] );
+		}
+
+		if ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() && isset( $_POST['action'], $_POST['postid'] ) && 'image-editor' === $_POST['action'] ) {
+			return absint( $_POST['postid'] );
+		}
+
+		return 0;
 	}
 }
 
@@ -789,79 +795,9 @@ if ( ! function_exists( 'apply_focus_point_image_attributes' ) ) {
 }
 add_filter( 'wp_get_attachment_image_attributes', 'apply_focus_point_image_attributes', 10, 3 );
 
-if ( ! function_exists( 'add_media_focus_attachment_fields' ) ) {
-	/**
-	 * Register hidden/fallback focus-point fields on attachment edit forms.
-	 *
-	 * @param array<string, array<string, mixed>> $form_fields Attachment fields.
-	 * @param WP_Post                             $post        Attachment post object.
-	 * @return array<string, array<string, mixed>>
-	 */
-	function add_media_focus_attachment_fields( $form_fields, $post ) {
-		if ( ! ( $post instanceof WP_Post ) || ! wp_attachment_is_image( $post->ID ) ) {
-			return $form_fields;
-		}
-
-		if ( 'image/svg+xml' === get_post_mime_type( $post->ID ) ) {
-			return $form_fields;
-		}
-
-		$focus    = get_attachment_focus_point( $post->ID );
-		$full_url = wp_get_attachment_image_url( $post->ID, 'large' );
-		if ( ! $full_url ) {
-			$full_url = wp_get_attachment_url( $post->ID );
-		}
-
-		$field_x = 'attachments[' . (int) $post->ID . '][theme_focus_x]';
-		$field_y = 'attachments[' . (int) $post->ID . '][theme_focus_y]';
-
-		$html = '<div class="theme-focus-compat-inputs" data-attachment-id="' . esc_attr( (string) $post->ID ) . '" data-preview-url="' . esc_url( (string) $full_url ) . '">'
-			. '<input type="hidden" class="theme-focus-compat-x" name="' . esc_attr( $field_x ) . '" value="' . esc_attr( number_format( $focus['x'], 2, '.', '' ) ) . '">'
-			. '<input type="hidden" class="theme-focus-compat-y" name="' . esc_attr( $field_y ) . '" value="' . esc_attr( number_format( $focus['y'], 2, '.', '' ) ) . '">'
-			. '</div>';
-
-		$form_fields['theme_media_focus'] = array(
-			'label' => __( 'Focus Point', 'prothom-alo' ),
-			'input' => 'html',
-			'html'  => $html,
-			'helps' => __( 'Click or drag on the image to set the focal point used whenever this image is cropped.', 'prothom-alo' ),
-		);
-
-		return $form_fields;
-	}
-}
-add_filter( 'attachment_fields_to_edit', 'add_media_focus_attachment_fields', 15, 2 );
-
-if ( ! function_exists( 'save_media_focus_attachment_fields' ) ) {
-	/**
-	 * Save focus-point coordinates submitted from Media Library or Classic Attachment Edit forms.
-	 *
-	 * @param array<string, mixed> $post       Attachment post array.
-	 * @param array<string, mixed> $attachment Submitted attachment fields.
-	 * @return array<string, mixed>
-	 */
-	function save_media_focus_attachment_fields( $post, $attachment ) {
-		$attachment_id = isset( $post['ID'] ) ? absint( $post['ID'] ) : 0;
-		if ( $attachment_id <= 0 || ! wp_attachment_is_image( $attachment_id ) || ! current_user_can( 'edit_post', $attachment_id ) ) {
-			return $post;
-		}
-
-		if ( isset( $attachment['theme_focus_x'] ) && isset( $attachment['theme_focus_y'] ) ) {
-			save_attachment_focus_point(
-				$attachment_id,
-				wp_unslash( $attachment['theme_focus_x'] ),
-				wp_unslash( $attachment['theme_focus_y'] )
-			);
-		}
-
-		return $post;
-	}
-}
-add_filter( 'attachment_fields_to_save', 'save_media_focus_attachment_fields', 15, 2 );
-
 if ( ! function_exists( 'expose_media_focus_in_js' ) ) {
 	/**
-	 * Include focus-point coordinates and preview source in wp_prepare_attachment_for_js() payloads.
+	 * Include focus-point coordinates in wp_prepare_attachment_for_js() payloads.
 	 *
 	 * @param array<string, mixed>      $response   Prepared attachment payload.
 	 * @param WP_Post                   $attachment Attachment post object.
@@ -870,10 +806,10 @@ if ( ! function_exists( 'expose_media_focus_in_js' ) ) {
 	 */
 	function expose_media_focus_in_js( $response, $attachment, $meta ) {
 		if ( $attachment instanceof WP_Post && wp_attachment_is_image( $attachment->ID ) ) {
-			$focus                    = get_attachment_focus_point( $attachment->ID );
-			$response['themeFocusX']  = $focus['x'];
-			$response['themeFocusY']  = $focus['y'];
-			$response['themeIsSvg']   = ( 'image/svg+xml' === get_post_mime_type( $attachment->ID ) );
+			$focus                   = get_attachment_focus_point( $attachment->ID );
+			$response['themeFocusX'] = $focus['x'];
+			$response['themeFocusY'] = $focus['y'];
+			$response['themeIsSvg']  = ( 'image/svg+xml' === get_post_mime_type( $attachment->ID ) );
 		}
 
 		return $response;
@@ -984,15 +920,8 @@ if ( ! function_exists( 'enqueue_media_focus_assets' ) ) {
 			if ( wp_script_is( 'media-views', 'registered' ) ) {
 				$deps[] = 'media-views';
 			}
-			if ( function_exists( 'get_current_screen' ) ) {
-				$screen = get_current_screen();
-				if ( $screen instanceof WP_Screen && method_exists( $screen, 'is_block_editor' ) && $screen->is_block_editor() ) {
-					foreach ( array( 'wp-hooks', 'wp-element', 'wp-data' ) as $editor_dep ) {
-						if ( wp_script_is( $editor_dep, 'registered' ) ) {
-							$deps[] = $editor_dep;
-						}
-					}
-				}
+			if ( wp_script_is( 'image-edit', 'registered' ) ) {
+				$deps[] = 'image-edit';
 			}
 
 			wp_enqueue_script(
@@ -1007,14 +936,18 @@ if ( ! function_exists( 'enqueue_media_focus_assets' ) ) {
 				'theme-media-focus-point',
 				'themeMediaFocusConfig',
 				array(
-					'ajaxUrl'    => admin_url( 'admin-ajax.php' ),
-					'nonce'      => wp_create_nonce( 'theme_save_media_focus' ),
-					'label'      => __( 'Focus Point', 'prothom-alo' ),
-					'helpText'   => __( 'Click or drag on the image to set the crop focus point.', 'prothom-alo' ),
-					'resetLabel' => __( 'Center', 'prothom-alo' ),
-					'savingText' => __( 'Saving…', 'prothom-alo' ),
-					'savedText'  => __( 'Saved', 'prothom-alo' ),
-					'errorText'  => __( 'Save failed', 'prothom-alo' ),
+					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
+					'nonce'           => wp_create_nonce( 'theme_save_media_focus' ),
+					'buttonLabel'     => __( 'Focus Point', 'prothom-alo' ),
+					'panelTitle'      => __( 'Focus Point', 'prothom-alo' ),
+					'helpText'        => __( 'Click or drag directly on the image preview to set the focal point used whenever this image is cropped.', 'prothom-alo' ),
+					'xLabel'          => __( 'Horizontal (X)', 'prothom-alo' ),
+					'yLabel'          => __( 'Vertical (Y)', 'prothom-alo' ),
+					'saveButtonLabel' => __( 'Save Focus Point', 'prothom-alo' ),
+					'resetLabel'      => __( 'Center (50%, 50%)', 'prothom-alo' ),
+					'savingText'      => __( 'Saving…', 'prothom-alo' ),
+					'savedText'       => __( 'Focus point saved.', 'prothom-alo' ),
+					'errorText'       => __( 'Could not save focus point.', 'prothom-alo' ),
 				)
 			);
 		}

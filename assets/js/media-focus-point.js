@@ -4,12 +4,16 @@
 	var config = window.themeMediaFocusConfig || {};
 	var AJAX_URL = config.ajaxUrl || window.ajaxurl || '/wp-admin/admin-ajax.php';
 	var NONCE = config.nonce || '';
-	var LABEL = config.label || 'Focus Point';
-	var HELP_TEXT = config.helpText || 'Click or drag on the image to set the crop focus point.';
-	var RESET_LABEL = config.resetLabel || 'Center';
+	var BTN_LABEL = config.buttonLabel || 'Focus Point';
+	var PANEL_TITLE = config.panelTitle || 'Focus Point';
+	var HELP_TEXT = config.helpText || 'Click or drag directly on the image preview to set the focal point used whenever this image is cropped.';
+	var X_LABEL = config.xLabel || 'Horizontal (X)';
+	var Y_LABEL = config.yLabel || 'Vertical (Y)';
+	var SAVE_BTN_LABEL = config.saveButtonLabel || 'Save Focus Point';
+	var RESET_LABEL = config.resetLabel || 'Center (50%, 50%)';
 	var SAVING_TEXT = config.savingText || 'Saving\u2026';
-	var SAVED_TEXT = config.savedText || 'Saved';
-	var ERROR_TEXT = config.errorText || 'Save failed';
+	var SAVED_TEXT = config.savedText || 'Focus point saved.';
+	var ERROR_TEXT = config.errorText || 'Could not save focus point.';
 
 	var focusCache = {};
 
@@ -31,79 +35,36 @@
 		return Number.isInteger( c ) ? String( c ) : c.toFixed( 1 );
 	}
 
-	function isCentered( x, y ) {
-		return Math.abs( x - 50 ) < 0.1 && Math.abs( y - 50 ) < 0.1;
+	function coordsEqual( ax, ay, bx, by ) {
+		return Math.abs( ax - bx ) < 0.05 && Math.abs( ay - by ) < 0.05;
 	}
 
-	function isImageModel( model ) {
-		if ( ! model || typeof model.get !== 'function' ) {
-			return false;
+	function getMediaAttachmentModel( attachmentId ) {
+		if ( wp && wp.media && wp.media.model && wp.media.model.Attachment && typeof wp.media.model.Attachment.get === 'function' ) {
+			return wp.media.model.Attachment.get( attachmentId );
 		}
-		if ( model.get( 'themeIsSvg' ) ) {
-			return false;
-		}
-		var mime = String( model.get( 'mime' ) || '' );
-		if ( 'image/svg+xml' === mime ) {
-			return false;
-		}
-		var type = model.get( 'type' );
-		return 'image' === type || 0 === mime.indexOf( 'image/' );
+		return null;
 	}
 
-	function resolveModelPreviewUrl( model ) {
-		if ( ! model || typeof model.get !== 'function' ) {
-			return '';
-		}
-		var sizes = model.get( 'sizes' );
-		if ( sizes ) {
-			if ( sizes.large && sizes.large.url ) {
-				return sizes.large.url;
-			}
-			if ( sizes.medium && sizes.medium.url ) {
-				return sizes.medium.url;
-			}
-			if ( sizes.full && sizes.full.url ) {
-				return sizes.full.url;
-			}
-		}
-		return String( model.get( 'url' ) || '' );
-	}
-
-	function saveFocusViaAjax( attachmentId, x, y ) {
-		var body = new URLSearchParams();
-		body.set( 'action', 'save_theme_media_focus' );
-		body.set( 'nonce', NONCE );
-		body.set( 'attachment_id', String( attachmentId ) );
-		body.set( 'focus_x', String( clampCoord( x ) ) );
-		body.set( 'focus_y', String( clampCoord( y ) ) );
-
-		return window.fetch( AJAX_URL, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-			},
-			body: body.toString(),
-		} ).then( function ( resp ) {
-			return resp.json();
-		} ).then( function ( json ) {
-			if ( ! json || ! json.success || ! json.data ) {
-				throw new Error( ( json && json.data && json.data.message ) || ERROR_TEXT );
-			}
-			focusCache[ String( attachmentId ) ] = {
-				focusX: clampCoord( json.data.focusX ),
-				focusY: clampCoord( json.data.focusY ),
-				isSvg: false,
-				previewUrl: ( focusCache[ String( attachmentId ) ] && focusCache[ String( attachmentId ) ].previewUrl ) || '',
-			};
-			return json.data;
-		} );
-	}
-
-	function fetchFocusViaAjax( attachmentId ) {
+	function fetchFocusPoint( attachmentId ) {
 		var key = String( attachmentId );
-		if ( focusCache[ key ] && focusCache[ key ].previewUrl ) {
+		if ( focusCache[ key ] ) {
 			return Promise.resolve( focusCache[ key ] );
+		}
+
+		var model = getMediaAttachmentModel( attachmentId );
+		if ( model && typeof model.get === 'function' ) {
+			var mx = model.get( 'themeFocusX' );
+			var my = model.get( 'themeFocusY' );
+			if ( undefined !== mx && undefined !== my ) {
+				var cached = {
+					focusX: clampCoord( mx ),
+					focusY: clampCoord( my ),
+					isSvg: Boolean( model.get( 'themeIsSvg' ) ),
+				};
+				focusCache[ key ] = cached;
+				return Promise.resolve( cached );
+			}
 		}
 
 		var url = new URL( AJAX_URL, window.location.origin );
@@ -124,230 +85,381 @@
 				focusX: clampCoord( json.data.focusX ),
 				focusY: clampCoord( json.data.focusY ),
 				isSvg: Boolean( json.data.isSvg ),
-				previewUrl: String( json.data.previewUrl || '' ),
 			};
 			focusCache[ key ] = entry;
 			return entry;
 		} );
 	}
 
-	function buildFocusPickerElement( opts ) {
+	function saveFocusPoint( attachmentId, x, y ) {
+		var body = new URLSearchParams();
+		body.set( 'action', 'save_theme_media_focus' );
+		body.set( 'nonce', NONCE );
+		body.set( 'attachment_id', String( attachmentId ) );
+		body.set( 'focus_x', String( clampCoord( x ) ) );
+		body.set( 'focus_y', String( clampCoord( y ) ) );
+
+		return window.fetch( AJAX_URL, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+			},
+			body: body.toString(),
+		} ).then( function ( resp ) {
+			return resp.json();
+		} ).then( function ( json ) {
+			if ( ! json || ! json.success || ! json.data ) {
+				throw new Error( ( json && json.data && json.data.message ) || ERROR_TEXT );
+			}
+
+			var savedX = clampCoord( json.data.focusX );
+			var savedY = clampCoord( json.data.focusY );
+			focusCache[ String( attachmentId ) ] = {
+				focusX: savedX,
+				focusY: savedY,
+				isSvg: false,
+			};
+
+			var model = getMediaAttachmentModel( attachmentId );
+			if ( model && typeof model.set === 'function' ) {
+				model.set( { themeFocusX: savedX, themeFocusY: savedY }, { silent: true } );
+				if ( json.data.thumbnailUrl ) {
+					var sizes = Object.assign( {}, model.get( 'sizes' ) || {} );
+					if ( sizes.thumbnail ) {
+						sizes.thumbnail = Object.assign( {}, sizes.thumbnail, { url: json.data.thumbnailUrl } );
+						model.set( 'sizes', sizes );
+					}
+				}
+			}
+
+			return json.data;
+		} );
+	}
+
+	function createFocusButtonIcon() {
+		var ns = 'http://www.w3.org/2000/svg';
+		var svg = document.createElementNS( ns, 'svg' );
+		svg.setAttribute( 'class', 'theme-imgedit-focus-btn-icon' );
+		svg.setAttribute( 'viewBox', '0 0 20 20' );
+		svg.setAttribute( 'width', '16' );
+		svg.setAttribute( 'height', '16' );
+		svg.setAttribute( 'aria-hidden', 'true' );
+		svg.setAttribute( 'focusable', 'false' );
+
+		var ring = document.createElementNS( ns, 'circle' );
+		ring.setAttribute( 'cx', '10' );
+		ring.setAttribute( 'cy', '10' );
+		ring.setAttribute( 'r', '5.8' );
+		ring.setAttribute( 'fill', 'none' );
+		ring.setAttribute( 'stroke', 'currentColor' );
+		ring.setAttribute( 'stroke-width', '1.6' );
+
+		var dot = document.createElementNS( ns, 'circle' );
+		dot.setAttribute( 'cx', '10' );
+		dot.setAttribute( 'cy', '10' );
+		dot.setAttribute( 'r', '2' );
+		dot.setAttribute( 'fill', 'currentColor' );
+
+		var ticks = document.createElementNS( ns, 'path' );
+		ticks.setAttribute( 'd', 'M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3' );
+		ticks.setAttribute( 'stroke', 'currentColor' );
+		ticks.setAttribute( 'stroke-width', '1.6' );
+		ticks.setAttribute( 'stroke-linecap', 'round' );
+
+		svg.appendChild( ring );
+		svg.appendChild( dot );
+		svg.appendChild( ticks );
+		return svg;
+	}
+
+	function enhanceImageEditPanel( panelEl ) {
+		if ( ! panelEl || '1' === panelEl.dataset.themeFocusInitialized ) {
+			return;
+		}
+
+		var idMatch = /^imgedit-panel-(\d+)$/.exec( panelEl.id || '' );
+		if ( ! idMatch ) {
+			return;
+		}
+
+		var attachmentId = parseInt( idMatch[ 1 ], 10 );
+		if ( ! attachmentId || attachmentId <= 0 ) {
+			return;
+		}
+
+		var menuEl = panelEl.querySelector( '.imgedit-panel-tools .imgedit-menu' );
+		var cropWrapEl = panelEl.querySelector( '#imgedit-crop-' + attachmentId ) || panelEl.querySelector( '.imgedit-crop-wrap' );
+		var previewImgEl = panelEl.querySelector( '#image-preview-' + attachmentId ) || ( cropWrapEl && cropWrapEl.querySelector( 'img' ) );
+		var settingsTarget = panelEl.querySelector( '.imgedit-settings .imgedit-tool-active' ) || panelEl.querySelector( '.imgedit-settings' );
+		var saveEditsBtn = panelEl.querySelector( '.imgedit-submit-btn' );
+		var cancelEditsBtn = panelEl.querySelector( '.imgedit-cancel-btn' );
+		var historyInput = document.getElementById( 'imgedit-history-' + attachmentId );
+		var nonceInput = document.getElementById( 'imgedit-nonce-' + attachmentId );
+
+		if ( ! menuEl || ! cropWrapEl || ! previewImgEl || ! settingsTarget ) {
+			return;
+		}
+
+		panelEl.dataset.themeFocusInitialized = '1';
+		cropWrapEl.classList.add( 'theme-focus-crop-host' );
+
 		var state = {
-			attachmentId: Number( opts.attachmentId || 0 ),
-			previewUrl: String( opts.previewUrl || '' ),
-			x: clampCoord( undefined !== opts.x ? opts.x : 50 ),
-			y: clampCoord( undefined !== opts.y ? opts.y : 50 ),
+			active: false,
 			dragging: false,
-			saveTimer: null,
+			saving: false,
+			savedX: 50,
+			savedY: 50,
+			x: 50,
+			y: 50,
 			statusTimer: null,
 		};
 
-		var root = document.createElement( 'div' );
-		root.className = 'theme-focus-picker';
-		root.dataset.attachmentId = String( state.attachmentId );
+		/* 1. Toolbar Button inside .imgedit-menu */
+		var groupDomId = 'imgedit-focus-group-' + attachmentId;
+		var focusBtn = document.createElement( 'button' );
+		focusBtn.type = 'button';
+		focusBtn.className = 'imgedit-focus button';
+		focusBtn.setAttribute( 'aria-expanded', 'false' );
+		focusBtn.setAttribute( 'aria-controls', groupDomId );
+		focusBtn.appendChild( createFocusButtonIcon() );
+		var btnText = document.createElement( 'span' );
+		btnText.textContent = BTN_LABEL;
+		focusBtn.appendChild( btnText );
+		menuEl.appendChild( focusBtn );
 
-		var canvasBox = document.createElement( 'div' );
-		canvasBox.className = 'theme-focus-canvas-box';
+		/* 2. Direct Overlay over #image-preview-<ID> */
+		var overlay = document.createElement( 'div' );
+		overlay.className = 'theme-imgedit-focus-overlay';
+		overlay.hidden = true;
 
-		var stage = document.createElement( 'div' );
-		stage.className = 'theme-focus-stage';
+		var gridEl = document.createElement( 'div' );
+		gridEl.className = 'theme-imgedit-focus-grid';
 
-		var previewImg = document.createElement( 'img' );
-		previewImg.className = 'theme-focus-preview-img';
-		previewImg.alt = '';
-		previewImg.draggable = false;
-		if ( state.previewUrl ) {
-			previewImg.src = state.previewUrl;
-		}
+		var lineXEl = document.createElement( 'div' );
+		lineXEl.className = 'theme-imgedit-focus-line-x';
 
-		var grid = document.createElement( 'div' );
-		grid.className = 'theme-focus-grid';
+		var lineYEl = document.createElement( 'div' );
+		lineYEl.className = 'theme-imgedit-focus-line-y';
 
-		var lineX = document.createElement( 'div' );
-		lineX.className = 'theme-focus-line-x';
+		var pinEl = document.createElement( 'div' );
+		pinEl.className = 'theme-imgedit-focus-pin';
 
-		var lineY = document.createElement( 'div' );
-		lineY.className = 'theme-focus-line-y';
+		overlay.appendChild( gridEl );
+		overlay.appendChild( lineXEl );
+		overlay.appendChild( lineYEl );
+		overlay.appendChild( pinEl );
+		cropWrapEl.appendChild( overlay );
 
-		var pin = document.createElement( 'div' );
-		pin.className = 'theme-focus-pin';
+		/* 3. Settings Panel inside .imgedit-settings */
+		var groupEl = document.createElement( 'div' );
+		groupEl.id = groupDomId;
+		groupEl.className = 'imgedit-group theme-imgedit-focus-group';
+		groupEl.tabIndex = -1;
 
-		stage.appendChild( previewImg );
-		stage.appendChild( grid );
-		stage.appendChild( lineX );
-		stage.appendChild( lineY );
-		stage.appendChild( pin );
-		canvasBox.appendChild( stage );
+		var groupTop = document.createElement( 'div' );
+		groupTop.className = 'imgedit-group-top';
 
-		var controlsRow = document.createElement( 'div' );
-		controlsRow.className = 'theme-focus-controls-row';
+		var heading = document.createElement( 'h2' );
+		heading.textContent = PANEL_TITLE;
 
-		function makeCoordGroup( axisLabel ) {
-			var grp = document.createElement( 'div' );
-			grp.className = 'theme-focus-coord-group';
-			var lbl = document.createElement( 'span' );
-			lbl.className = 'theme-focus-coord-label';
-			lbl.textContent = axisLabel;
+		var helpP = document.createElement( 'p' );
+		helpP.className = 'theme-imgedit-focus-help';
+		helpP.textContent = HELP_TEXT;
+
+		var fieldsGrid = document.createElement( 'div' );
+		fieldsGrid.className = 'theme-imgedit-focus-fields';
+
+		function createCoordField( idSuffix, labelText ) {
+			var wrap = document.createElement( 'div' );
+			wrap.className = 'theme-imgedit-focus-field';
+			var inputId = 'theme-imgedit-focus-' + idSuffix + '-' + attachmentId;
+			var lbl = document.createElement( 'label' );
+			lbl.setAttribute( 'for', inputId );
+			lbl.textContent = labelText;
+
+			var inpWrap = document.createElement( 'div' );
+			inpWrap.className = 'theme-imgedit-input-wrap';
+
 			var inp = document.createElement( 'input' );
 			inp.type = 'number';
-			inp.setAttribute( 'aria-label', axisLabel + ' (%)' );
-			inp.className = 'theme-focus-coord-input theme-focus-input-' + axisLabel.toLowerCase();
+			inp.id = inputId;
+			inp.className = 'theme-imgedit-input-' + idSuffix;
 			inp.min = '0';
 			inp.max = '100';
 			inp.step = '0.5';
-			var pct = document.createElement( 'span' );
-			pct.className = 'theme-focus-coord-unit';
-			pct.textContent = '%';
-			grp.appendChild( lbl );
-			grp.appendChild( inp );
-			grp.appendChild( pct );
-			return { group: grp, input: inp };
+			inp.value = '50';
+
+			var unit = document.createElement( 'span' );
+			unit.textContent = '%';
+
+			inpWrap.appendChild( inp );
+			inpWrap.appendChild( unit );
+			wrap.appendChild( lbl );
+			wrap.appendChild( inpWrap );
+			return { wrap: wrap, input: inp };
 		}
 
-		var xCtrl = makeCoordGroup( 'X' );
-		var yCtrl = makeCoordGroup( 'Y' );
+		var xField = createCoordField( 'x', X_LABEL );
+		var yField = createCoordField( 'y', Y_LABEL );
+		fieldsGrid.appendChild( xField.wrap );
+		fieldsGrid.appendChild( yField.wrap );
 
-		var resetBtn = document.createElement( 'button' );
-		resetBtn.type = 'button';
-		resetBtn.className = 'theme-focus-reset-btn';
-		resetBtn.textContent = RESET_LABEL;
+		var actionsWrap = document.createElement( 'div' );
+		actionsWrap.className = 'imgedit-submit theme-imgedit-focus-actions';
 
-		var thumbWrap = document.createElement( 'div' );
-		thumbWrap.className = 'theme-focus-thumb-preview-wrap';
-		thumbWrap.title = '1:1 crop preview';
+		var saveFocusBtn = document.createElement( 'button' );
+		saveFocusBtn.type = 'button';
+		saveFocusBtn.className = 'button button-primary theme-imgedit-save-focus-btn';
+		saveFocusBtn.textContent = SAVE_BTN_LABEL;
 
-		var thumbLabel = document.createElement( 'span' );
-		thumbLabel.className = 'theme-focus-thumb-label';
-		thumbLabel.textContent = '1:1';
+		var resetFocusBtn = document.createElement( 'button' );
+		resetFocusBtn.type = 'button';
+		resetFocusBtn.className = 'button theme-imgedit-reset-focus-btn';
+		resetFocusBtn.textContent = RESET_LABEL;
 
-		var thumbBox = document.createElement( 'div' );
-		thumbBox.className = 'theme-focus-thumb-box';
+		actionsWrap.appendChild( saveFocusBtn );
+		actionsWrap.appendChild( resetFocusBtn );
 
-		var thumbImg = document.createElement( 'img' );
-		thumbImg.className = 'theme-focus-thumb-img';
-		thumbImg.alt = '';
-		if ( state.previewUrl ) {
-			thumbImg.src = state.previewUrl;
+		var statusEl = document.createElement( 'p' );
+		statusEl.className = 'theme-imgedit-focus-status';
+		statusEl.setAttribute( 'aria-live', 'polite' );
+
+		groupTop.appendChild( heading );
+		groupTop.appendChild( helpP );
+		groupTop.appendChild( fieldsGrid );
+		groupTop.appendChild( actionsWrap );
+		groupTop.appendChild( statusEl );
+		groupEl.appendChild( groupTop );
+		settingsTarget.appendChild( groupEl );
+
+		function hasRasterHistory() {
+			var raw = historyInput ? String( historyInput.value || '' ).trim() : '';
+			return '' !== raw && '[]' !== raw;
 		}
-		thumbBox.appendChild( thumbImg );
-		thumbWrap.appendChild( thumbLabel );
-		thumbWrap.appendChild( thumbBox );
 
-		controlsRow.appendChild( xCtrl.group );
-		controlsRow.appendChild( yCtrl.group );
-		controlsRow.appendChild( resetBtn );
-		controlsRow.appendChild( thumbWrap );
+		function isDirty() {
+			return ! coordsEqual( state.x, state.y, state.savedX, state.savedY );
+		}
 
-		var metaRow = document.createElement( 'div' );
-		metaRow.className = 'theme-focus-meta-row';
-
-		var helpEl = document.createElement( 'p' );
-		helpEl.className = 'theme-focus-help';
-		helpEl.textContent = HELP_TEXT;
-
-		var statusEl = document.createElement( 'span' );
-		statusEl.className = 'theme-focus-status';
-
-		metaRow.appendChild( helpEl );
-		metaRow.appendChild( statusEl );
-
-		root.appendChild( canvasBox );
-		root.appendChild( controlsRow );
-		root.appendChild( metaRow );
-
-		function setStatus( text, mode ) {
+		function setStatus( msg, mode ) {
 			if ( state.statusTimer ) {
 				window.clearTimeout( state.statusTimer );
 				state.statusTimer = null;
 			}
-			statusEl.textContent = text || '';
+			statusEl.textContent = msg || '';
 			statusEl.classList.remove( 'is-saving', 'is-error' );
 			if ( mode ) {
 				statusEl.classList.add( mode );
 			}
-			if ( text && ! mode ) {
+			if ( msg && ! mode ) {
 				state.statusTimer = window.setTimeout( function () {
 					statusEl.textContent = '';
-				}, 2200 );
+				}, 2600 );
 			}
 		}
 
-		function computeSquarePreviewObjectPosition() {
-			var nw = previewImg.naturalWidth || 0;
-			var nh = previewImg.naturalHeight || 0;
-			if ( nw <= 0 || nh <= 0 || nw === nh ) {
-				return state.x + '% ' + state.y + '%';
-			}
-			if ( nw > nh ) {
-				var cropW = nh;
-				var overW = nw - cropW;
-				var sx = Math.max( 0, Math.min( overW, ( state.x / 100 ) * nw - cropW / 2 ) );
-				return ( ( sx / overW ) * 100 ).toFixed( 2 ) + '% 50%';
-			}
-			var cropH = nw;
-			var overH = nh - cropH;
-			var sy = Math.max( 0, Math.min( overH, ( state.y / 100 ) * nh - cropH / 2 ) );
-			return '50% ' + ( ( sy / overH ) * 100 ).toFixed( 2 ) + '%';
-		}
-
-		previewImg.addEventListener( 'load', function () {
-			thumbImg.style.objectPosition = computeSquarePreviewObjectPosition();
-		} );
-
-		function syncVisuals( skipActiveInputs ) {
-			var xPct = state.x + '%';
-			var yPct = state.y + '%';
-			pin.style.left = xPct;
-			pin.style.top = yPct;
-			lineX.style.left = xPct;
-			lineY.style.top = yPct;
-			thumbImg.style.objectPosition = computeSquarePreviewObjectPosition();
-			resetBtn.disabled = isCentered( state.x, state.y );
-
-			if ( ! skipActiveInputs || document.activeElement !== xCtrl.input ) {
-				xCtrl.input.value = formatCoord( state.x );
-			}
-			if ( ! skipActiveInputs || document.activeElement !== yCtrl.input ) {
-				yCtrl.input.value = formatCoord( state.y );
-			}
-
-			if ( typeof opts.onLocalChange === 'function' ) {
-				opts.onLocalChange( state.x, state.y );
-			}
-		}
-
-		function scheduleSave( immediate ) {
-			if ( state.attachmentId <= 0 ) {
+		function syncOverlayBounds() {
+			if ( ! previewImgEl || ! previewImgEl.offsetWidth || ! previewImgEl.offsetHeight ) {
 				return;
 			}
-			if ( state.saveTimer ) {
-				window.clearTimeout( state.saveTimer );
-				state.saveTimer = null;
+			overlay.style.left = previewImgEl.offsetLeft + 'px';
+			overlay.style.top = previewImgEl.offsetTop + 'px';
+			overlay.style.width = previewImgEl.offsetWidth + 'px';
+			overlay.style.height = previewImgEl.offsetHeight + 'px';
+		}
+
+		function syncUi( skipActiveInput ) {
+			var xPct = state.x + '%';
+			var yPct = state.y + '%';
+			pinEl.style.left = xPct;
+			pinEl.style.top = yPct;
+			lineXEl.style.left = xPct;
+			lineYEl.style.top = yPct;
+
+			if ( ! skipActiveInput || document.activeElement !== xField.input ) {
+				xField.input.value = formatCoord( state.x );
+			}
+			if ( ! skipActiveInput || document.activeElement !== yField.input ) {
+				yField.input.value = formatCoord( state.y );
 			}
 
-			var runSave = function () {
-				setStatus( SAVING_TEXT, 'is-saving' );
-				saveFocusViaAjax( state.attachmentId, state.x, state.y )
-					.then( function ( data ) {
-						setStatus( SAVED_TEXT, '' );
-						if ( typeof opts.onSaved === 'function' ) {
-							opts.onSaved( data );
-						}
-					} )
-					.catch( function () {
-						setStatus( ERROR_TEXT, 'is-error' );
-					} );
-			};
+			resetFocusBtn.disabled = state.saving || coordsEqual( state.x, state.y, 50, 50 );
+			saveFocusBtn.disabled = state.saving || ! isDirty();
 
-			if ( immediate ) {
-				runSave();
-			} else {
-				state.saveTimer = window.setTimeout( runSave, 260 );
+			if ( saveEditsBtn && ! state.saving ) {
+				if ( isDirty() ) {
+					saveEditsBtn.disabled = false;
+					saveEditsBtn.removeAttribute( 'disabled' );
+				} else if ( ! hasRasterHistory() ) {
+					saveEditsBtn.disabled = true;
+					saveEditsBtn.setAttribute( 'disabled', 'disabled' );
+				}
 			}
 		}
 
-		function updateFromPointerEvent( evt ) {
-			var rect = stage.getBoundingClientRect();
+		function collapseNativeImageEditTools() {
+			if ( window.imageEdit && window.imageEdit.iasapi && typeof window.imageEdit.iasapi.cancelSelection === 'function' ) {
+				try {
+					window.imageEdit.iasapi.cancelSelection();
+				} catch ( _e ) {}
+			}
+
+			var otherButtons = menuEl.querySelectorAll( 'button:not(.imgedit-focus)' );
+			for ( var i = 0; i < otherButtons.length; i++ ) {
+				if ( 'true' === otherButtons[ i ].getAttribute( 'aria-expanded' ) ) {
+					otherButtons[ i ].setAttribute( 'aria-expanded', 'false' );
+				}
+			}
+
+			var otherGroups = settingsTarget.querySelectorAll( '.imgedit-group:not(.theme-imgedit-focus-group)' );
+			for ( var j = 0; j < otherGroups.length; j++ ) {
+				otherGroups[ j ].classList.remove( 'imgedit-panel-active' );
+			}
+		}
+
+		function setFocusMode( nextActive ) {
+			state.active = Boolean( nextActive );
+			focusBtn.setAttribute( 'aria-expanded', state.active ? 'true' : 'false' );
+			overlay.hidden = ! state.active;
+			if ( state.active ) {
+				collapseNativeImageEditTools();
+				groupEl.classList.add( 'imgedit-panel-active' );
+				syncOverlayBounds();
+				syncUi( false );
+			} else {
+				groupEl.classList.remove( 'imgedit-panel-active' );
+			}
+		}
+
+		focusBtn.addEventListener( 'click', function ( evt ) {
+			evt.preventDefault();
+			setFocusMode( ! state.active );
+		} );
+
+		/* Deactivate Focus Point mode automatically when user clicks Crop, Scale, or Image Rotation */
+		menuEl.addEventListener( 'click', function ( evt ) {
+			var clickedBtn = evt.target && evt.target.closest ? evt.target.closest( 'button' ) : null;
+			if ( clickedBtn && clickedBtn !== focusBtn && state.active ) {
+				setFocusMode( false );
+			}
+		}, true );
+
+		previewImgEl.addEventListener( 'load', function () {
+			syncOverlayBounds();
+		} );
+
+		if ( 'undefined' !== typeof ResizeObserver ) {
+			var ro = new ResizeObserver( function () {
+				if ( state.active ) {
+					syncOverlayBounds();
+				}
+			} );
+			ro.observe( previewImgEl );
+		}
+
+		function updateFromPointer( evt ) {
+			var rect = previewImgEl.getBoundingClientRect();
 			if ( ! rect.width || ! rect.height ) {
 				return;
 			}
@@ -355,436 +467,184 @@
 			var relY = ( ( evt.clientY - rect.top ) / rect.height ) * 100;
 			state.x = clampCoord( relX );
 			state.y = clampCoord( relY );
-			syncVisuals( false );
+			syncUi( false );
 		}
 
-		stage.addEventListener( 'pointerdown', function ( evt ) {
+		overlay.addEventListener( 'pointerdown', function ( evt ) {
 			if ( 0 !== evt.button && undefined !== evt.button ) {
 				return;
 			}
 			evt.preventDefault();
 			state.dragging = true;
-			stage.classList.add( 'is-dragging' );
-			if ( stage.setPointerCapture && undefined !== evt.pointerId ) {
+			overlay.classList.add( 'is-dragging' );
+			if ( overlay.setPointerCapture && undefined !== evt.pointerId ) {
 				try {
-					stage.setPointerCapture( evt.pointerId );
-				} catch ( _err ) {}
+					overlay.setPointerCapture( evt.pointerId );
+				} catch ( _e ) {}
 			}
-			updateFromPointerEvent( evt );
+			updateFromPointer( evt );
 		} );
 
-		stage.addEventListener( 'pointermove', function ( evt ) {
+		overlay.addEventListener( 'pointermove', function ( evt ) {
 			if ( ! state.dragging ) {
 				return;
 			}
 			evt.preventDefault();
-			updateFromPointerEvent( evt );
+			updateFromPointer( evt );
 		} );
 
-		function finishPointerDrag( evt ) {
+		function endPointerDrag( evt ) {
 			if ( ! state.dragging ) {
 				return;
 			}
 			state.dragging = false;
-			stage.classList.remove( 'is-dragging' );
-			if ( stage.releasePointerCapture && evt && undefined !== evt.pointerId ) {
+			overlay.classList.remove( 'is-dragging' );
+			if ( overlay.releasePointerCapture && evt && undefined !== evt.pointerId ) {
 				try {
-					stage.releasePointerCapture( evt.pointerId );
-				} catch ( _err ) {}
+					overlay.releasePointerCapture( evt.pointerId );
+				} catch ( _e ) {}
 			}
-			scheduleSave( true );
 		}
 
-		stage.addEventListener( 'pointerup', finishPointerDrag );
-		stage.addEventListener( 'pointercancel', finishPointerDrag );
+		overlay.addEventListener( 'pointerup', endPointerDrag );
+		overlay.addEventListener( 'pointercancel', endPointerDrag );
 
-		xCtrl.input.addEventListener( 'input', function () {
-			state.x = clampCoord( xCtrl.input.value );
-			syncVisuals( true );
-			scheduleSave( false );
+		xField.input.addEventListener( 'input', function () {
+			state.x = clampCoord( xField.input.value );
+			syncUi( true );
+		} );
+		xField.input.addEventListener( 'change', function () {
+			state.x = clampCoord( xField.input.value );
+			syncUi( false );
 		} );
 
-		yCtrl.input.addEventListener( 'input', function () {
-			state.y = clampCoord( yCtrl.input.value );
-			syncVisuals( true );
-			scheduleSave( false );
+		yField.input.addEventListener( 'input', function () {
+			state.y = clampCoord( yField.input.value );
+			syncUi( true );
+		} );
+		yField.input.addEventListener( 'change', function () {
+			state.y = clampCoord( yField.input.value );
+			syncUi( false );
 		} );
 
-		xCtrl.input.addEventListener( 'change', function () {
-			state.x = clampCoord( xCtrl.input.value );
-			syncVisuals( false );
-			scheduleSave( true );
+		function runSaveFocus( closeAfterSave ) {
+			if ( state.saving ) {
+				return Promise.resolve();
+			}
+			state.saving = true;
+			setStatus( SAVING_TEXT, 'is-saving' );
+			syncUi( false );
+
+			return saveFocusPoint( attachmentId, state.x, state.y )
+				.then( function ( data ) {
+					state.saving = false;
+					state.savedX = clampCoord( data.focusX );
+					state.savedY = clampCoord( data.focusY );
+					state.x = state.savedX;
+					state.y = state.savedY;
+					setStatus( SAVED_TEXT, '' );
+					syncUi( false );
+
+					if ( closeAfterSave ) {
+						if ( cancelEditsBtn ) {
+							cancelEditsBtn.click();
+						} else if ( window.imageEdit && typeof window.imageEdit.close === 'function' ) {
+							window.imageEdit.close( attachmentId, 1 );
+						}
+					}
+				} )
+				.catch( function () {
+					state.saving = false;
+					setStatus( ERROR_TEXT, 'is-error' );
+					syncUi( false );
+				} );
+		}
+
+		saveFocusBtn.addEventListener( 'click', function ( evt ) {
+			evt.preventDefault();
+			runSaveFocus( false );
 		} );
 
-		yCtrl.input.addEventListener( 'change', function () {
-			state.y = clampCoord( yCtrl.input.value );
-			syncVisuals( false );
-			scheduleSave( true );
-		} );
-
-		resetBtn.addEventListener( 'click', function ( evt ) {
+		resetFocusBtn.addEventListener( 'click', function ( evt ) {
 			evt.preventDefault();
 			state.x = 50;
 			state.y = 50;
-			syncVisuals( false );
-			scheduleSave( true );
+			syncUi( false );
+			runSaveFocus( false );
 		} );
 
-		syncVisuals( false );
-
-		return {
-			el: root,
-			updateAttachment: function ( nextId, nextUrl, nextX, nextY ) {
-				state.attachmentId = Number( nextId || 0 );
-				root.dataset.attachmentId = String( state.attachmentId );
-				if ( nextUrl && nextUrl !== state.previewUrl ) {
-					state.previewUrl = nextUrl;
-					previewImg.src = nextUrl;
-					thumbImg.src = nextUrl;
-				}
-				state.x = clampCoord( nextX );
-				state.y = clampCoord( nextY );
-				setStatus( '', '' );
-				syncVisuals( false );
-			},
-		};
-	}
-
-	/* =========================================================
-	   1. Media Modal Views (Attachment.Details & TwoColumn)
-	   ========================================================= */
-	function getMediaScopeRoot( container ) {
-		if ( ! container || ! container.closest ) {
-			return container;
-		}
-		return container.closest( '.media-sidebar' ) || container.closest( '.attachment-details' ) || container;
-	}
-
-	function syncMediaCompatHiddenInputs( scope, x, y ) {
-		if ( ! scope ) {
-			return;
-		}
-		var inpX = scope.querySelector( '.compat-field-theme_media_focus .theme-focus-compat-x' );
-		var inpY = scope.querySelector( '.compat-field-theme_media_focus .theme-focus-compat-y' );
-		if ( inpX ) {
-			inpX.value = x.toFixed( 2 );
-		}
-		if ( inpY ) {
-			inpY.value = y.toFixed( 2 );
-		}
-	}
-
-	function resolveInitialMediaCoords( scope, model ) {
-		if ( model && typeof model.get === 'function' ) {
-			var mx = model.get( 'themeFocusX' );
-			var my = model.get( 'themeFocusY' );
-			if ( undefined !== mx && undefined !== my ) {
-				return { x: clampCoord( mx ), y: clampCoord( my ) };
-			}
-		}
-		if ( scope ) {
-			var inpX = scope.querySelector( '.compat-field-theme_media_focus .theme-focus-compat-x' );
-			var inpY = scope.querySelector( '.compat-field-theme_media_focus .theme-focus-compat-y' );
-			if ( inpX && inpY ) {
-				return { x: clampCoord( inpX.value ), y: clampCoord( inpY.value ) };
-			}
-		}
-		return { x: 50, y: 50 };
-	}
-
-	function mountFocusInMediaDetails( container, model ) {
-		if ( ! container ) {
-			return;
-		}
-
-		var scope = getMediaScopeRoot( container );
-		if ( ! isImageModel( model ) ) {
-			if ( scope && scope.classList ) {
-				scope.classList.remove( 'theme-media-focus-enhanced' );
-			}
-			var stale = container.querySelector( '.theme-media-focus-setting' );
-			if ( stale && stale.parentNode ) {
-				stale.parentNode.removeChild( stale );
-			}
-			return;
-		}
-
-		var anchor = container.querySelector( '.theme-media-source-setting' )
-			|| container.querySelector( '[data-setting="description"]' )
-			|| container.querySelector( '[data-setting="caption"]' )
-			|| container.querySelector( '[data-setting="alt"]' );
-
-		if ( ! anchor || ! anchor.parentNode ) {
-			return;
-		}
-
-		if ( scope && scope.classList ) {
-			scope.classList.add( 'theme-media-focus-enhanced' );
-		}
-
-		var attachmentId = Number( model.get( 'id' ) || 0 );
-		var previewUrl = resolveModelPreviewUrl( model );
-		var coords = resolveInitialMediaCoords( scope, model );
-
-		var existingSetting = container.querySelector( '.theme-media-focus-setting' );
-		if ( existingSetting && existingSetting.__focusWidget ) {
-			if ( Number( existingSetting.dataset.attachmentId || 0 ) !== attachmentId ) {
-				existingSetting.dataset.attachmentId = String( attachmentId );
-				existingSetting.__focusWidget.updateAttachment( attachmentId, previewUrl, coords.x, coords.y );
-			}
-			return;
-		}
-
-		var settingEl = document.createElement( 'div' );
-		settingEl.className = 'setting theme-media-focus-setting';
-		settingEl.dataset.attachmentId = String( attachmentId );
-
-		var labelEl = document.createElement( 'span' );
-		labelEl.className = 'name';
-		labelEl.textContent = LABEL;
-
-		var widget = buildFocusPickerElement( {
-			attachmentId: attachmentId,
-			previewUrl: previewUrl,
-			x: coords.x,
-			y: coords.y,
-			onLocalChange: function ( nx, ny ) {
-				model.set( { themeFocusX: nx, themeFocusY: ny }, { silent: true } );
-				syncMediaCompatHiddenInputs( scope, nx, ny );
-			},
-			onSaved: function ( data ) {
-				model.set( {
-					themeFocusX: clampCoord( data.focusX ),
-					themeFocusY: clampCoord( data.focusY ),
-				}, { silent: true } );
-				if ( data.thumbnailUrl ) {
-					var sizes = Object.assign( {}, model.get( 'sizes' ) || {} );
-					if ( sizes.thumbnail ) {
-						sizes.thumbnail = Object.assign( {}, sizes.thumbnail, { url: data.thumbnailUrl } );
-						model.set( 'sizes', sizes );
-					}
-				}
-			},
-		} );
-
-		settingEl.__focusWidget = widget;
-		settingEl.appendChild( labelEl );
-		settingEl.appendChild( widget.el );
-		anchor.parentNode.insertBefore( settingEl, anchor.nextSibling );
-	}
-
-	function patchMediaAttachmentViews() {
-		if ( ! wp || ! wp.media || ! wp.media.view || ! wp.media.view.Attachment ) {
-			return false;
-		}
-
-		var Details = wp.media.view.Attachment.Details;
-		if ( Details && Details.prototype && ! Object.prototype.hasOwnProperty.call( Details.prototype, '__themeFocusPatched' ) ) {
-			var origRender = Details.prototype.render;
-			Details.prototype.render = function () {
-				var res = origRender.apply( this, arguments );
-				mountFocusInMediaDetails( this.el, this.model );
-				return res;
-			};
-			Details.prototype.__themeFocusPatched = true;
-		}
-
-		var TwoCol = Details && Details.TwoColumn;
-		if ( TwoCol && TwoCol.prototype && ! Object.prototype.hasOwnProperty.call( TwoCol.prototype, '__themeFocusPatched' ) ) {
-			var origTwoCol = TwoCol.prototype.render;
-			TwoCol.prototype.render = function () {
-				var res = origTwoCol.apply( this, arguments );
-				mountFocusInMediaDetails( this.el, this.model );
-				return res;
-			};
-			TwoCol.prototype.__themeFocusPatched = true;
-		}
-
-		return true;
-	}
-
-	/* =========================================================
-	   2. Classic Attachment Edit Screen (post.php?post=ID&action=edit)
-	   ========================================================= */
-	function mountClassicAttachmentEditScreen() {
-		var form = document.getElementById( 'post' );
-		if ( ! form ) {
-			return;
-		}
-
-		var compatWrap = form.querySelector( '.compat-field-theme_media_focus .theme-focus-compat-inputs' );
-		if ( ! compatWrap ) {
-			return;
-		}
-
-		form.classList.add( 'theme-media-focus-enhanced' );
-		if ( form.querySelector( '.theme-classic-media-focus-wrap' ) ) {
-			return;
-		}
-
-		var attachmentId = Number( compatWrap.dataset.attachmentId || 0 );
-		var previewUrl = String( compatWrap.dataset.previewUrl || '' );
-		var inpX = compatWrap.querySelector( '.theme-focus-compat-x' );
-		var inpY = compatWrap.querySelector( '.theme-focus-compat-y' );
-		var initX = inpX ? clampCoord( inpX.value ) : 50;
-		var initY = inpY ? clampCoord( inpY.value ) : 50;
-
-		var wrap = document.createElement( 'div' );
-		wrap.className = 'theme-classic-media-focus-wrap';
-
-		var title = document.createElement( 'span' );
-		title.className = 'theme-classic-media-focus-title';
-		title.textContent = LABEL;
-
-		var widget = buildFocusPickerElement( {
-			attachmentId: attachmentId,
-			previewUrl: previewUrl,
-			x: initX,
-			y: initY,
-			onLocalChange: function ( nx, ny ) {
-				if ( inpX ) {
-					inpX.value = nx.toFixed( 2 );
-				}
-				if ( inpY ) {
-					inpY.value = ny.toFixed( 2 );
-				}
-			},
-		} );
-
-		wrap.appendChild( title );
-		wrap.appendChild( widget.el );
-
-		var targetAnchor = form.querySelector( '.theme-classic-media-source-wrap' )
-			|| ( document.getElementById( 'attachment_caption' ) && document.getElementById( 'attachment_caption' ).closest( 'p' ) )
-			|| form.querySelector( '.wp_attachment_details' );
-
-		if ( targetAnchor && targetAnchor.parentNode ) {
-			targetAnchor.parentNode.insertBefore( wrap, targetAnchor.nextSibling );
-		} else {
-			compatWrap.parentNode.appendChild( wrap );
-		}
-	}
-
-	/* =========================================================
-	   3. Gutenberg Block Editor Featured Image Sidebar Panel
-	   ========================================================= */
-	function registerBlockEditorFeaturedImageFocus() {
-		if (
-			! wp ||
-			! wp.hooks ||
-			typeof wp.hooks.addFilter !== 'function' ||
-			! wp.element ||
-			typeof wp.element.createElement !== 'function'
-		) {
-			return;
-		}
-
-		if ( window.__themeFeaturedFocusFilterRegistered ) {
-			return;
-		}
-		window.__themeFeaturedFocusFilterRegistered = true;
-
-		var el = wp.element.createElement;
-		var Fragment = wp.element.Fragment;
-		var useEffect = wp.element.useEffect;
-		var useRef = wp.element.useRef;
-
-		function FeaturedImageFocusMount( props ) {
-			var mediaId = Number( props.featuredImageId || 0 );
-			var hostRef = useRef( null );
-			var widgetRef = useRef( null );
-
-			useEffect( function () {
-				var host = hostRef.current;
-				if ( ! host ) {
+		/* Integrate with top-bar "Save Edits" button when Focus Point has unsaved changes */
+		if ( saveEditsBtn ) {
+			saveEditsBtn.addEventListener( 'click', function ( evt ) {
+				if ( ! isDirty() ) {
 					return;
 				}
+				evt.preventDefault();
+				evt.stopImmediatePropagation();
 
-				if ( mediaId <= 0 ) {
-					host.innerHTML = '';
-					widgetRef.current = null;
-					return;
+				if ( hasRasterHistory() ) {
+					runSaveFocus( false ).then( function () {
+						if ( window.imageEdit && typeof window.imageEdit.save === 'function' && nonceInput ) {
+							window.imageEdit.save( attachmentId, nonceInput.value );
+						}
+					} );
+				} else {
+					runSaveFocus( true );
 				}
-
-				var cancelled = false;
-				fetchFocusViaAjax( mediaId )
-					.then( function ( info ) {
-						if ( cancelled || ! hostRef.current ) {
-							return;
-						}
-						if ( info.isSvg || ! info.previewUrl ) {
-							hostRef.current.innerHTML = '';
-							widgetRef.current = null;
-							return;
-						}
-
-						if ( ! widgetRef.current ) {
-							hostRef.current.innerHTML = '';
-							var panel = document.createElement( 'div' );
-							panel.className = 'theme-editor-featured-focus-panel';
-							var heading = document.createElement( 'span' );
-							heading.className = 'theme-editor-featured-focus-heading';
-							heading.textContent = LABEL;
-							var w = buildFocusPickerElement( {
-								attachmentId: mediaId,
-								previewUrl: info.previewUrl,
-								x: info.focusX,
-								y: info.focusY,
-							} );
-							panel.appendChild( heading );
-							panel.appendChild( w.el );
-							hostRef.current.appendChild( panel );
-							widgetRef.current = w;
-						} else {
-							widgetRef.current.updateAttachment( mediaId, info.previewUrl, info.focusX, info.focusY );
-						}
-					} )
-					.catch( function () {} );
-
-				return function () {
-					cancelled = true;
-				};
-			}, [ mediaId ] );
-
-			if ( mediaId <= 0 ) {
-				return null;
-			}
-
-			return el( 'div', { ref: hostRef, className: 'theme-editor-featured-focus-host' } );
+			}, true );
 		}
 
-		wp.hooks.addFilter(
-			'editor.PostFeaturedImage',
-			'theme/featured-image-focus-point',
-			function ( OriginalComponent ) {
-				return function WrappedPostFeaturedImage( props ) {
-					return el(
-						Fragment,
-						null,
-						el( OriginalComponent, props ),
-						el( FeaturedImageFocusMount, { featuredImageId: props && props.featuredImageId } )
-					);
-				};
-			}
-		);
+		/* Load saved Focus Point coordinates asynchronously */
+		fetchFocusPoint( attachmentId )
+			.then( function ( info ) {
+				if ( info.isSvg ) {
+					focusBtn.style.display = 'none';
+					setFocusMode( false );
+					return;
+				}
+				state.savedX = clampCoord( info.focusX );
+				state.savedY = clampCoord( info.focusY );
+				state.x = state.savedX;
+				state.y = state.savedY;
+				syncUi( false );
+			} )
+			.catch( function () {} );
+
+		syncUi( false );
+	}
+
+	function scanForImageEditPanels( root ) {
+		var scope = root && root.querySelectorAll ? root : document;
+		if ( root && 1 === root.nodeType && root.id && 0 === root.id.indexOf( 'imgedit-panel-' ) ) {
+			enhanceImageEditPanel( root );
+		}
+		var panels = scope.querySelectorAll( '[id^="imgedit-panel-"]' );
+		for ( var i = 0; i < panels.length; i++ ) {
+			enhanceImageEditPanel( panels[ i ] );
+		}
 	}
 
 	function bootstrap() {
-		patchMediaAttachmentViews();
-		mountClassicAttachmentEditScreen();
-		registerBlockEditorFeaturedImageFocus();
+		scanForImageEditPanels( document );
 
 		if ( 'undefined' !== typeof MutationObserver && document.body ) {
-			var obs = new MutationObserver( function () {
-				patchMediaAttachmentViews();
-				mountClassicAttachmentEditScreen();
+			var obs = new MutationObserver( function ( mutations ) {
+				for ( var i = 0; i < mutations.length; i++ ) {
+					var added = mutations[ i ].addedNodes;
+					if ( ! added || ! added.length ) {
+						continue;
+					}
+					for ( var j = 0; j < added.length; j++ ) {
+						var node = added[ j ];
+						if ( node && 1 === node.nodeType ) {
+							scanForImageEditPanels( node );
+						}
+					}
+				}
 			} );
 			obs.observe( document.body, { childList: true, subtree: true } );
 		}
 	}
-
-	patchMediaAttachmentViews();
-	registerBlockEditorFeaturedImageFocus();
 
 	if ( 'loading' === document.readyState ) {
 		document.addEventListener( 'DOMContentLoaded', bootstrap );
