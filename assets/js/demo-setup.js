@@ -119,6 +119,15 @@
 
 	[
 		{
+			dataset: 'header-right',
+			btnId: 'theme-import-header-right-btn',
+			selectId: 'theme-import-header-right-collection',
+			statusId: 'theme-import-header-right-status',
+			logId: 'theme-import-header-right-log',
+			count: config.headerRightCount,
+			titles: config.headerRightTitles,
+		},
+		{
 			dataset: 'lead',
 			btnId: 'theme-import-lead-btn',
 			selectId: 'theme-import-lead-collection',

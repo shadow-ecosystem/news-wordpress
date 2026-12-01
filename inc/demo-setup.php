@@ -974,20 +974,36 @@ if ( ! function_exists( 'render_demo_setup_page' ) ) {
 					}
 				}
 
-				$lead_manifest = get_demo_lead_posts_manifest();
-				$importer_specs = array(
-					array(
-						'key'            => 'lead',
-						'heading'        => __( 'Prothom Alo Lead Section Posts', 'prothom-alo' ),
+				$lead_manifest   = get_demo_lead_posts_manifest();
+				$importer_specs  = array();
+
+				if ( function_exists( 'get_demo_header_right_posts_manifest' ) ) {
+					$header_right_manifest = get_demo_header_right_posts_manifest();
+					$importer_specs[]      = array(
+						'key'            => 'header-right',
+						'heading'        => __( 'Prothom Alo Header Right Posts', 'prothom-alo' ),
 						'description'    => sprintf(
-							__( 'Import all %d current Lead section stories with Shoulder, Title, Full-Sized Featured Image, Image Caption, Source credit, Author, Excerpt, and sync them in display order.', 'prothom-alo' ),
-							count( $lead_manifest )
+							__( 'Import all %d current Header Right stories with Shoulder, Title, Full-Sized Featured Image, Caption, Source, Photo/Video template, and sync them into "Header Pinned" in display order.', 'prothom-alo' ),
+							count( $header_right_manifest )
 						),
-						'select_label'   => __( 'Target Hero Collection:', 'prothom-alo' ),
-						'fallback_opt'   => __( 'Create / Update "Home Lead" Collection', 'prothom-alo' ),
-						'button_label'   => sprintf( __( 'Import All %d Lead Section Posts', 'prothom-alo' ), count( $lead_manifest ) ),
-						'default_col_id' => $default_lead_col_id,
+						'select_label'   => __( 'Target Header Right Collection:', 'prothom-alo' ),
+						'fallback_opt'   => __( 'Create / Update "Header Pinned" Collection', 'prothom-alo' ),
+						'button_label'   => sprintf( __( 'Import All %d Header Right Posts', 'prothom-alo' ), count( $header_right_manifest ) ),
+						'default_col_id' => $find_collection_id( 'header-pinned', 'Header Pinned' ),
+					);
+				}
+
+				$importer_specs[] = array(
+					'key'            => 'lead',
+					'heading'        => __( 'Prothom Alo Lead Section Posts', 'prothom-alo' ),
+					'description'    => sprintf(
+						__( 'Import all %d current Lead section stories with Shoulder, Title, Full-Sized Featured Image, Image Caption, Source credit, Author, Excerpt, and sync them in display order.', 'prothom-alo' ),
+						count( $lead_manifest )
 					),
+					'select_label'   => __( 'Target Hero Collection:', 'prothom-alo' ),
+					'fallback_opt'   => __( 'Create / Update "Home Lead" Collection', 'prothom-alo' ),
+					'button_label'   => sprintf( __( 'Import All %d Lead Section Posts', 'prothom-alo' ), count( $lead_manifest ) ),
+					'default_col_id' => $default_lead_col_id,
 				);
 
 				if ( function_exists( 'get_demo_video_posts_manifest' ) ) {

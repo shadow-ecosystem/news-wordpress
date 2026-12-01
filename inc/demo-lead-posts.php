@@ -114,15 +114,31 @@ if ( ! function_exists( 'get_demo_sports_posts_manifest' ) ) {
 	}
 }
 
+if ( ! function_exists( 'get_demo_header_right_posts_manifest' ) ) {
+	/**
+	 * Load the ordered list of Prothom Alo Header Right story specs from bundled JSON.
+	 *
+	 * @return array<int, array<string, mixed>>
+	 */
+	function get_demo_header_right_posts_manifest() {
+		return load_demo_posts_manifest( '/assets/data/demo-header-right-posts.json' );
+	}
+}
+
 if ( ! function_exists( 'get_demo_collection_dataset_config' ) ) {
 	/**
 	 * Resolve manifest path and default Collection metadata for a demo dataset key.
 	 *
-	 * @param string $dataset Dataset key ('lead', 'video', 'video-2', 'world', 'entertainment', or 'lifestyle').
+	 * @param string $dataset Dataset key ('header-right', 'lead', 'video', 'video-2', 'world', 'entertainment', 'lifestyle', or 'sports').
 	 * @return array{manifest_path:string,default_title:string,default_slug:string}
 	 */
 	function get_demo_collection_dataset_config( $dataset ) {
 		$configs = array(
+			'header-right'  => array(
+				'manifest_path' => '/assets/data/demo-header-right-posts.json',
+				'default_title' => 'Header Pinned',
+				'default_slug'  => 'header-pinned',
+			),
 			'lead'          => array(
 				'manifest_path' => '/assets/data/demo-lead-posts.json',
 				'default_title' => 'Home Lead',
@@ -496,8 +512,22 @@ if ( ! function_exists( 'import_single_demo_lead_post' ) ) {
 		$image_id     = sideload_demo_lead_image( $image_url, $title, $caption, $source );
 		$category_ids = resolve_demo_post_category_ids( $cat_slug );
 
-		$body_text    = '' !== trim( $excerpt ) ? $excerpt : $title;
-		$post_content = "<!-- wp:paragraph -->\n<p>" . esc_html( $body_text ) . "</p>\n<!-- /wp:paragraph -->";
+		$paragraphs = array();
+		if ( ! empty( $spec['paragraphs'] ) && is_array( $spec['paragraphs'] ) ) {
+			foreach ( $spec['paragraphs'] as $raw_paragraph ) {
+				$clean_paragraph = trim( sanitize_textarea_field( (string) $raw_paragraph ) );
+				if ( '' !== $clean_paragraph ) {
+					$paragraphs[] = "<!-- wp:paragraph -->\n<p>" . esc_html( $clean_paragraph ) . "</p>\n<!-- /wp:paragraph -->";
+				}
+			}
+		}
+
+		if ( ! empty( $paragraphs ) ) {
+			$post_content = implode( "\n\n", $paragraphs );
+		} else {
+			$body_text    = '' !== trim( $excerpt ) ? $excerpt : $title;
+			$post_content = "<!-- wp:paragraph -->\n<p>" . esc_html( $body_text ) . "</p>\n<!-- /wp:paragraph -->";
+		}
 
 		$post_args = array(
 			'post_type'    => 'post',
@@ -721,10 +751,61 @@ if ( ! function_exists( 'handle_sync_demo_lead_collection_ajax' ) ) {
 			$dataset_config['default_title'],
 			$dataset_config['default_slug']
 		);
+
+		if ( 'header-right' === $dataset && ! empty( $sync_result['collection_id'] ) && function_exists( 'ensure_header_right_collection_widget' ) ) {
+			ensure_header_right_collection_widget( (int) $sync_result['collection_id'] );
+		}
+
 		wp_send_json_success( $sync_result );
 	}
 }
 add_action( 'wp_ajax_sync_demo_lead_collection', 'handle_sync_demo_lead_collection_ajax' );
+
+if ( ! function_exists( 'ensure_header_right_collection_widget' ) ) {
+	/**
+	 * Ensure the Header Right widget area renders the target Collection as Variant A when currently empty.
+	 *
+	 * @param int $collection_id Target Collection post ID.
+	 */
+	function ensure_header_right_collection_widget( $collection_id ) {
+		$collection_id = absint( $collection_id );
+		if ( $collection_id <= 0 ) {
+			return;
+		}
+
+		$sidebars = wp_get_sidebars_widgets();
+		if ( is_array( $sidebars ) && ! empty( $sidebars['header-right'] ) ) {
+			return;
+		}
+
+		$widget_blocks = get_option( 'widget_block', array() );
+		if ( ! is_array( $widget_blocks ) ) {
+			$widget_blocks = array();
+		}
+
+		$next_index = 2;
+		foreach ( array_keys( $widget_blocks ) as $key ) {
+			if ( is_int( $key ) && $key >= $next_index ) {
+				$next_index = $key + 1;
+			}
+		}
+
+		$widget_blocks[ $next_index ] = array(
+			'content' => sprintf(
+				'<!-- wp:theme/collection-display {"collectionId":%d,"variant":"variant-a"} /-->',
+				$collection_id
+			),
+		);
+		$widget_blocks['_multiwidget'] = 1;
+		update_option( 'widget_block', $widget_blocks );
+
+		if ( ! is_array( $sidebars ) ) {
+			$sidebars = array();
+		}
+		$sidebars['header-right'] = array( 'block-' . $next_index );
+		wp_set_sidebars_widgets( $sidebars );
+	}
+}
 
 if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 	/**
@@ -751,6 +832,7 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 			true
 		);
 
+		$header_right_manifest  = get_demo_header_right_posts_manifest();
 		$lead_manifest          = get_demo_lead_posts_manifest();
 		$video_manifest         = get_demo_video_posts_manifest();
 		$world_manifest         = get_demo_world_posts_manifest();
@@ -768,6 +850,8 @@ if ( ! function_exists( 'enqueue_demo_setup_assets' ) ) {
 			array(
 				'ajaxUrl'             => admin_url( 'admin-ajax.php' ),
 				'nonce'               => wp_create_nonce( 'theme_import_lead_nonce' ),
+				'headerRightCount'    => count( $header_right_manifest ),
+				'headerRightTitles'   => array_map( $extract_titles, $header_right_manifest ),
 				'count'               => count( $lead_manifest ),
 				'titles'              => array_map( $extract_titles, $lead_manifest ),
 				'videoCount'          => count( $video_manifest ),
