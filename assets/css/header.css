@@ -535,7 +535,6 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-mobile-login:hover path {
 	fill: var(--lochmara-blue);
-	fill-opacity: 1;
 }
 
 .header-mobile-login:hover .header-mobile-login-label {
@@ -849,7 +848,6 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-action-login-link:hover path {
 	fill: var(--lochmara-blue);
-	fill-opacity: 1;
 }
 
 .header-action-login-link:hover .header-action-login-label {
@@ -861,6 +859,7 @@ body.admin-bar .site-header.headroom--unpinned {
 	align-items: center;
 	height: 100%;
 	width: 46px;
+	cursor: default;
 }
 
 .header-icon-hamburger {
@@ -868,15 +867,15 @@ body.admin-bar .site-header.headroom--unpinned {
 	height: 24px;
 	position: relative;
 	left: var(--space0_6);
+	cursor: pointer;
 }
 
 .header-icon-hamburger path {
 	transition: all var(--trans-duration);
 }
 
-.header-action-hamburger:hover .header-icon-hamburger path {
+.header-icon-hamburger:hover path {
 	fill: var(--lochmara-blue);
-	fill-opacity: 1;
 }
 
 .header-action-item.header-action-eng:not(.has-menu-bg) {
