@@ -171,8 +171,6 @@ if ( ! function_exists( 'render_brand_logo' ) ) {
 		$is_drawer  = ( 'drawer' === $context );
 		$link_class = $is_drawer ? 'drawer-logo-link' : 'header-logo-link';
 		$img_class  = $is_drawer ? 'drawer-logo-img' : 'header-logo-img';
-		$img_width  = $is_drawer ? 203 : 270;
-		$img_height = $is_drawer ? 48 : 64;
 		$site_name  = get_bloginfo( 'name' ) ? get_bloginfo( 'name' ) : __( 'News', 'prothom-alo' );
 		$logo_id    = absint( get_theme_mod( 'custom_logo' ) );
 		$logo_url   = $logo_id ? wp_get_attachment_image_url( $logo_id, 'full' ) : '';
@@ -186,7 +184,7 @@ if ( ! function_exists( 'render_brand_logo' ) ) {
 				<span class="header-logo-heading">
 			<?php endif; ?>
 				<?php if ( $logo_url ) : ?>
-					<img class="<?php echo esc_attr( $img_class ); ?>" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>" width="<?php echo esc_attr( $img_width ); ?>" height="<?php echo esc_attr( $img_height ); ?>">
+					<img class="<?php echo esc_attr( $img_class ); ?>" src="<?php echo esc_url( $logo_url ); ?>" alt="<?php echo esc_attr( $site_name ); ?>">
 				<?php else : ?>
 					<span class="header-logo-text<?php echo $is_drawer ? ' is-drawer' : ''; ?>"><?php echo esc_html( $site_name ); ?></span>
 				<?php endif; ?>
