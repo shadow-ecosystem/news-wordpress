@@ -183,18 +183,20 @@
 		controlsRow.className = 'theme-focus-controls-row';
 
 		function makeCoordGroup( axisLabel ) {
-			var grp = document.createElement( 'label' );
+			var grp = document.createElement( 'div' );
 			grp.className = 'theme-focus-coord-group';
 			var lbl = document.createElement( 'span' );
 			lbl.className = 'theme-focus-coord-label';
 			lbl.textContent = axisLabel;
 			var inp = document.createElement( 'input' );
 			inp.type = 'number';
+			inp.setAttribute( 'aria-label', axisLabel + ' (%)' );
 			inp.className = 'theme-focus-coord-input theme-focus-input-' + axisLabel.toLowerCase();
 			inp.min = '0';
 			inp.max = '100';
 			inp.step = '0.5';
 			var pct = document.createElement( 'span' );
+			pct.className = 'theme-focus-coord-unit';
 			pct.textContent = '%';
 			grp.appendChild( lbl );
 			grp.appendChild( inp );
