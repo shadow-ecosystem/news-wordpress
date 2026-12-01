@@ -706,6 +706,7 @@ body.admin-bar .site-header.headroom--unpinned {
 	padding: 0 var(--space0_8);
 	align-items: center;
 	justify-content: center;
+	color: #000000;
 }
 
 .header-action-search-inner {
@@ -726,6 +727,7 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-action-search-label {
 	display: none;
+	color: #000000;
 	font-family: var(--font-1);
 	font-size: var(--fs-16);
 	font-weight: 400;
@@ -751,6 +753,7 @@ body.admin-bar .site-header.headroom--unpinned {
 	border-left: var(--border);
 	height: 100%;
 	padding: 0 var(--space0_8);
+	color: #000000;
 }
 
 .header-icon-epaper {
@@ -764,6 +767,7 @@ body.admin-bar .site-header.headroom--unpinned {
 
 .header-action-epaper-label {
 	margin: 0;
+	color: #000000;
 	font-family: var(--font-1);
 	font-size: var(--fs-16);
 	font-weight: 400;
