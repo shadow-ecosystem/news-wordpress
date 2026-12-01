@@ -206,9 +206,6 @@
 		var cropWrapEl = panelEl.querySelector( '#imgedit-crop-' + attachmentId ) || panelEl.querySelector( '.imgedit-crop-wrap' );
 		var saveEditsBtn = panelEl.querySelector( '.imgedit-submit-btn' );
 		var cancelEditsBtn = panelEl.querySelector( '.imgedit-cancel-btn' );
-		var historyInput = document.getElementById( 'imgedit-history-' + attachmentId );
-		var selectionInput = document.getElementById( 'imgedit-selection-' + attachmentId );
-		var nonceInput = document.getElementById( 'imgedit-nonce-' + attachmentId );
 
 		function getPreviewImg() {
 			return panelEl.querySelector( '#image-preview-' + attachmentId ) || ( cropWrapEl && cropWrapEl.querySelector( 'img' ) );
@@ -219,10 +216,6 @@
 		}
 
 		panelEl.dataset.themeFocusInitialized = '1';
-
-		if ( 'static' === window.getComputedStyle( cropWrapEl ).position ) {
-			cropWrapEl.style.position = 'relative';
-		}
 
 		var state = {
 			enabled: true,
@@ -278,21 +271,34 @@
 		cropWrapEl.appendChild( layerEl );
 
 		function hasRasterHistory() {
+			var historyInput = document.getElementById( 'imgedit-history-' + attachmentId );
 			var raw = historyInput ? String( historyInput.value || '' ).trim() : '';
-			return '' !== raw && '[]' !== raw;
+			if ( '' === raw || '[]' === raw ) {
+				return false;
+			}
+			try {
+				var parsed = JSON.parse( raw );
+				if ( Array.isArray( parsed ) ) {
+					var undoneInput = document.getElementById( 'imgedit-undone-' + attachmentId );
+					var undoneCount = undoneInput ? parseInt( undoneInput.value, 10 ) || 0 : 0;
+					return ( parsed.length - undoneCount ) > 0;
+				}
+			} catch ( _e ) {}
+			return true;
 		}
 
 		function isCropSelectionActive() {
-			if ( selectionInput && String( selectionInput.value || '' ).trim() !== '' ) {
-				return true;
-			}
-			if ( window.imageEdit && window.imageEdit.iasapi && typeof window.imageEdit.iasapi.getSelection === 'function' ) {
-				try {
-					var sel = window.imageEdit.iasapi.getSelection();
-					if ( sel && sel.width > 2 && sel.height > 2 ) {
-						return true;
-					}
-				} catch ( _e ) {}
+			var selectionInput = document.getElementById( 'imgedit-selection-' + attachmentId );
+			if ( selectionInput ) {
+				var selRaw = String( selectionInput.value || '' ).trim();
+				if ( '' !== selRaw ) {
+					try {
+						var parsedSel = JSON.parse( selRaw );
+						if ( parsedSel && parsedSel.width > 2 && parsedSel.height > 2 ) {
+							return true;
+						}
+					} catch ( _e ) {}
+				}
 			}
 			var domSel = cropWrapEl.querySelector( '.imgareaselect-selection' );
 			if ( domSel && domSel.offsetWidth > 2 && domSel.offsetHeight > 2 ) {
@@ -310,13 +316,28 @@
 
 		function syncLayerBounds() {
 			var imgEl = getPreviewImg();
-			if ( ! imgEl || ! imgEl.offsetWidth || ! imgEl.offsetHeight ) {
+			if ( ! imgEl || layerEl.hidden ) {
 				return;
 			}
-			layerEl.style.left = imgEl.offsetLeft + 'px';
-			layerEl.style.top = imgEl.offsetTop + 'px';
-			layerEl.style.width = imgEl.offsetWidth + 'px';
-			layerEl.style.height = imgEl.offsetHeight + 'px';
+			var imgRect = imgEl.getBoundingClientRect();
+			if ( ! imgRect.width || ! imgRect.height ) {
+				return;
+			}
+			layerEl.style.width = imgRect.width + 'px';
+			layerEl.style.height = imgRect.height + 'px';
+
+			var layRect = layerEl.getBoundingClientRect();
+			var curLeft = parseFloat( layerEl.style.left ) || 0;
+			var curTop = parseFloat( layerEl.style.top ) || 0;
+			var dx = imgRect.left - layRect.left;
+			var dy = imgRect.top - layRect.top;
+
+			if ( Math.abs( dx ) > 0.05 ) {
+				layerEl.style.left = ( curLeft + dx ) + 'px';
+			}
+			if ( Math.abs( dy ) > 0.05 ) {
+				layerEl.style.top = ( curTop + dy ) + 'px';
+			}
 		}
 
 		function syncSaveEditsButton() {
@@ -342,8 +363,6 @@
 				return;
 			}
 
-			syncLayerBounds();
-
 			var dirty = isDirty();
 			var cropActive = isCropSelectionActive();
 			var showPin = state.draft.isCustom;
@@ -352,6 +371,10 @@
 			layerEl.hidden = ! showPin && ! showPill;
 			pinEl.hidden = ! showPin;
 			pillEl.hidden = ! showPill;
+
+			if ( ! layerEl.hidden ) {
+				syncLayerBounds();
+			}
 
 			if ( showPin ) {
 				pinEl.style.left = state.draft.x + '%';
@@ -493,7 +516,7 @@
 
 		var ro = 'undefined' !== typeof ResizeObserver
 			? new ResizeObserver( function () {
-				syncLayerBounds();
+				syncUi();
 			} )
 			: null;
 		var boundPreviewImg = null;
@@ -513,8 +536,8 @@
 				if ( ! cropWrapEl.contains( layerEl ) ) {
 					cropWrapEl.appendChild( layerEl );
 				}
-				syncLayerBounds();
 				syncUi();
+				window.setTimeout( syncUi, 120 );
 			} );
 			if ( ro ) {
 				ro.observe( imgEl );
@@ -522,6 +545,9 @@
 		}
 
 		bindPreviewImageEvents();
+		if ( ro ) {
+			ro.observe( panelEl );
+		}
 
 		/* Re-attach focus layer cleanly if WordPress refreshEditor replaces #image-preview-<ID> */
 		if ( 'undefined' !== typeof MutationObserver ) {
@@ -583,6 +609,7 @@
 							};
 
 							if ( hasRasterHistory() ) {
+								var nonceInput = document.getElementById( 'imgedit-nonce-' + attachmentId );
 								if ( window.imageEdit && typeof window.imageEdit.save === 'function' && nonceInput ) {
 									window.imageEdit.save( attachmentId, nonceInput.value );
 								}
