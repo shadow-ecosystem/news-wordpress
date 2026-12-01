@@ -1,7 +1,20 @@
 /* Minimal, zero-layout-shift Focus Point pin and floating pill inside Edit Image. */
 
+/* Fix WordPress jQuery.imgAreaSelect bug inside position:fixed .media-modal where
+   the selection box receives position:fixed with coordinates relative to .imgedit-crop-wrap. */
+.media-modal .imgedit-crop-wrap {
+	position: relative;
+}
+
+.media-modal .imgedit-crop-wrap > div:has(> .imgareaselect-selection),
+.media-modal .imgedit-crop-wrap > .imgareaselect-outer {
+	position: absolute !important;
+}
+
 .theme-focus-layer {
 	position: absolute;
+	left: 0;
+	top: 0;
 	z-index: 700;
 	pointer-events: none;
 	user-select: none;

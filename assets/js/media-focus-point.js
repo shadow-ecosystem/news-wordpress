@@ -228,6 +228,10 @@
 		/* Lightweight, zero-layout-shift pass-through layer inside #imgedit-crop-<ID> */
 		var layerEl = document.createElement( 'div' );
 		layerEl.className = 'theme-focus-layer';
+		layerEl.style.position = 'absolute';
+		layerEl.style.left = '0px';
+		layerEl.style.top = '0px';
+		layerEl.style.pointerEvents = 'none';
 		layerEl.hidden = true;
 
 		var pinEl = document.createElement( 'div' );
@@ -548,6 +552,8 @@
 		if ( ro ) {
 			ro.observe( panelEl );
 		}
+		window.addEventListener( 'load', syncUi );
+		window.addEventListener( 'resize', syncUi );
 
 		/* Re-attach focus layer cleanly if WordPress refreshEditor replaces #image-preview-<ID> */
 		if ( 'undefined' !== typeof MutationObserver ) {
