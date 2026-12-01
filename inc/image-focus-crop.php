@@ -252,7 +252,7 @@ if ( ! function_exists( 'calculate_focus_crop_dimensions' ) ) {
 	 * @return array<int, int>|false|null
 	 */
 	function calculate_focus_crop_dimensions( $payload, $orig_w, $orig_h, $dest_w, $dest_h, $crop ) {
-		if ( null !== $payload || empty( $crop ) ) {
+		if ( null !== $payload || true !== $crop ) {
 			return $payload;
 		}
 
@@ -566,6 +566,35 @@ if ( ! function_exists( 'regenerate_attachment_cropped_sizes' ) ) {
 	}
 }
 
+if ( ! function_exists( 'reset_attachment_focus_point' ) ) {
+	/**
+	 * Clear custom focus-point metadata on an attachment (restoring default center) and regenerate crops.
+	 *
+	 * @param int $attachment_id Attachment ID.
+	 * @return array{x:float,y:float,is_custom:bool,updated:int,signature:string}
+	 */
+	function reset_attachment_focus_point( $attachment_id ) {
+		$attachment_id = absint( $attachment_id );
+		if ( $attachment_id <= 0 ) {
+			return get_attachment_focus_point( 0 );
+		}
+
+		$had_focus = ( '' !== (string) get_post_meta( $attachment_id, '_theme_focus_x', true ) )
+			|| ( '' !== (string) get_post_meta( $attachment_id, '_theme_focus_y', true ) )
+			|| ( absint( get_post_meta( $attachment_id, '_theme_focus_updated', true ) ) > 0 );
+
+		delete_post_meta( $attachment_id, '_theme_focus_x' );
+		delete_post_meta( $attachment_id, '_theme_focus_y' );
+		delete_post_meta( $attachment_id, '_theme_focus_updated' );
+
+		if ( $had_focus ) {
+			regenerate_attachment_cropped_sizes( $attachment_id );
+		}
+
+		return get_attachment_focus_point( $attachment_id );
+	}
+}
+
 if ( ! function_exists( 'save_attachment_focus_point' ) ) {
 	/**
 	 * Persist focus-point coordinates for an attachment and immediately regenerate its cropped sizes.
@@ -581,17 +610,15 @@ if ( ! function_exists( 'save_attachment_focus_point' ) ) {
 		$y             = sanitize_focus_coordinate( $raw_y );
 
 		if ( $attachment_id <= 0 ) {
-			return array(
-				'x'         => $x,
-				'y'         => $y,
-				'is_custom' => false,
-				'updated'   => 0,
-				'signature' => sprintf( '%05.2f,%05.2f', $x, $y ),
-			);
+			return get_attachment_focus_point( 0 );
+		}
+
+		if ( abs( $x - 50.0 ) <= 0.05 && abs( $y - 50.0 ) <= 0.05 ) {
+			return reset_attachment_focus_point( $attachment_id );
 		}
 
 		$previous = get_attachment_focus_point( $attachment_id );
-		$changed  = ( abs( $previous['x'] - $x ) > 0.009 || abs( $previous['y'] - $y ) > 0.009 );
+		$changed  = ( ! $previous['is_custom'] || abs( $previous['x'] - $x ) > 0.009 || abs( $previous['y'] - $y ) > 0.009 );
 
 		update_post_meta( $attachment_id, '_theme_focus_x', number_format( $x, 2, '.', '' ) );
 		update_post_meta( $attachment_id, '_theme_focus_y', number_format( $y, 2, '.', '' ) );
@@ -806,10 +833,11 @@ if ( ! function_exists( 'expose_media_focus_in_js' ) ) {
 	 */
 	function expose_media_focus_in_js( $response, $attachment, $meta ) {
 		if ( $attachment instanceof WP_Post && wp_attachment_is_image( $attachment->ID ) ) {
-			$focus                   = get_attachment_focus_point( $attachment->ID );
-			$response['themeFocusX'] = $focus['x'];
-			$response['themeFocusY'] = $focus['y'];
-			$response['themeIsSvg']  = ( 'image/svg+xml' === get_post_mime_type( $attachment->ID ) );
+			$focus                         = get_attachment_focus_point( $attachment->ID );
+			$response['themeFocusX']       = $focus['x'];
+			$response['themeFocusY']       = $focus['y'];
+			$response['themeFocusCustom']  = $focus['is_custom'];
+			$response['themeIsSvg']        = ( 'image/svg+xml' === get_post_mime_type( $attachment->ID ) );
 		}
 
 		return $response;
@@ -819,7 +847,7 @@ add_filter( 'wp_prepare_attachment_for_js', 'expose_media_focus_in_js', 10, 3 );
 
 if ( ! function_exists( 'handle_ajax_save_media_focus' ) ) {
 	/**
-	 * AJAX handler saving an attachment's focus point and returning refreshed cropped URLs.
+	 * AJAX handler saving or resetting an attachment's focus point and returning refreshed cropped URLs.
 	 */
 	function handle_ajax_save_media_focus() {
 		check_ajax_referer( 'theme_save_media_focus', 'nonce' );
@@ -833,10 +861,14 @@ if ( ! function_exists( 'handle_ajax_save_media_focus' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Permission denied.', 'prothom-alo' ) ), 403 );
 		}
 
-		$raw_x = isset( $_POST['focus_x'] ) ? wp_unslash( $_POST['focus_x'] ) : 50;
-		$raw_y = isset( $_POST['focus_y'] ) ? wp_unslash( $_POST['focus_y'] ) : 50;
-
-		$saved = save_attachment_focus_point( $attachment_id, $raw_x, $raw_y );
+		$is_reset = ! empty( $_POST['reset'] ) && '1' === (string) wp_unslash( $_POST['reset'] );
+		if ( $is_reset ) {
+			$saved = reset_attachment_focus_point( $attachment_id );
+		} else {
+			$raw_x = isset( $_POST['focus_x'] ) ? wp_unslash( $_POST['focus_x'] ) : 50;
+			$raw_y = isset( $_POST['focus_y'] ) ? wp_unslash( $_POST['focus_y'] ) : 50;
+			$saved = save_attachment_focus_point( $attachment_id, $raw_x, $raw_y );
+		}
 
 		$thumb_src   = wp_get_attachment_image_src( $attachment_id, 'thumbnail' );
 		$header_lg   = get_exact_cropped_image_data( $attachment_id, 64, 64, 'header-card-lg' );
@@ -936,18 +968,11 @@ if ( ! function_exists( 'enqueue_media_focus_assets' ) ) {
 				'theme-media-focus-point',
 				'themeMediaFocusConfig',
 				array(
-					'ajaxUrl'         => admin_url( 'admin-ajax.php' ),
-					'nonce'           => wp_create_nonce( 'theme_save_media_focus' ),
-					'buttonLabel'     => __( 'Focus Point', 'prothom-alo' ),
-					'panelTitle'      => __( 'Focus Point', 'prothom-alo' ),
-					'helpText'        => __( 'Click or drag directly on the image preview to set the focal point used whenever this image is cropped.', 'prothom-alo' ),
-					'xLabel'          => __( 'Horizontal (X)', 'prothom-alo' ),
-					'yLabel'          => __( 'Vertical (Y)', 'prothom-alo' ),
-					'saveButtonLabel' => __( 'Save Focus Point', 'prothom-alo' ),
-					'resetLabel'      => __( 'Center (50%, 50%)', 'prothom-alo' ),
-					'savingText'      => __( 'Saving…', 'prothom-alo' ),
-					'savedText'       => __( 'Focus point saved.', 'prothom-alo' ),
-					'errorText'       => __( 'Could not save focus point.', 'prothom-alo' ),
+					'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
+					'nonce'       => wp_create_nonce( 'theme_save_media_focus' ),
+					'centerLabel' => __( 'Center', 'prothom-alo' ),
+					'cancelLabel' => __( 'Cancel', 'prothom-alo' ),
+					'defaultText' => __( 'Default', 'prothom-alo' ),
 				)
 			);
 		}

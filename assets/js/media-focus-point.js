@@ -4,16 +4,9 @@
 	var config = window.themeMediaFocusConfig || {};
 	var AJAX_URL = config.ajaxUrl || window.ajaxurl || '/wp-admin/admin-ajax.php';
 	var NONCE = config.nonce || '';
-	var BTN_LABEL = config.buttonLabel || 'Focus Point';
-	var PANEL_TITLE = config.panelTitle || 'Focus Point';
-	var HELP_TEXT = config.helpText || 'Click or drag directly on the image preview to set the focal point used whenever this image is cropped.';
-	var X_LABEL = config.xLabel || 'Horizontal (X)';
-	var Y_LABEL = config.yLabel || 'Vertical (Y)';
-	var SAVE_BTN_LABEL = config.saveButtonLabel || 'Save Focus Point';
-	var RESET_LABEL = config.resetLabel || 'Center (50%, 50%)';
-	var SAVING_TEXT = config.savingText || 'Saving\u2026';
-	var SAVED_TEXT = config.savedText || 'Focus point saved.';
-	var ERROR_TEXT = config.errorText || 'Could not save focus point.';
+	var CENTER_LABEL = config.centerLabel || 'Center';
+	var CANCEL_LABEL = config.cancelLabel || 'Cancel';
+	var DEFAULT_TEXT = config.defaultText || 'Default';
 
 	var focusCache = {};
 
@@ -30,13 +23,18 @@
 		return Math.round( num * 10 ) / 10;
 	}
 
-	function formatCoord( val ) {
-		var c = clampCoord( val );
-		return Number.isInteger( c ) ? String( c ) : c.toFixed( 1 );
+	function isCenterCoord( x, y ) {
+		return Math.abs( x - 50 ) <= 0.05 && Math.abs( y - 50 ) <= 0.05;
 	}
 
-	function coordsEqual( ax, ay, bx, by ) {
-		return Math.abs( ax - bx ) < 0.05 && Math.abs( ay - by ) < 0.05;
+	function statesEqual( a, b ) {
+		if ( Boolean( a.isCustom ) !== Boolean( b.isCustom ) ) {
+			return false;
+		}
+		if ( ! a.isCustom ) {
+			return true;
+		}
+		return Math.abs( a.x - b.x ) < 0.05 && Math.abs( a.y - b.y ) < 0.05;
 	}
 
 	function getMediaAttachmentModel( attachmentId ) {
@@ -46,7 +44,7 @@
 		return null;
 	}
 
-	function fetchFocusPoint( attachmentId ) {
+	function fetchFocusState( attachmentId ) {
 		var key = String( attachmentId );
 		if ( focusCache[ key ] ) {
 			return Promise.resolve( focusCache[ key ] );
@@ -56,14 +54,18 @@
 		if ( model && typeof model.get === 'function' ) {
 			var mx = model.get( 'themeFocusX' );
 			var my = model.get( 'themeFocusY' );
+			var mc = model.get( 'themeFocusCustom' );
 			if ( undefined !== mx && undefined !== my ) {
-				var cached = {
-					focusX: clampCoord( mx ),
-					focusY: clampCoord( my ),
+				var xVal = clampCoord( mx );
+				var yVal = clampCoord( my );
+				var fromModel = {
+					isCustom: undefined !== mc ? Boolean( mc ) : ! isCenterCoord( xVal, yVal ),
+					x: xVal,
+					y: yVal,
 					isSvg: Boolean( model.get( 'themeIsSvg' ) ),
 				};
-				focusCache[ key ] = cached;
-				return Promise.resolve( cached );
+				focusCache[ key ] = fromModel;
+				return Promise.resolve( fromModel );
 			}
 		}
 
@@ -79,11 +81,14 @@
 			return resp.json();
 		} ).then( function ( json ) {
 			if ( ! json || ! json.success || ! json.data ) {
-				throw new Error( ERROR_TEXT );
+				throw new Error( 'Load failed' );
 			}
+			var fx = clampCoord( json.data.focusX );
+			var fy = clampCoord( json.data.focusY );
 			var entry = {
-				focusX: clampCoord( json.data.focusX ),
-				focusY: clampCoord( json.data.focusY ),
+				isCustom: Boolean( json.data.isCustom ),
+				x: fx,
+				y: fy,
 				isSvg: Boolean( json.data.isSvg ),
 			};
 			focusCache[ key ] = entry;
@@ -91,13 +96,18 @@
 		} );
 	}
 
-	function saveFocusPoint( attachmentId, x, y ) {
+	function persistFocusState( attachmentId, targetState ) {
 		var body = new URLSearchParams();
 		body.set( 'action', 'save_theme_media_focus' );
 		body.set( 'nonce', NONCE );
 		body.set( 'attachment_id', String( attachmentId ) );
-		body.set( 'focus_x', String( clampCoord( x ) ) );
-		body.set( 'focus_y', String( clampCoord( y ) ) );
+
+		if ( ! targetState.isCustom ) {
+			body.set( 'reset', '1' );
+		} else {
+			body.set( 'focus_x', String( clampCoord( targetState.x ) ) );
+			body.set( 'focus_y', String( clampCoord( targetState.y ) ) );
+		}
 
 		return window.fetch( AJAX_URL, {
 			method: 'POST',
@@ -110,20 +120,30 @@
 			return resp.json();
 		} ).then( function ( json ) {
 			if ( ! json || ! json.success || ! json.data ) {
-				throw new Error( ( json && json.data && json.data.message ) || ERROR_TEXT );
+				throw new Error( 'Save failed' );
 			}
 
-			var savedX = clampCoord( json.data.focusX );
-			var savedY = clampCoord( json.data.focusY );
+			var savedCustom = Boolean( json.data.isCustom );
+			var savedX = savedCustom ? clampCoord( json.data.focusX ) : 50;
+			var savedY = savedCustom ? clampCoord( json.data.focusY ) : 50;
+
 			focusCache[ String( attachmentId ) ] = {
-				focusX: savedX,
-				focusY: savedY,
+				isCustom: savedCustom,
+				x: savedX,
+				y: savedY,
 				isSvg: false,
 			};
 
 			var model = getMediaAttachmentModel( attachmentId );
 			if ( model && typeof model.set === 'function' ) {
-				model.set( { themeFocusX: savedX, themeFocusY: savedY }, { silent: true } );
+				model.set(
+					{
+						themeFocusX: savedX,
+						themeFocusY: savedY,
+						themeFocusCustom: savedCustom,
+					},
+					{ silent: true }
+				);
 				if ( json.data.thumbnailUrl ) {
 					var sizes = Object.assign( {}, model.get( 'sizes' ) || {} );
 					if ( sizes.thumbnail ) {
@@ -133,44 +153,39 @@
 				}
 			}
 
-			return json.data;
+			return {
+				isCustom: savedCustom,
+				x: savedX,
+				y: savedY,
+			};
 		} );
 	}
 
-	function createFocusButtonIcon() {
+	function createCloseIconSvg() {
 		var ns = 'http://www.w3.org/2000/svg';
 		var svg = document.createElementNS( ns, 'svg' );
-		svg.setAttribute( 'class', 'theme-imgedit-focus-btn-icon' );
-		svg.setAttribute( 'viewBox', '0 0 20 20' );
-		svg.setAttribute( 'width', '16' );
-		svg.setAttribute( 'height', '16' );
+		svg.setAttribute( 'class', 'theme-focus-cancel-icon' );
+		svg.setAttribute( 'viewBox', '0 0 12 12' );
 		svg.setAttribute( 'aria-hidden', 'true' );
 		svg.setAttribute( 'focusable', 'false' );
 
-		var ring = document.createElementNS( ns, 'circle' );
-		ring.setAttribute( 'cx', '10' );
-		ring.setAttribute( 'cy', '10' );
-		ring.setAttribute( 'r', '5.8' );
-		ring.setAttribute( 'fill', 'none' );
-		ring.setAttribute( 'stroke', 'currentColor' );
-		ring.setAttribute( 'stroke-width', '1.6' );
+		var path = document.createElementNS( ns, 'path' );
+		path.setAttribute( 'd', 'M2.2 2.2l7.6 7.6M9.8 2.2l-7.6 7.6' );
+		path.setAttribute( 'stroke', 'currentColor' );
+		path.setAttribute( 'stroke-width', '1.7' );
+		path.setAttribute( 'stroke-linecap', 'round' );
 
-		var dot = document.createElementNS( ns, 'circle' );
-		dot.setAttribute( 'cx', '10' );
-		dot.setAttribute( 'cy', '10' );
-		dot.setAttribute( 'r', '2' );
-		dot.setAttribute( 'fill', 'currentColor' );
-
-		var ticks = document.createElementNS( ns, 'path' );
-		ticks.setAttribute( 'd', 'M10 1.5v3M10 15.5v3M1.5 10h3M15.5 10h3' );
-		ticks.setAttribute( 'stroke', 'currentColor' );
-		ticks.setAttribute( 'stroke-width', '1.6' );
-		ticks.setAttribute( 'stroke-linecap', 'round' );
-
-		svg.appendChild( ring );
-		svg.appendChild( dot );
-		svg.appendChild( ticks );
+		svg.appendChild( path );
 		return svg;
+	}
+
+	function stopNativeDragPropagation( el ) {
+		var events = [ 'pointerdown', 'mousedown', 'touchstart', 'click' ];
+		for ( var i = 0; i < events.length; i++ ) {
+			el.addEventListener( events[ i ], function ( evt ) {
+				evt.stopPropagation();
+			} );
+		}
 	}
 
 	function enhanceImageEditPanel( panelEl ) {
@@ -188,429 +203,426 @@
 			return;
 		}
 
-		var menuEl = panelEl.querySelector( '.imgedit-panel-tools .imgedit-menu' );
 		var cropWrapEl = panelEl.querySelector( '#imgedit-crop-' + attachmentId ) || panelEl.querySelector( '.imgedit-crop-wrap' );
-		var previewImgEl = panelEl.querySelector( '#image-preview-' + attachmentId ) || ( cropWrapEl && cropWrapEl.querySelector( 'img' ) );
-		var settingsTarget = panelEl.querySelector( '.imgedit-settings .imgedit-tool-active' ) || panelEl.querySelector( '.imgedit-settings' );
 		var saveEditsBtn = panelEl.querySelector( '.imgedit-submit-btn' );
 		var cancelEditsBtn = panelEl.querySelector( '.imgedit-cancel-btn' );
 		var historyInput = document.getElementById( 'imgedit-history-' + attachmentId );
+		var selectionInput = document.getElementById( 'imgedit-selection-' + attachmentId );
 		var nonceInput = document.getElementById( 'imgedit-nonce-' + attachmentId );
 
-		if ( ! menuEl || ! cropWrapEl || ! previewImgEl || ! settingsTarget ) {
+		function getPreviewImg() {
+			return panelEl.querySelector( '#image-preview-' + attachmentId ) || ( cropWrapEl && cropWrapEl.querySelector( 'img' ) );
+		}
+
+		if ( ! cropWrapEl || ! getPreviewImg() ) {
 			return;
 		}
 
 		panelEl.dataset.themeFocusInitialized = '1';
-		cropWrapEl.classList.add( 'theme-focus-crop-host' );
 
-		var state = {
-			active: false,
-			dragging: false,
-			saving: false,
-			savedX: 50,
-			savedY: 50,
-			x: 50,
-			y: 50,
-			statusTimer: null,
-		};
-
-		/* 1. Toolbar Button inside .imgedit-menu */
-		var groupDomId = 'imgedit-focus-group-' + attachmentId;
-		var focusBtn = document.createElement( 'button' );
-		focusBtn.type = 'button';
-		focusBtn.className = 'imgedit-focus button';
-		focusBtn.setAttribute( 'aria-expanded', 'false' );
-		focusBtn.setAttribute( 'aria-controls', groupDomId );
-		focusBtn.appendChild( createFocusButtonIcon() );
-		var btnText = document.createElement( 'span' );
-		btnText.textContent = BTN_LABEL;
-		focusBtn.appendChild( btnText );
-		menuEl.appendChild( focusBtn );
-
-		/* 2. Direct Overlay over #image-preview-<ID> */
-		var overlay = document.createElement( 'div' );
-		overlay.className = 'theme-imgedit-focus-overlay';
-		overlay.hidden = true;
-
-		var gridEl = document.createElement( 'div' );
-		gridEl.className = 'theme-imgedit-focus-grid';
-
-		var lineXEl = document.createElement( 'div' );
-		lineXEl.className = 'theme-imgedit-focus-line-x';
-
-		var lineYEl = document.createElement( 'div' );
-		lineYEl.className = 'theme-imgedit-focus-line-y';
-
-		var pinEl = document.createElement( 'div' );
-		pinEl.className = 'theme-imgedit-focus-pin';
-
-		overlay.appendChild( gridEl );
-		overlay.appendChild( lineXEl );
-		overlay.appendChild( lineYEl );
-		overlay.appendChild( pinEl );
-		cropWrapEl.appendChild( overlay );
-
-		/* 3. Settings Panel inside .imgedit-settings */
-		var groupEl = document.createElement( 'div' );
-		groupEl.id = groupDomId;
-		groupEl.className = 'imgedit-group theme-imgedit-focus-group';
-		groupEl.tabIndex = -1;
-
-		var groupTop = document.createElement( 'div' );
-		groupTop.className = 'imgedit-group-top';
-
-		var heading = document.createElement( 'h2' );
-		heading.textContent = PANEL_TITLE;
-
-		var helpP = document.createElement( 'p' );
-		helpP.className = 'theme-imgedit-focus-help';
-		helpP.textContent = HELP_TEXT;
-
-		var fieldsGrid = document.createElement( 'div' );
-		fieldsGrid.className = 'theme-imgedit-focus-fields';
-
-		function createCoordField( idSuffix, labelText ) {
-			var wrap = document.createElement( 'div' );
-			wrap.className = 'theme-imgedit-focus-field';
-			var inputId = 'theme-imgedit-focus-' + idSuffix + '-' + attachmentId;
-			var lbl = document.createElement( 'label' );
-			lbl.setAttribute( 'for', inputId );
-			lbl.textContent = labelText;
-
-			var inpWrap = document.createElement( 'div' );
-			inpWrap.className = 'theme-imgedit-input-wrap';
-
-			var inp = document.createElement( 'input' );
-			inp.type = 'number';
-			inp.id = inputId;
-			inp.className = 'theme-imgedit-input-' + idSuffix;
-			inp.min = '0';
-			inp.max = '100';
-			inp.step = '0.5';
-			inp.value = '50';
-
-			var unit = document.createElement( 'span' );
-			unit.textContent = '%';
-
-			inpWrap.appendChild( inp );
-			inpWrap.appendChild( unit );
-			wrap.appendChild( lbl );
-			wrap.appendChild( inpWrap );
-			return { wrap: wrap, input: inp };
+		if ( 'static' === window.getComputedStyle( cropWrapEl ).position ) {
+			cropWrapEl.style.position = 'relative';
 		}
 
-		var xField = createCoordField( 'x', X_LABEL );
-		var yField = createCoordField( 'y', Y_LABEL );
-		fieldsGrid.appendChild( xField.wrap );
-		fieldsGrid.appendChild( yField.wrap );
+		var state = {
+			enabled: true,
+			saving: false,
+			saved: { isCustom: false, x: 50, y: 50 },
+			draft: { isCustom: false, x: 50, y: 50 },
+			down: null,
+		};
 
-		var actionsWrap = document.createElement( 'div' );
-		actionsWrap.className = 'imgedit-submit theme-imgedit-focus-actions';
+		/* Lightweight, zero-layout-shift pass-through layer inside #imgedit-crop-<ID> */
+		var layerEl = document.createElement( 'div' );
+		layerEl.className = 'theme-focus-layer';
+		layerEl.hidden = true;
 
-		var saveFocusBtn = document.createElement( 'button' );
-		saveFocusBtn.type = 'button';
-		saveFocusBtn.className = 'button button-primary theme-imgedit-save-focus-btn';
-		saveFocusBtn.textContent = SAVE_BTN_LABEL;
+		var pinEl = document.createElement( 'div' );
+		pinEl.className = 'theme-focus-pin';
+		pinEl.hidden = true;
 
-		var resetFocusBtn = document.createElement( 'button' );
-		resetFocusBtn.type = 'button';
-		resetFocusBtn.className = 'button theme-imgedit-reset-focus-btn';
-		resetFocusBtn.textContent = RESET_LABEL;
+		var pillEl = document.createElement( 'div' );
+		pillEl.className = 'theme-focus-pill';
+		pillEl.hidden = true;
+		stopNativeDragPropagation( pillEl );
 
-		actionsWrap.appendChild( saveFocusBtn );
-		actionsWrap.appendChild( resetFocusBtn );
+		var centerBtn = document.createElement( 'button' );
+		centerBtn.type = 'button';
+		centerBtn.className = 'theme-focus-center-btn';
+		centerBtn.textContent = CENTER_LABEL;
 
-		var statusEl = document.createElement( 'p' );
-		statusEl.className = 'theme-imgedit-focus-status';
-		statusEl.setAttribute( 'aria-live', 'polite' );
+		var defaultTag = document.createElement( 'span' );
+		defaultTag.className = 'theme-focus-default-tag';
+		defaultTag.textContent = DEFAULT_TEXT;
+		defaultTag.hidden = true;
 
-		groupTop.appendChild( heading );
-		groupTop.appendChild( helpP );
-		groupTop.appendChild( fieldsGrid );
-		groupTop.appendChild( actionsWrap );
-		groupTop.appendChild( statusEl );
-		groupEl.appendChild( groupTop );
-		settingsTarget.appendChild( groupEl );
+		var sepEl = document.createElement( 'span' );
+		sepEl.className = 'theme-focus-pill-sep';
+		sepEl.hidden = true;
+
+		var cancelBtn = document.createElement( 'button' );
+		cancelBtn.type = 'button';
+		cancelBtn.className = 'theme-focus-cancel-btn';
+		cancelBtn.setAttribute( 'aria-label', CANCEL_LABEL );
+		cancelBtn.title = CANCEL_LABEL;
+		cancelBtn.appendChild( createCloseIconSvg() );
+		cancelBtn.hidden = true;
+
+		pillEl.appendChild( centerBtn );
+		pillEl.appendChild( defaultTag );
+		pillEl.appendChild( sepEl );
+		pillEl.appendChild( cancelBtn );
+
+		layerEl.appendChild( pinEl );
+		layerEl.appendChild( pillEl );
+		cropWrapEl.appendChild( layerEl );
 
 		function hasRasterHistory() {
 			var raw = historyInput ? String( historyInput.value || '' ).trim() : '';
 			return '' !== raw && '[]' !== raw;
 		}
 
+		function isCropSelectionActive() {
+			if ( selectionInput && String( selectionInput.value || '' ).trim() !== '' ) {
+				return true;
+			}
+			if ( window.imageEdit && window.imageEdit.iasapi && typeof window.imageEdit.iasapi.getSelection === 'function' ) {
+				try {
+					var sel = window.imageEdit.iasapi.getSelection();
+					if ( sel && sel.width > 2 && sel.height > 2 ) {
+						return true;
+					}
+				} catch ( _e ) {}
+			}
+			var domSel = cropWrapEl.querySelector( '.imgareaselect-selection' );
+			if ( domSel && domSel.offsetWidth > 2 && domSel.offsetHeight > 2 ) {
+				var p = domSel.parentElement;
+				if ( ! p || 'none' !== window.getComputedStyle( p ).display ) {
+					return true;
+				}
+			}
+			return false;
+		}
+
 		function isDirty() {
-			return ! coordsEqual( state.x, state.y, state.savedX, state.savedY );
+			return ! statesEqual( state.draft, state.saved );
 		}
 
-		function setStatus( msg, mode ) {
-			if ( state.statusTimer ) {
-				window.clearTimeout( state.statusTimer );
-				state.statusTimer = null;
-			}
-			statusEl.textContent = msg || '';
-			statusEl.classList.remove( 'is-saving', 'is-error' );
-			if ( mode ) {
-				statusEl.classList.add( mode );
-			}
-			if ( msg && ! mode ) {
-				state.statusTimer = window.setTimeout( function () {
-					statusEl.textContent = '';
-				}, 2600 );
-			}
-		}
-
-		function syncOverlayBounds() {
-			if ( ! previewImgEl || ! previewImgEl.offsetWidth || ! previewImgEl.offsetHeight ) {
+		function syncLayerBounds() {
+			var imgEl = getPreviewImg();
+			if ( ! imgEl || ! imgEl.offsetWidth || ! imgEl.offsetHeight ) {
 				return;
 			}
-			overlay.style.left = previewImgEl.offsetLeft + 'px';
-			overlay.style.top = previewImgEl.offsetTop + 'px';
-			overlay.style.width = previewImgEl.offsetWidth + 'px';
-			overlay.style.height = previewImgEl.offsetHeight + 'px';
+			layerEl.style.left = imgEl.offsetLeft + 'px';
+			layerEl.style.top = imgEl.offsetTop + 'px';
+			layerEl.style.width = imgEl.offsetWidth + 'px';
+			layerEl.style.height = imgEl.offsetHeight + 'px';
 		}
 
-		function syncUi( skipActiveInput ) {
-			var xPct = state.x + '%';
-			var yPct = state.y + '%';
-			pinEl.style.left = xPct;
-			pinEl.style.top = yPct;
-			lineXEl.style.left = xPct;
-			lineYEl.style.top = yPct;
-
-			if ( ! skipActiveInput || document.activeElement !== xField.input ) {
-				xField.input.value = formatCoord( state.x );
+		function syncSaveEditsButton() {
+			if ( ! saveEditsBtn || state.saving ) {
+				return;
 			}
-			if ( ! skipActiveInput || document.activeElement !== yField.input ) {
-				yField.input.value = formatCoord( state.y );
-			}
-
-			resetFocusBtn.disabled = state.saving || coordsEqual( state.x, state.y, 50, 50 );
-			saveFocusBtn.disabled = state.saving || ! isDirty();
-
-			if ( saveEditsBtn && ! state.saving ) {
-				if ( isDirty() ) {
+			if ( isDirty() ) {
+				if ( saveEditsBtn.disabled ) {
 					saveEditsBtn.disabled = false;
 					saveEditsBtn.removeAttribute( 'disabled' );
-				} else if ( ! hasRasterHistory() ) {
+				}
+			} else if ( ! hasRasterHistory() ) {
+				if ( ! saveEditsBtn.disabled ) {
 					saveEditsBtn.disabled = true;
 					saveEditsBtn.setAttribute( 'disabled', 'disabled' );
 				}
 			}
 		}
 
-		function collapseNativeImageEditTools() {
-			if ( window.imageEdit && window.imageEdit.iasapi && typeof window.imageEdit.iasapi.cancelSelection === 'function' ) {
+		function syncUi() {
+			if ( ! state.enabled ) {
+				layerEl.hidden = true;
+				return;
+			}
+
+			syncLayerBounds();
+
+			var dirty = isDirty();
+			var cropActive = isCropSelectionActive();
+			var showPin = state.draft.isCustom;
+			var showPill = ! cropActive && ( state.draft.isCustom || dirty );
+
+			layerEl.hidden = ! showPin && ! showPill;
+			pinEl.hidden = ! showPin;
+			pillEl.hidden = ! showPill;
+
+			if ( showPin ) {
+				pinEl.style.left = state.draft.x + '%';
+				pinEl.style.top = state.draft.y + '%';
+			}
+
+			if ( showPill ) {
+				pillEl.classList.remove( 'is-above', 'is-align-left', 'is-align-right', 'is-centered-notice' );
+
+				if ( state.draft.isCustom ) {
+					pillEl.style.left = state.draft.x + '%';
+					pillEl.style.top = state.draft.y + '%';
+					if ( state.draft.y > 76 ) {
+						pillEl.classList.add( 'is-above' );
+					}
+					if ( state.draft.x < 20 ) {
+						pillEl.classList.add( 'is-align-left' );
+					} else if ( state.draft.x > 80 ) {
+						pillEl.classList.add( 'is-align-right' );
+					}
+					centerBtn.hidden = false;
+					defaultTag.hidden = true;
+				} else {
+					pillEl.style.left = '50%';
+					pillEl.style.top = '50%';
+					pillEl.classList.add( 'is-centered-notice' );
+					centerBtn.hidden = true;
+					defaultTag.hidden = false;
+				}
+
+				sepEl.hidden = ! dirty;
+				cancelBtn.hidden = ! dirty;
+			}
+
+			syncSaveEditsButton();
+		}
+
+		/* Passive click listener: never blocks or alters WordPress Crop (imgAreaSelect) drags */
+		cropWrapEl.addEventListener(
+			'pointerdown',
+			function ( evt ) {
+				if ( ! state.enabled || state.saving ) {
+					return;
+				}
+				if ( 0 !== evt.button && undefined !== evt.button ) {
+					return;
+				}
+				var target = evt.target;
+				if ( target && target.closest ) {
+					if ( target.closest( '.theme-focus-pill' ) ) {
+						return;
+					}
+					if ( target.closest( '.imgareaselect-selection, .imgareaselect-handle, .imgareaselect-border1, .imgareaselect-border2, .imgareaselect-border3, .imgareaselect-border4' ) ) {
+						return;
+					}
+				}
+				state.down = {
+					x: evt.clientX,
+					y: evt.clientY,
+					hadCrop: isCropSelectionActive(),
+				};
+			},
+			{ passive: true }
+		);
+
+		cropWrapEl.addEventListener(
+			'pointerup',
+			function ( evt ) {
+				if ( ! state.down || ! state.enabled || state.saving ) {
+					state.down = null;
+					return;
+				}
+
+				var start = state.down;
+				state.down = null;
+
+				var dist = Math.hypot( evt.clientX - start.x, evt.clientY - start.y );
+				var clientX = evt.clientX;
+				var clientY = evt.clientY;
+
+				window.setTimeout( function () {
+					if ( dist >= 4 || start.hadCrop || isCropSelectionActive() ) {
+						syncUi();
+						return;
+					}
+
+					var imgEl = getPreviewImg();
+					if ( ! imgEl ) {
+						return;
+					}
+					var rect = imgEl.getBoundingClientRect();
+					if ( ! rect.width || ! rect.height ) {
+						return;
+					}
+					if ( clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom ) {
+						return;
+					}
+
+					var relX = clampCoord( ( ( clientX - rect.left ) / rect.width ) * 100 );
+					var relY = clampCoord( ( ( clientY - rect.top ) / rect.height ) * 100 );
+
+					if ( isCenterCoord( relX, relY ) ) {
+						state.draft = { isCustom: false, x: 50, y: 50 };
+					} else {
+						state.draft = { isCustom: true, x: relX, y: relY };
+					}
+					syncUi();
+				}, 0 );
+			},
+			{ passive: true }
+		);
+
+		/* Keep pill hidden while a manual Crop selection box is drawn, and resync on toolbar clicks */
+		panelEl.addEventListener(
+			'mouseup',
+			function () {
+				window.setTimeout( syncUi, 20 );
+			},
+			{ passive: true }
+		);
+
+		centerBtn.addEventListener( 'click', function ( evt ) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			state.draft = { isCustom: false, x: 50, y: 50 };
+			syncUi();
+		} );
+
+		cancelBtn.addEventListener( 'click', function ( evt ) {
+			evt.preventDefault();
+			evt.stopPropagation();
+			state.draft = {
+				isCustom: state.saved.isCustom,
+				x: state.saved.x,
+				y: state.saved.y,
+			};
+			syncUi();
+		} );
+
+		var ro = 'undefined' !== typeof ResizeObserver
+			? new ResizeObserver( function () {
+				syncLayerBounds();
+			} )
+			: null;
+		var boundPreviewImg = null;
+
+		function bindPreviewImageEvents() {
+			var imgEl = getPreviewImg();
+			if ( ! imgEl || imgEl === boundPreviewImg ) {
+				return;
+			}
+			if ( boundPreviewImg && ro ) {
 				try {
-					window.imageEdit.iasapi.cancelSelection();
+					ro.unobserve( boundPreviewImg );
 				} catch ( _e ) {}
 			}
-
-			var otherButtons = menuEl.querySelectorAll( 'button:not(.imgedit-focus)' );
-			for ( var i = 0; i < otherButtons.length; i++ ) {
-				if ( 'true' === otherButtons[ i ].getAttribute( 'aria-expanded' ) ) {
-					otherButtons[ i ].setAttribute( 'aria-expanded', 'false' );
+			boundPreviewImg = imgEl;
+			imgEl.addEventListener( 'load', function () {
+				if ( ! cropWrapEl.contains( layerEl ) ) {
+					cropWrapEl.appendChild( layerEl );
 				}
-			}
-
-			var otherGroups = settingsTarget.querySelectorAll( '.imgedit-group:not(.theme-imgedit-focus-group)' );
-			for ( var j = 0; j < otherGroups.length; j++ ) {
-				otherGroups[ j ].classList.remove( 'imgedit-panel-active' );
-			}
-		}
-
-		function setFocusMode( nextActive ) {
-			state.active = Boolean( nextActive );
-			focusBtn.setAttribute( 'aria-expanded', state.active ? 'true' : 'false' );
-			overlay.hidden = ! state.active;
-			if ( state.active ) {
-				collapseNativeImageEditTools();
-				groupEl.classList.add( 'imgedit-panel-active' );
-				syncOverlayBounds();
-				syncUi( false );
-			} else {
-				groupEl.classList.remove( 'imgedit-panel-active' );
+				syncLayerBounds();
+				syncUi();
+			} );
+			if ( ro ) {
+				ro.observe( imgEl );
 			}
 		}
 
-		focusBtn.addEventListener( 'click', function ( evt ) {
-			evt.preventDefault();
-			setFocusMode( ! state.active );
-		} );
+		bindPreviewImageEvents();
 
-		/* Deactivate Focus Point mode automatically when user clicks Crop, Scale, or Image Rotation */
-		menuEl.addEventListener( 'click', function ( evt ) {
-			var clickedBtn = evt.target && evt.target.closest ? evt.target.closest( 'button' ) : null;
-			if ( clickedBtn && clickedBtn !== focusBtn && state.active ) {
-				setFocusMode( false );
-			}
-		}, true );
-
-		previewImgEl.addEventListener( 'load', function () {
-			syncOverlayBounds();
-		} );
-
-		if ( 'undefined' !== typeof ResizeObserver ) {
-			var ro = new ResizeObserver( function () {
-				if ( state.active ) {
-					syncOverlayBounds();
+		/* Re-attach focus layer cleanly if WordPress refreshEditor replaces #image-preview-<ID> */
+		if ( 'undefined' !== typeof MutationObserver ) {
+			var wrapObs = new MutationObserver( function () {
+				bindPreviewImageEvents();
+				if ( ! cropWrapEl.contains( layerEl ) ) {
+					window.setTimeout( function () {
+						if ( ! cropWrapEl.contains( layerEl ) ) {
+							cropWrapEl.appendChild( layerEl );
+							syncUi();
+						}
+					}, 0 );
 				}
 			} );
-			ro.observe( previewImgEl );
+			wrapObs.observe( cropWrapEl, { childList: true } );
 		}
 
-		function updateFromPointer( evt ) {
-			var rect = previewImgEl.getBoundingClientRect();
-			if ( ! rect.width || ! rect.height ) {
-				return;
-			}
-			var relX = ( ( evt.clientX - rect.left ) / rect.width ) * 100;
-			var relY = ( ( evt.clientY - rect.top ) / rect.height ) * 100;
-			state.x = clampCoord( relX );
-			state.y = clampCoord( relY );
-			syncUi( false );
+		/* Keep Save Edits enabled if WordPress Undo clears raster history while Focus Point is still dirty */
+		if ( saveEditsBtn && 'undefined' !== typeof MutationObserver ) {
+			var btnObs = new MutationObserver( function () {
+				if ( isDirty() && ! state.saving && saveEditsBtn.disabled ) {
+					saveEditsBtn.disabled = false;
+					saveEditsBtn.removeAttribute( 'disabled' );
+				}
+			} );
+			btnObs.observe( saveEditsBtn, { attributes: true, attributeFilter: [ 'disabled' ] } );
 		}
 
-		overlay.addEventListener( 'pointerdown', function ( evt ) {
-			if ( 0 !== evt.button && undefined !== evt.button ) {
-				return;
-			}
-			evt.preventDefault();
-			state.dragging = true;
-			overlay.classList.add( 'is-dragging' );
-			if ( overlay.setPointerCapture && undefined !== evt.pointerId ) {
-				try {
-					overlay.setPointerCapture( evt.pointerId );
-				} catch ( _e ) {}
-			}
-			updateFromPointer( evt );
-		} );
-
-		overlay.addEventListener( 'pointermove', function ( evt ) {
-			if ( ! state.dragging ) {
-				return;
-			}
-			evt.preventDefault();
-			updateFromPointer( evt );
-		} );
-
-		function endPointerDrag( evt ) {
-			if ( ! state.dragging ) {
-				return;
-			}
-			state.dragging = false;
-			overlay.classList.remove( 'is-dragging' );
-			if ( overlay.releasePointerCapture && evt && undefined !== evt.pointerId ) {
-				try {
-					overlay.releasePointerCapture( evt.pointerId );
-				} catch ( _e ) {}
-			}
-		}
-
-		overlay.addEventListener( 'pointerup', endPointerDrag );
-		overlay.addEventListener( 'pointercancel', endPointerDrag );
-
-		xField.input.addEventListener( 'input', function () {
-			state.x = clampCoord( xField.input.value );
-			syncUi( true );
-		} );
-		xField.input.addEventListener( 'change', function () {
-			state.x = clampCoord( xField.input.value );
-			syncUi( false );
-		} );
-
-		yField.input.addEventListener( 'input', function () {
-			state.y = clampCoord( yField.input.value );
-			syncUi( true );
-		} );
-		yField.input.addEventListener( 'change', function () {
-			state.y = clampCoord( yField.input.value );
-			syncUi( false );
-		} );
-
-		function runSaveFocus( closeAfterSave ) {
-			if ( state.saving ) {
-				return Promise.resolve();
-			}
-			state.saving = true;
-			setStatus( SAVING_TEXT, 'is-saving' );
-			syncUi( false );
-
-			return saveFocusPoint( attachmentId, state.x, state.y )
-				.then( function ( data ) {
-					state.saving = false;
-					state.savedX = clampCoord( data.focusX );
-					state.savedY = clampCoord( data.focusY );
-					state.x = state.savedX;
-					state.y = state.savedY;
-					setStatus( SAVED_TEXT, '' );
-					syncUi( false );
-
-					if ( closeAfterSave ) {
-						if ( cancelEditsBtn ) {
-							cancelEditsBtn.click();
-						} else if ( window.imageEdit && typeof window.imageEdit.close === 'function' ) {
-							window.imageEdit.close( attachmentId, 1 );
-						}
-					}
-				} )
-				.catch( function () {
-					state.saving = false;
-					setStatus( ERROR_TEXT, 'is-error' );
-					syncUi( false );
-				} );
-		}
-
-		saveFocusBtn.addEventListener( 'click', function ( evt ) {
-			evt.preventDefault();
-			runSaveFocus( false );
-		} );
-
-		resetFocusBtn.addEventListener( 'click', function ( evt ) {
-			evt.preventDefault();
-			state.x = 50;
-			state.y = 50;
-			syncUi( false );
-			runSaveFocus( false );
-		} );
-
-		/* Integrate with top-bar "Save Edits" button when Focus Point has unsaved changes */
 		if ( saveEditsBtn ) {
-			saveEditsBtn.addEventListener( 'click', function ( evt ) {
-				if ( ! isDirty() ) {
-					return;
-				}
-				evt.preventDefault();
-				evt.stopImmediatePropagation();
+			saveEditsBtn.addEventListener(
+				'click',
+				function ( evt ) {
+					if ( ! isDirty() ) {
+						return;
+					}
 
-				if ( hasRasterHistory() ) {
-					runSaveFocus( false ).then( function () {
-						if ( window.imageEdit && typeof window.imageEdit.save === 'function' && nonceInput ) {
-							window.imageEdit.save( attachmentId, nonceInput.value );
-						}
-					} );
-				} else {
-					runSaveFocus( true );
-				}
-			}, true );
+					evt.preventDefault();
+					evt.stopImmediatePropagation();
+
+					if ( state.saving ) {
+						return;
+					}
+
+					state.saving = true;
+					saveEditsBtn.disabled = true;
+
+					persistFocusState( attachmentId, state.draft )
+						.then( function ( persisted ) {
+							state.saving = false;
+							state.saved = {
+								isCustom: persisted.isCustom,
+								x: persisted.x,
+								y: persisted.y,
+							};
+							state.draft = {
+								isCustom: persisted.isCustom,
+								x: persisted.x,
+								y: persisted.y,
+							};
+
+							if ( hasRasterHistory() ) {
+								if ( window.imageEdit && typeof window.imageEdit.save === 'function' && nonceInput ) {
+									window.imageEdit.save( attachmentId, nonceInput.value );
+								}
+							} else if ( cancelEditsBtn ) {
+								cancelEditsBtn.click();
+							} else if ( window.imageEdit && typeof window.imageEdit.close === 'function' ) {
+								window.imageEdit.close( attachmentId, 1 );
+							}
+						} )
+						.catch( function () {
+							state.saving = false;
+							syncSaveEditsButton();
+						} );
+				},
+				true
+			);
 		}
 
-		/* Load saved Focus Point coordinates asynchronously */
-		fetchFocusPoint( attachmentId )
+		fetchFocusState( attachmentId )
 			.then( function ( info ) {
 				if ( info.isSvg ) {
-					focusBtn.style.display = 'none';
-					setFocusMode( false );
+					state.enabled = false;
+					syncUi();
 					return;
 				}
-				state.savedX = clampCoord( info.focusX );
-				state.savedY = clampCoord( info.focusY );
-				state.x = state.savedX;
-				state.y = state.savedY;
-				syncUi( false );
+				state.saved = {
+					isCustom: Boolean( info.isCustom ),
+					x: info.isCustom ? clampCoord( info.x ) : 50,
+					y: info.isCustom ? clampCoord( info.y ) : 50,
+				};
+				state.draft = {
+					isCustom: state.saved.isCustom,
+					x: state.saved.x,
+					y: state.saved.y,
+				};
+				syncUi();
 			} )
 			.catch( function () {} );
 
-		syncUi( false );
+		syncUi();
 	}
 
 	function scanForImageEditPanels( root ) {

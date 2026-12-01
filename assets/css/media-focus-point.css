@@ -1,215 +1,176 @@
-/* Native WordPress "Edit Image" Focus Point Tool Styles */
+/* Minimal, zero-layout-shift Focus Point pin and floating pill inside Edit Image. */
 
-.imgedit-menu .imgedit-focus.button {
-	float: left;
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	margin: 0 8px 8px 0;
-	min-height: 32px;
-	padding: 0 10px;
-	line-height: 2.15384615;
-}
-
-.imgedit-menu .imgedit-focus.button[aria-expanded="true"] {
-	border-color: #2271b1;
-	background-color: #f0f6fc;
-	color: #135e96;
-	box-shadow: 0 0 0 1px #2271b1;
-}
-
-.theme-imgedit-focus-btn-icon {
-	display: block;
-	width: 16px;
-	height: 16px;
-	flex-shrink: 0;
-}
-
-.imgedit-crop-wrap.theme-focus-crop-host {
-	position: relative;
-}
-
-.theme-imgedit-focus-overlay {
+.theme-focus-layer {
 	position: absolute;
-	z-index: 25;
-	box-sizing: border-box;
-	cursor: crosshair;
+	z-index: 700;
+	pointer-events: none;
 	user-select: none;
 	-webkit-user-select: none;
-	touch-action: none;
-	overflow: hidden;
-	box-shadow: inset 0 0 0 1px rgba(5, 115, 230, 0.65);
+	overflow: visible;
 }
 
-.theme-imgedit-focus-overlay[hidden] {
+.theme-focus-layer[hidden] {
 	display: none !important;
-	pointer-events: none !important;
 }
 
-.theme-imgedit-focus-overlay.is-dragging {
-	cursor: grabbing;
-}
-
-.theme-imgedit-focus-grid {
+.theme-focus-pin {
 	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	opacity: 0.45;
-	transition: opacity 0.15s ease;
-	background-image:
-		linear-gradient(to right, rgba(255, 255, 255, 0.8) 1px, transparent 1px),
-		linear-gradient(to bottom, rgba(255, 255, 255, 0.8) 1px, transparent 1px);
-	background-size: 33.333% 33.333%;
-}
-
-.theme-imgedit-focus-overlay:hover .theme-imgedit-focus-grid,
-.theme-imgedit-focus-overlay.is-dragging .theme-imgedit-focus-grid {
-	opacity: 0.75;
-}
-
-.theme-imgedit-focus-line-x,
-.theme-imgedit-focus-line-y {
-	position: absolute;
-	pointer-events: none;
-	opacity: 0.85;
-}
-
-.theme-imgedit-focus-line-x {
-	top: 0;
-	bottom: 0;
-	width: 1px;
-	background-color: rgba(255, 255, 255, 0.95);
-	box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.8);
-	transform: translateX(-50%);
-}
-
-.theme-imgedit-focus-line-y {
-	left: 0;
-	right: 0;
-	height: 1px;
-	background-color: rgba(255, 255, 255, 0.95);
-	box-shadow: 0 0 1.5px rgba(0, 0, 0, 0.8);
-	transform: translateY(-50%);
-}
-
-.theme-imgedit-focus-pin {
-	position: absolute;
-	width: 26px;
-	height: 26px;
+	width: 22px;
+	height: 22px;
+	box-sizing: border-box;
 	border-radius: 50%;
 	border: 2px solid #ffffff;
-	background-color: rgba(5, 115, 230, 0.36);
-	box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.4);
+	background-color: rgba(5, 115, 230, 0.38);
+	box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.78), 0 2px 6px rgba(0, 0, 0, 0.36);
 	transform: translate(-50%, -50%);
 	pointer-events: none;
-	transition: transform 0.1s ease, background-color 0.1s ease;
 }
 
-.theme-imgedit-focus-pin::after {
+.theme-focus-pin[hidden] {
+	display: none !important;
+}
+
+.theme-focus-pin::after {
 	content: "";
 	position: absolute;
 	top: 50%;
 	left: 50%;
-	width: 7px;
-	height: 7px;
+	width: 6px;
+	height: 6px;
 	border-radius: 50%;
 	background-color: #ffffff;
 	box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65);
 	transform: translate(-50%, -50%);
 }
 
-.theme-imgedit-focus-overlay.is-dragging .theme-imgedit-focus-pin {
-	transform: translate(-50%, -50%) scale(1.14);
-	background-color: rgba(214, 0, 0, 0.45);
-}
-
-/* Right-hand Settings Panel inside .imgedit-settings */
-.imgedit-group.theme-imgedit-focus-group {
-	display: none;
-	margin-bottom: 16px;
-}
-
-.imgedit-group.theme-imgedit-focus-group.imgedit-panel-active {
-	display: block;
-}
-
-.theme-imgedit-focus-group h2 {
-	margin: 0 0 8px;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: 1.4;
-	color: #1d2327;
-}
-
-.theme-imgedit-focus-help {
-	margin: 0 0 12px;
-	font-size: 13px;
-	line-height: 1.5;
-	color: #50575e;
-}
-
-.theme-imgedit-focus-fields {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 10px;
-	margin-bottom: 14px;
-}
-
-.theme-imgedit-focus-field {
-	display: flex;
-	flex-direction: column;
+.theme-focus-pill {
+	position: absolute;
+	display: inline-flex;
+	align-items: center;
 	gap: 4px;
+	height: 26px;
+	padding: 0 5px 0 9px;
+	box-sizing: border-box;
+	border-radius: 13px;
+	background-color: rgba(29, 35, 39, 0.9);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(255, 255, 255, 0.2);
+	color: #ffffff;
+	font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+	font-size: 12px;
+	line-height: 1;
+	white-space: nowrap;
+	pointer-events: auto;
+	transform: translate(-50%, 16px);
 }
 
-.theme-imgedit-focus-field label {
+.theme-focus-pill[hidden] {
+	display: none !important;
+}
+
+.theme-focus-pill.is-only-cancel {
+	padding-left: 8px;
+}
+
+.theme-focus-pill.is-above {
+	transform: translate(-50%, calc(-100% - 16px));
+}
+
+.theme-focus-pill.is-align-left {
+	transform: translate(-11px, 16px);
+}
+
+.theme-focus-pill.is-above.is-align-left {
+	transform: translate(-11px, calc(-100% - 16px));
+}
+
+.theme-focus-pill.is-align-right {
+	transform: translate(calc(-100% + 11px), 16px);
+}
+
+.theme-focus-pill.is-above.is-align-right {
+	transform: translate(calc(-100% + 11px), calc(-100% - 16px));
+}
+
+.theme-focus-pill.is-centered-notice {
+	transform: translate(-50%, -50%);
+}
+
+.theme-focus-center-btn {
+	margin: 0;
+	padding: 3px 4px;
+	border: 0;
+	border-radius: 4px;
+	background: transparent;
+	color: #ffffff;
+	font-family: inherit;
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.theme-focus-center-btn:hover,
+.theme-focus-center-btn:focus-visible {
+	color: #72aee6;
+	outline: none;
+}
+
+.theme-focus-center-btn[hidden] {
+	display: none !important;
+}
+
+.theme-focus-default-tag {
+	padding: 0 2px;
+	font-size: 11.5px;
+	font-weight: 500;
+	color: rgba(255, 255, 255, 0.85);
+}
+
+.theme-focus-default-tag[hidden] {
+	display: none !important;
+}
+
+.theme-focus-pill-sep {
+	width: 1px;
+	height: 12px;
+	background-color: rgba(255, 255, 255, 0.24);
+	flex-shrink: 0;
+}
+
+.theme-focus-pill-sep[hidden] {
+	display: none !important;
+}
+
+.theme-focus-cancel-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: transparent;
+	color: rgba(255, 255, 255, 0.85);
+	cursor: pointer;
+	flex-shrink: 0;
+}
+
+.theme-focus-cancel-btn:hover,
+.theme-focus-cancel-btn:focus-visible {
+	background-color: rgba(255, 255, 255, 0.18);
+	color: #ffffff;
+	outline: none;
+}
+
+.theme-focus-cancel-btn[hidden] {
+	display: none !important;
+}
+
+.theme-focus-cancel-icon {
 	display: block;
-	margin: 0;
-	font-size: 12px;
-	font-weight: 600;
-	color: #3c434a;
-}
-
-.theme-imgedit-input-wrap {
-	display: flex;
-	align-items: center;
-	gap: 5px;
-}
-
-.theme-imgedit-input-wrap input[type="number"] {
-	width: 76px;
-	min-width: 0;
-	max-width: 100%;
-	min-height: 30px;
-	margin: 0;
-	padding: 2px 6px;
-	font-size: 13px;
-}
-
-.theme-imgedit-input-wrap span {
-	font-size: 12px;
-	color: #646970;
-}
-
-.theme-imgedit-focus-actions {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	margin: 0;
-}
-
-.theme-imgedit-focus-status {
-	margin: 10px 0 0;
-	min-height: 18px;
-	font-size: 12.5px;
-	font-weight: 600;
-	color: #008a20;
-}
-
-.theme-imgedit-focus-status.is-saving {
-	color: #646970;
-}
-
-.theme-imgedit-focus-status.is-error {
-	color: #d63638;
+	width: 10px;
+	height: 10px;
+	pointer-events: none;
 }
