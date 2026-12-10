@@ -96,6 +96,8 @@ function compactStory(st) {
                 ? {
                     "hero-image-s3-key": altHero["hero-image-s3-key"] || null,
                     "hero-image-metadata": altHero["hero-image-metadata"] || null,
+                    "hero-image-caption": altHero["hero-image-caption"] || null,
+                    "hero-image-attribution": altHero["hero-image-attribution"] || null,
                   }
                 : null,
             },
@@ -107,6 +109,8 @@ function compactStory(st) {
     "published-at": st["published-at"] || null,
     "hero-image-s3-key": st["hero-image-s3-key"] || null,
     "hero-image-metadata": st["hero-image-metadata"] || null,
+    "hero-image-caption": st["hero-image-caption"] || null,
+    "hero-image-attribution": st["hero-image-attribution"] || null,
     "author-name": st["author-name"] || "",
     authors: Array.isArray(st.authors)
       ? st.authors.slice(0, 2).map((a) => ({
@@ -222,8 +226,9 @@ module.exports = async (req, res) => {
         for (const el of els) {
           if (el && el.type === "image" && el["image-s3-key"]) {
             slides.push({
-              title: el.title || el["image-attribution"] || story.headline || "",
-              caption: el.title || story.headline || "",
+              title: el.title || el["image-caption"] || story.headline || "",
+              caption: el.title || el["image-caption"] || story.headline || "",
+              attribution: el["image-attribution"] || "",
               imageS3Key: el["image-s3-key"],
               metadata: el.metadata || el["image-metadata"] || null,
             });
