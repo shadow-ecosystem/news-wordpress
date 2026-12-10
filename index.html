@@ -1276,61 +1276,45 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
     });
   }
 
-  // 11. Live Prothom Alo API Sync Engine (Zero-Server HTML+CSS+JS)
+  // 11. Live Prothom Alo API Sync Engine (Same-Origin Vercel /api/pa)
   (function initLiveApiSync() {
-    var CACHE_KEY = "pa_live_cache_v1";
-    var PROXY_KEY = "pa_cors_proxy";
-    var CACHE_TTL_MS = 180000;
-    var REFRESH_INTERVAL_MS = 300000;
-    var FETCH_TIMEOUT_MS = 10000;
-    var API_HEADER_PROMOS = "https://services.prothomalo.com/qt-api/fetch-data/header-collection/headline,slug,url,hero-image-s3-key,alternative,story-template,metadata/3/bn";
-    var API_COLLECTIONS_HOME = "https://www.prothomalo.com/api/v1/collections/home?item-type=collection&limit=25";
-    var API_ROUTE_DATA_HOME = "https://www.prothomalo.com/route-data.json?path=%2F";
-    var API_DISTRICT_TOPICS = "https://www.prothomalo.com/front-end/district-topics";
+    var REFRESH_INTERVAL_MS = 60000;
+    var FETCH_TIMEOUT_MS = 12000;
+    var HEADER_PHOTO_SVG = '<svg class="kma-J" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><path fill="#D60000" d="M7.408 25.333c-.57 0-1.059-.203-1.465-.609a1.997 1.997 0 0 1-.609-1.465V10.815c0-.57.203-1.059.61-1.465.405-.406.894-.61 1.464-.61h3.267l1.296-1.4c.19-.224.42-.392.687-.505.268-.112.549-.168.843-.168h4.407c.294 0 .575.056.843.168.268.113.497.281.687.506l1.296 1.4h3.267c.57 0 1.058.203 1.464.61.407.405.61.893.61 1.464v12.444c0 .57-.203 1.059-.61 1.465-.406.406-.894.61-1.464.61H7.408zm16.593-2.074V10.815H7.408v12.444h16.593z"></path><circle cx="15.734" cy="17.067" r="3.333" fill="#D60000"></circle></svg>';
+    var HEADER_VIDEO_SVG = '<svg class="kma-J" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><path d="M14.5607 19.9999L19.7607 16.6666C20.0095 16.5066 20.134 16.2844 20.134 15.9999C20.134 15.7155 20.0095 15.4933 19.7607 15.3333L14.5607 11.9999C14.294 11.8221 14.0229 11.8088 13.7473 11.9599C13.4718 12.111 13.334 12.3466 13.334 12.6666V19.3333C13.334 19.6533 13.4718 19.8888 13.7473 20.0399C14.0229 20.191 14.294 20.1777 14.5607 19.9999ZM16.0007 26.6666C14.5251 26.6666 13.1384 26.3866 11.8407 25.8266C10.5429 25.2666 9.41398 24.5066 8.45398 23.5466C7.49398 22.5866 6.73398 21.4577 6.17398 20.1599C5.61398 18.8621 5.33398 17.4755 5.33398 15.9999C5.33398 14.5244 5.61398 13.1377 6.17398 11.8399C6.73398 10.5421 7.49398 9.41325 8.45398 8.45325C9.41398 7.49325 10.5429 6.73325 11.8407 6.17325C13.1384 5.61325 14.5251 5.33325 16.0007 5.33325C17.4762 5.33325 18.8629 5.61325 20.1607 6.17325C21.4584 6.73325 22.5873 7.49325 23.5473 8.45325C24.5073 9.41325 25.2673 10.5421 25.8273 11.8399C26.3873 13.1377 26.6673 14.5244 26.6673 15.9999C26.6673 17.4755 26.3873 18.8621 25.8273 20.1599C25.2673 21.4577 24.5073 22.5866 23.5473 23.5466C22.5873 24.5066 21.4584 25.2666 20.1607 25.8266C18.8629 26.3866 17.4762 26.6666 16.0007 26.6666ZM16.0007 24.5333C18.3829 24.5333 20.4007 23.7066 22.054 22.0533C23.7073 20.3999 24.534 18.3821 24.534 15.9999C24.534 13.6177 23.7073 11.5999 22.054 9.94659C20.4007 8.29325 18.3829 7.46659 16.0007 7.46659C13.6184 7.46659 11.6007 8.29325 9.94732 9.94659C8.29398 11.5999 7.46732 13.6177 7.46732 15.9999C7.46732 18.3821 8.29398 20.3999 9.94732 22.0533C11.6007 23.7066 13.6184 24.5333 16.0007 24.5333Z" fill="#D60000"></path></svg>';
 
     var syncState = {
       mode: "snapshot",
       source: "embedded-snapshot",
-      updatedAt: null,
+      fetchedAt: null,
       collectionsHydrated: 0,
       storiesUpdated: 0,
-      errorCount: 0,
-      transportLog: [],
+      error: null,
       done: false
     };
 
     function readQueryParams() {
-      var res = { refresh: false, isStatic: false, proxy: "" };
+      var res = { isStatic: false, api: "" };
       try {
         var qs = new URLSearchParams(window.location.search || "");
-        res.refresh = qs.get("refresh") === "1" || qs.get("refresh") === "true";
         res.isStatic = qs.get("static") === "1" || qs.get("static") === "true";
-        var qp = qs.get("proxy");
-        if (qp) res.proxy = qp.trim();
+        var qa = qs.get("api");
+        if (qa) res.api = qa.trim();
       } catch (_) {}
       return res;
     }
 
-    function safeStorageGet(k) {
-      try { return window.localStorage ? window.localStorage.getItem(k) : null; } catch (_) { return null; }
-    }
-    function safeStorageSet(k, v) {
-      try { if (window.localStorage) window.localStorage.setItem(k, v); } catch (_) {}
-    }
-
-    function getCustomProxy() {
-      var q = readQueryParams();
-      if (q.proxy) return q.proxy;
-      if (typeof window.PA_PROXY === "string" && window.PA_PROXY.trim()) return window.PA_PROXY.trim();
-      var saved = safeStorageGet(PROXY_KEY);
-      return saved ? saved.trim() : "";
-    }
-
-    function buildProxyUrl(prefix, targetUrl) {
-      if (prefix.indexOf("{url}") !== -1) {
-        return prefix.replace("{url}", encodeURIComponent(targetUrl));
+    function getApiBase() {
+      var qp = readQueryParams();
+      if (qp.api) return qp.api.replace(/\/+$/, "");
+      if (typeof window.PA_API_URL === "string" && window.PA_API_URL.trim()) {
+        return window.PA_API_URL.trim().replace(/\/+$/, "");
       }
-      return prefix + encodeURIComponent(targetUrl);
+      var proto = window.location && window.location.protocol;
+      if (proto === "http:" || proto === "https:") {
+        return "/api/pa";
+      }
+      return "";
     }
 
     function fetchJsonWithTimeout(url, timeoutMs) {
@@ -1360,42 +1344,14 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       });
     }
 
-    function fetchProthomAloJson(targetUrl, validateFn) {
-      var candidates = [];
-      var customProxy = getCustomProxy();
-      if (customProxy) {
-        candidates.push({ name: "custom-proxy", url: buildProxyUrl(customProxy, targetUrl), unwrapAllOrigins: false });
-      }
-      if (!customProxy) {
-        candidates.push({ name: "direct", url: targetUrl, unwrapAllOrigins: false });
-        candidates.push({ name: "corsproxy.io", url: "https://corsproxy.io/?url=" + encodeURIComponent(targetUrl), unwrapAllOrigins: false });
-        candidates.push({ name: "allorigins-raw", url: "https://api.allorigins.win/raw?url=" + encodeURIComponent(targetUrl), unwrapAllOrigins: false });
-        candidates.push({ name: "allorigins-get", url: "https://api.allorigins.win/get?url=" + encodeURIComponent(targetUrl), unwrapAllOrigins: true });
-        candidates.push({ name: "cors.lol", url: "https://cors.lol/?url=" + encodeURIComponent(targetUrl), unwrapAllOrigins: false });
-      }
-
-      var idx = 0;
-      function tryNext() {
-        if (idx >= candidates.length) return Promise.resolve(null);
-        var c = candidates[idx++];
-        return fetchJsonWithTimeout(c.url, FETCH_TIMEOUT_MS).then(function (raw) {
-          var data = raw;
-          if (c.unwrapAllOrigins && data && typeof data.contents === "string") {
-            data = JSON.parse(data.contents);
-          }
-          if (validateFn && !validateFn(data)) {
-            syncState.transportLog.push(c.name + ":invalid");
-            return tryNext();
-          }
-          syncState.transportLog.push(c.name + ":ok");
-          return { data: data, via: c.name };
-        }).catch(function () {
-          syncState.errorCount++;
-          syncState.transportLog.push(c.name + ":err");
-          return tryNext();
-        });
-      }
-      return tryNext();
+    function fetchApiEndpoint(queryStr) {
+      var base = getApiBase();
+      if (!base) return Promise.resolve(null);
+      var sep = base.indexOf("?") === -1 ? "?" : "&";
+      return fetchJsonWithTimeout(base + sep + queryStr, FETCH_TIMEOUT_MS).catch(function (err) {
+        syncState.error = (err && err.message) || "fetch_failed";
+        return null;
+      });
     }
 
     function encodeQuintypeKey(key) {
@@ -1430,6 +1386,9 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       }
       if (story["hero-image-s3-key"]) {
         return { key: story["hero-image-s3-key"], meta: story["hero-image-metadata"] || null };
+      }
+      if (story.fallbackImageKey) {
+        return { key: story.fallbackImageKey, meta: story.fallbackImageMeta || null };
       }
       var cards = Array.isArray(story.cards) ? story.cards : [];
       for (var ci = 0; ci < cards.length; ci++) {
@@ -1638,11 +1597,12 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         }
         var p = slotEl.querySelector("p.headline.v5o6q");
         if (p) {
-          var svg = p.querySelector("svg.kma-J");
           var tmpl = st["story-template"] || "";
-          p.textContent = "";
-          if (svg && (tmpl === "photo" || tmpl === "video")) {
-            p.appendChild(svg);
+          p.innerHTML = "";
+          if (tmpl === "photo") {
+            p.insertAdjacentHTML("beforeend", HEADER_PHOTO_SVG);
+          } else if (tmpl === "video") {
+            p.insertAdjacentHTML("beforeend", HEADER_VIDEO_SVG);
           }
           p.appendChild(document.createTextNode(headline));
         }
@@ -1923,12 +1883,23 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
           if (photoStories[i + 1]) patchStoryCard(a, photoStories[i + 1]);
         });
         if (leadPhoto && leadPhoto.slug && zUpdateGalleryFn) {
-          var photoRouteUrl = "https://www.prothomalo.com/route-data.json?path=" + encodeURIComponent("/" + String(leadPhoto.slug).replace(/^\/+/, ""));
-          fetchProthomAloJson(photoRouteUrl, function (d) {
-            return !!(d && d.data && d.data.story && Array.isArray(d.data.story.cards));
-          }).then(function (res) {
+          var photoPath = "/" + String(leadPhoto.slug).replace(/^\/+/, "");
+          fetchApiEndpoint("endpoint=photo&path=" + encodeURIComponent(photoPath)).then(function (res) {
             if (!res) return;
-            var slides = extractPhotoSlidesFromStory(res.data.data.story);
+            var slides = [];
+            if (res.story && Array.isArray(res.story.slides) && res.story.slides.length) {
+              slides = res.story.slides.map(function (sl) {
+                var cdn = buildCdnUrl({ "hero-image-s3-key": sl.imageS3Key, "hero-image-metadata": sl.metadata }, { wantRect: false, targetAspect: 1.5, targetW: 760 });
+                return {
+                  title: sl.title || sl.caption || getStoryHeadline(leadPhoto),
+                  caption: sl.caption || sl.title || getStoryHeadline(leadPhoto),
+                  url: cdn.url,
+                  objPos: cdn.objPos
+                };
+              });
+            } else if (res.data && res.data.story) {
+              slides = extractPhotoSlidesFromStory(res.data.story);
+            }
             if (slides.length) zUpdateGalleryFn(getStoryUrl(leadPhoto), slides);
           });
         }
@@ -1987,8 +1958,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       if (zLayoutFn) zLayoutFn();
     }
 
-    function isPopulatedHomeCollection(d) {
-      var col = (d && d.data && d.data.collection) || d;
+    function isPopulatedHomeCollection(col) {
       if (!col || !Array.isArray(col.items)) return false;
       for (var i = 0; i < col.items.length; i++) {
         var ch = col.items[i] && col.items[i].items;
@@ -1997,97 +1967,48 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       return false;
     }
 
-    function fetchHomeCollection() {
-      return fetchProthomAloJson(API_COLLECTIONS_HOME, isPopulatedHomeCollection).then(function (res) {
-        if (res && res.data) {
-          var col = (res.data.data && res.data.data.collection) || res.data;
-          if (col && Array.isArray(col.items)) return { collection: col, via: res.via };
-        }
-        return fetchProthomAloJson(API_ROUTE_DATA_HOME, isPopulatedHomeCollection).then(function (res2) {
-          if (res2 && res2.data && res2.data.data && res2.data.data.collection) {
-            return { collection: res2.data.data.collection, via: res2.via };
-          }
-          return null;
-        });
-      });
-    }
-
-    function isValidPromoArray(d) {
-      var arr = Array.isArray(d) ? d : (d && Array.isArray(d.data) ? d.data : null);
-      return !!(arr && arr.length && (arr[0].headline || arr[0].slug));
-    }
-
-    function applyCacheIfFresh() {
-      var qp = readQueryParams();
-      if (qp.refresh || qp.isStatic) return false;
-      var raw = safeStorageGet(CACHE_KEY);
-      if (!raw) return false;
-      try {
-        var parsed = JSON.parse(raw);
-        if (!parsed || !parsed.ts || (Date.now() - parsed.ts > CACHE_TTL_MS)) return false;
-        var applied = false;
-        if (parsed.promos) applied = hydrateHeaderPromos(parsed.promos) || applied;
-        if (parsed.collection) {
-          hydrateHomeCollection(parsed.collection);
-          applied = true;
-        }
-        if (applied) {
-          syncState.mode = "cached-live";
-          syncState.source = "localStorage";
-          syncState.updatedAt = new Date(parsed.ts).toISOString();
-          syncState.done = true;
-          return true;
-        }
-      } catch (_) {}
-      return false;
-    }
-
-    function saveCompactCache(promos, collection) {
-      try {
-        safeStorageSet(CACHE_KEY, JSON.stringify({ ts: Date.now(), promos: promos || null, collection: collection || null }));
-      } catch (_) {}
+    function extractPromoArray(res) {
+      if (!res) return null;
+      var raw = res.promos !== undefined ? res.promos : res;
+      var arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : null);
+      return (arr && arr.length && (arr[0].headline || arr[0].slug)) ? arr : null;
     }
 
     function sync(options) {
       options = options || {};
       var qp = readQueryParams();
-      if (qp.isStatic && !options.force) {
+      if ((qp.isStatic && !options.force) || !getApiBase()) {
         syncState.done = true;
-        return Promise.resolve(syncState);
-      }
-      if (!options.force && !qp.refresh && applyCacheIfFresh()) {
         return Promise.resolve(syncState);
       }
 
       syncState.storiesUpdated = 0;
+      syncState.error = null;
       return Promise.all([
-        fetchProthomAloJson(API_HEADER_PROMOS, isValidPromoArray),
-        fetchHomeCollection()
+        fetchApiEndpoint("endpoint=header"),
+        fetchApiEndpoint("endpoint=home")
       ]).then(function (results) {
         var promoRes = results[0];
         var homeRes = results[1];
-        var promos = promoRes && promoRes.data ? promoRes.data : null;
-        var homeCol = homeRes && homeRes.collection ? homeRes.collection : null;
+        var promos = extractPromoArray(promoRes);
+        var homeCol = homeRes && homeRes.collection ? homeRes.collection : (homeRes && homeRes.data && homeRes.data.collection ? homeRes.data.collection : null);
 
         if (promos) hydrateHeaderPromos(promos);
-        if (homeCol) {
+        if (isPopulatedHomeCollection(homeCol)) {
           hydrateHomeCollection(homeCol);
-          saveCompactCache(promos, homeCol);
           syncState.mode = "live";
-          syncState.source = homeRes.via;
-          syncState.updatedAt = new Date().toISOString();
+          syncState.source = getApiBase();
+          syncState.fetchedAt = (homeRes && homeRes.fetchedAt) || new Date().toISOString();
         } else if (promos) {
           syncState.mode = "partial-live";
-          syncState.source = promoRes.via;
-          syncState.updatedAt = new Date().toISOString();
+          syncState.source = getApiBase();
+          syncState.fetchedAt = (promoRes && promoRes.fetchedAt) || new Date().toISOString();
         }
-
-        // Optional background district-topics check
-        fetchProthomAloJson(API_DISTRICT_TOPICS, function (d) { return !!(d && typeof d === "object"); }).catch(function () {});
 
         syncState.done = true;
         return syncState;
-      }).catch(function () {
+      }).catch(function (err) {
+        syncState.error = (err && err.message) || "sync_failed";
         syncState.done = true;
         return syncState;
       });
@@ -2100,7 +2021,6 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
 
     window.PA_LIVE_SYNC = {
       sync: sync,
-      setProxy: function (p) { safeStorageSet(PROXY_KEY, String(p || "")); },
       getStatus: function () { return Object.assign({}, syncState); },
       ready: readyPromise
     };
