@@ -1463,6 +1463,16 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       return String(altH || story.headline || "").trim();
     }
 
+    function getStoryExcerpt(story, maxWords) {
+      if (!story) return "";
+      var limit = maxWords || 25;
+      var raw = story.excerpt || (story.metadata && (story.metadata.excerpt || story.metadata.summary)) || story.summary || "";
+      var text = String(raw).replace(/\s+/g, " ").trim();
+      if (!text) return "";
+      var words = text.split(" ");
+      return words.length > limit ? words.slice(0, limit).join(" ") : text;
+    }
+
     var bnMonths = ["জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর"];
     function formatBnRelativeTime(tsMs) {
       var ts = Number(tsMs);
@@ -1549,7 +1559,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       var storyUrl = getStoryUrl(story);
       var headline = getStoryHeadline(story);
       var subheadline = String(story.subheadline || "").trim();
-      var excerpt = String(story.excerpt || "").trim();
+      var excerpt = getStoryExcerpt(story, 25);
       var ts = story["last-published-at"] || story["published-at"];
       var isLive = isActiveLiveBlog(story);
 
@@ -1575,6 +1585,8 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         excerptEl.href = storyUrl;
         excerptEl.setAttribute("aria-label", excerpt || headline);
         excerptEl.textContent = excerpt;
+        if (excerpt) excerptEl.classList.remove("pa-hidden");
+        else excerptEl.classList.add("pa-hidden");
       }
 
       var metaBox = cardEl.querySelector(".story-meta-data");

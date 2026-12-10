@@ -80,13 +80,19 @@ function compactStory(st) {
     }
   }
 
+  const rawExcerpt =
+    (st.metadata && (st.metadata.excerpt || st.metadata.summary)) ||
+    st.excerpt ||
+    st.summary ||
+    "";
+
   return {
     id: st.id || null,
     slug: st.slug || "",
     url: st.url || "",
     headline: st.headline || "",
     subheadline: st.subheadline || "",
-    excerpt: st.excerpt || "",
+    excerpt: rawExcerpt,
     alternative: altHomeDef
       ? {
           home: {
@@ -107,6 +113,7 @@ function compactStory(st) {
     "story-template": st["story-template"] || "text",
     metadata: {
       "is-closed": Boolean(st.metadata && st.metadata["is-closed"]),
+      excerpt: rawExcerpt,
     },
     "last-published-at": st["last-published-at"] || null,
     "published-at": st["published-at"] || null,
