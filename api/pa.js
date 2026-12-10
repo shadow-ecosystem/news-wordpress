@@ -186,6 +186,31 @@ module.exports = async (req, res) => {
       if (!rawCollection || !Array.isArray(rawCollection.items)) {
         throw new Error("invalid_home_collection");
       }
+      const navMenu = json && json.data && json.data.navigationMenu ? json.data.navigationMenu : null;
+      const menuList =
+        (navMenu && Array.isArray(navMenu.prothomaloMenuItems) && navMenu.prothomaloMenuItems) ||
+        (navMenu && Array.isArray(navMenu.menuItems) && navMenu.menuItems) ||
+        [];
+      const tagsMenu = menuList.find((m) => m && m.title === "Trending Tags");
+      const rawTags =
+        tagsMenu &&
+        Array.isArray(tagsMenu.children) &&
+        tagsMenu.children[0] &&
+        Array.isArray(tagsMenu.children[0].children)
+          ? tagsMenu.children[0].children
+          : [];
+      const trendingTags = rawTags
+        .map((t) => {
+          const name = String((t && (t.name || t.title)) || "").trim();
+          const url =
+            (t && t.url) ||
+            (t && t["tag-slug"]
+              ? `https://www.prothomalo.com/topic/${encodeURIComponent(t["tag-slug"])}`
+              : "");
+          return { name, url };
+        })
+        .filter((t) => t.name && t.url)
+        .slice(0, 20);
       sendJson(
         res,
         200,
@@ -193,6 +218,7 @@ module.exports = async (req, res) => {
           ok: true,
           fetchedAt: new Date().toISOString(),
           collection: compactCollection(rawCollection),
+          trendingTags,
         },
         "public, s-maxage=15, stale-while-revalidate=30"
       );

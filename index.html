@@ -1670,7 +1670,54 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         }
         syncState.storiesUpdated++;
       });
+
+      var mobileSlots = Array.from(document.querySelectorAll("#header-collection a.WaXFh"));
+      mobileSlots.forEach(function (a, i) {
+        var st = list[i];
+        if (!st) return;
+        var storyUrl = getStoryUrl(st);
+        var headline = getStoryHeadline(st);
+        var isLive = isActiveLiveBlog(st);
+        var tmpl = st["story-template"] || "";
+        a.href = storyUrl;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.setAttribute("aria-label", headline);
+        a.innerHTML = "";
+        if (isLive) {
+          a.insertAdjacentHTML("beforeend", LIVE_BADGE_HTML);
+        } else {
+          if (tmpl === "photo") {
+            a.insertAdjacentHTML("beforeend", HEADER_PHOTO_SVG.replace('class="kma-J"', 'class="XmPpY"'));
+          } else if (tmpl === "video") {
+            a.insertAdjacentHTML("beforeend", HEADER_VIDEO_SVG.replace('class="kma-J"', 'class="XmPpY"'));
+          }
+          var h2 = document.createElement("h2");
+          h2.className = "header-headline-mobile _8FE7f";
+          h2.textContent = tmpl === "photo" ? "ছবি" : (tmpl === "video" ? "ভিডিও" : headline);
+          a.appendChild(h2);
+        }
+      });
       return true;
+    }
+
+    function hydrateTrendingTags(tags) {
+      if (!Array.isArray(tags) || !tags.length) return;
+      var track = document.querySelector("#container .NcNpq .Qxbbt");
+      if (!track) return;
+      track.textContent = "";
+      tags.forEach(function (tag) {
+        if (!tag || !tag.name || !tag.url) return;
+        var a = document.createElement("a");
+        a.className = "An-U0";
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.href = tag.url;
+        a.setAttribute("aria-label", tag.name);
+        a.textContent = tag.name;
+        track.appendChild(a);
+      });
+      syncTicker();
     }
 
     function getColStories(col) {
@@ -2100,6 +2147,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         var homeCol = homeRes && homeRes.collection ? homeRes.collection : (homeRes && homeRes.data && homeRes.data.collection ? homeRes.data.collection : null);
 
         if (promos) hydrateHeaderPromos(promos);
+        if (homeRes && Array.isArray(homeRes.trendingTags)) hydrateTrendingTags(homeRes.trendingTags);
         if (isPopulatedHomeCollection(homeCol)) {
           hydrateHomeCollection(homeCol);
           syncState.mode = "live";
