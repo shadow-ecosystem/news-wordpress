@@ -105,6 +105,9 @@ function compactStory(st) {
         }
       : {},
     "story-template": st["story-template"] || "text",
+    metadata: {
+      "is-closed": Boolean(st.metadata && st.metadata["is-closed"]),
+    },
     "last-published-at": st["last-published-at"] || null,
     "published-at": st["published-at"] || null,
     "hero-image-s3-key": st["hero-image-s3-key"] || null,

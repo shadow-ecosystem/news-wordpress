@@ -996,6 +996,10 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
   });
 
   // 7. Ranked Tabs (.wYJYE: পঠিত / আলোচিত / সুখবর)
+  var LIVE_BADGE_HTML = '<span class="live-text TT4zv"><svg class="live-icon El47e" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M16 26.667c5.89 0 10.666-4.776 10.666-10.667S21.89 5.333 15.999 5.333C10.11 5.333 5.333 10.11 5.333 16s4.775 10.667 10.666 10.667zm0 2.666c7.363 0 13.333-5.97 13.333-13.333 0-7.364-5.97-13.333-13.334-13.333C8.636 2.667 2.666 8.637 2.666 16c0 7.364 5.97 13.333 13.333 13.333z" fill="#D60000"></path><path d="M24 16a8 8 0 1 1-16 0 8 8 0 0 1 16 0z" fill="#D60000"></path></svg><span class="live-text-with-title"><span class="live-text live">সরাসরি</span></span></span>';
+  function isActiveLiveBlog(st) {
+    return !!(st && st["story-template"] === "live-blog" && !(st.metadata && st.metadata["is-closed"]));
+  }
   var TAB_STATES = {"পঠিত":"<div class=\"numbered-story-headline-wrapper\"><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">১</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/c0n3psasak\"><span class=\"tilte-no-link-parent\"> মাইকে ঘোষণা দিয়ে কার্যক্রম নিষিদ্ধ আওয়ামী লীগের হামলা, অতিরিক্ত পুলিশ সুপারসহ আহত ৩</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">২</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/lrhsnswhx0\"><span class=\"tilte-no-link-parent\"> সীমান্তে নজরদারি ও নিরাপত্তা জোরদারে হেলিকপ্টার ও ড্রোন কেনার উদ্যোগ বিজিবির</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৩</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"উদ্ধার করল পুলিশ\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/capital/bm4vpoqg4p\"><span class=\"tilte-no-link-parent\"><span class=\"sub-title _4ckrT\">উদ্ধার করল পুলিশ</span> গভীর রাতে ৮৫ বছর বয়সী মাকে ফুটপাতে ‘ফেলে গেলেন সন্তানেরা’</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৪</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/81g9yivb02\"><span class=\"tilte-no-link-parent\"> দুটি মোটরসাইকেলে আসে দুর্বৃত্তরা, স্বেচ্ছাসেবক দল নেতাকে প্রকাশ্যে গুলি করে হত্যা</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৫</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"সোহাইবার ডায়েরিতে অনুজেরা \n\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/qdkq56u6dg\"><span class=\"tilte-no-link-parent\"><span class=\"sub-title _4ckrT\">সোহাইবার ডায়েরিতে অনুজেরা</span> ‘আমাদের স্কুল যেমন কাঁপাইসো, তেমনই কলেজও একদম কাঁপায় দিবা’</span></a></h3></div></div></div></div>","আলোচিত":"<div class=\"numbered-story-headline-wrapper\"><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">১</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/opinion/column/7indcq1ec8\"><span class=\"tilte-no-link-parent\"> ১২০ টাকা দামের লাউটি কি ইউক্রেন যুদ্ধক্ষেত্র পেরিয়ে এসেছে?</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">২</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/sports/cricket/faj96gztse\"><span class=\"tilte-no-link-parent\"> রুলস ফুটবল ছেড়ে ক্রিকেটে, অভিষেকেই ইতিহাস গড়লেন ক্লেটন</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৩</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/bdf7oik5f0\"><span class=\"tilte-no-link-parent\"> সিলেট সীমান্তে বিজিবি সদস্যের অস্ত্র ছিনিয়ে নেওয়ার চেষ্টা, ভিডিও ভাইরাল</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৪</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/r6ly9fxtig\"><span class=\"tilte-no-link-parent\"> ব্যবসাপ্রতিষ্ঠানে এলোপাতাড়ি গুলির পর হুমকি—‘এক কোটি টাকা চাঁদা দিবি, নইলে ব্যবসা বন্ধ’</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৫</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/8kjtemcajr\"><span class=\"tilte-no-link-parent\"> ‘কী দোষে আমার সব ধান পুড়িয়ে দিল, পাওনাদারদের কী বুঝ দেব’</span></a></h3></div></div></div></div>","সুখবর":"<div class=\"numbered-story-headline-wrapper\"><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">১</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"ইউএনএফপিএর প্রতিবেদন\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/775z6mdmrk\"><span class=\"tilte-no-link-parent\"><span class=\"sub-title _4ckrT\">ইউএনএফপিএর প্রতিবেদন</span> তরুণ জনগোষ্ঠীর তালিকায় বিশ্বে বাংলাদেশ সপ্তম</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">২</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/district/5pldzk0r62\"><span class=\"tilte-no-link-parent\"> ঘরে বসে কাপড় বিক্রি করতেন, এখন দুই কারখানার মালিক মিতা চাকমা</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৩</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/education/scholarship/rowstcd50t\"><span class=\"tilte-no-link-parent\"> ইউরোপের বিভিন্ন দেশে পড়ার বৃত্তি ইরাসমাস মুন্ডাস যেভাবে পেলাম</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৪</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"প্রথম আলো এক্সপ্লেইনার\" class=\"title-link\" href=\"https://www.prothomalo.com/bangladesh/64h8xgvr05\"><span class=\"tilte-no-link-parent\"><span class=\"sub-title _4ckrT\">প্রথম আলো এক্সপ্লেইনার</span> ভোলায় নতুন কূপে গ্যাস, সরবরাহ শুরু হবে কবে</span></a></h3></div></div></div><div class=\"numbered-story-headline nYUdR\"><div class=\"content numbered-story-headline hA6x3\"><span class=\"headline-number DGesc\">৫</span><div class=\"card-with-image-zoom\"><h3 class=\"headline-title   _1d6-d LF9xe\"><a target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Title link\" class=\"title-link\" href=\"https://www.prothomalo.com/lifestyle/423ymdhqi3\"><span class=\"tilte-no-link-parent\"> প্রায় আড়াই কোটি টাকার পুরস্কারজয়ী ছবিটি যেভাবে তুলেছিলেন পিনু রহমান</span></a></h3></div></div></div></div>"};
   var tabHeads = Array.from(document.querySelectorAll(".wYJYE .BltSN .tab-headline"));
   var tabBody = document.querySelector(".wYJYE .numbered-story-headline-wrapper");
@@ -1015,7 +1019,10 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
     var itemsHtml = (stories || []).slice(0, 5).map(function (st, idx) {
       var href = escHtmlStr((st && (st.url || (st.slug ? "https://www.prothomalo.com/" + String(st.slug).replace(/^\/+/, "") : ""))) || "https://www.prothomalo.com/");
       var headline = escHtmlStr((st && st.alternative && st.alternative.home && st.alternative.home.default && st.alternative.home.default.headline) || (st && st.headline) || "");
-      var subhead = st && st.subheadline ? '<span class="sub-title _4ckrT">' + escHtmlStr(st.subheadline) + '</span> ' : "";
+      var isLive = isActiveLiveBlog(st);
+      var subhead = isLive
+        ? '<span class="sub-title _4ckrT">' + LIVE_BADGE_HTML + '</span> '
+        : (st && st.subheadline ? '<span class="sub-title _4ckrT">' + escHtmlStr(st.subheadline) + '</span> ' : "");
       return '<div class="numbered-story-headline nYUdR"><div class="content numbered-story-headline hA6x3"><span class="headline-number DGesc">' +
         toBnNum(idx + 1) +
         '</span><div class="card-with-image-zoom"><h3 class="headline-title   _1d6-d LF9xe"><a target="_blank" rel="noopener noreferrer" aria-label="' +
@@ -1514,10 +1521,15 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       }
     }
 
-    function patchHeadlineSpan(spanEl, subheadline, headline) {
+    function patchHeadlineSpan(spanEl, subheadline, headline, isLive) {
       if (!spanEl) return;
       spanEl.textContent = "";
-      if (subheadline) {
+      if (isLive) {
+        var liveSub = document.createElement("span");
+        liveSub.className = "sub-title _4ckrT";
+        liveSub.innerHTML = LIVE_BADGE_HTML;
+        spanEl.appendChild(liveSub);
+      } else if (subheadline) {
         var sub = document.createElement("span");
         sub.className = "sub-title _4ckrT";
         sub.textContent = subheadline;
@@ -1539,6 +1551,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       var subheadline = String(story.subheadline || "").trim();
       var excerpt = String(story.excerpt || "").trim();
       var ts = story["last-published-at"] || story["published-at"];
+      var isLive = isActiveLiveBlog(story);
 
       // Update story links while preserving section collection headers and author links
       cardEl.querySelectorAll("a[href]").forEach(function (a) {
@@ -1552,7 +1565,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
       titleLinkEl.setAttribute("aria-label", subheadline || "Title link");
       var spanEl = titleLinkEl.querySelector(".tilte-no-link-parent");
       if (spanEl) {
-        patchHeadlineSpan(spanEl, subheadline, headline);
+        patchHeadlineSpan(spanEl, subheadline, headline, isLive);
       } else {
         titleLinkEl.textContent = headline;
       }
@@ -1564,10 +1577,20 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         excerptEl.textContent = excerpt;
       }
 
+      var metaBox = cardEl.querySelector(".story-meta-data");
       var timeEl = cardEl.querySelector("time.published-time");
-      if (timeEl && ts) {
-        var rel = formatBnRelativeTime(ts);
-        if (rel) timeEl.textContent = rel;
+      if (isLive) {
+        if (metaBox) metaBox.classList.add("pa-hidden");
+        else if (timeEl) timeEl.classList.add("pa-hidden");
+      } else {
+        if (metaBox) metaBox.classList.remove("pa-hidden");
+        if (timeEl) {
+          timeEl.classList.remove("pa-hidden");
+          if (ts) {
+            var rel = formatBnRelativeTime(ts);
+            if (rel) timeEl.textContent = rel;
+          }
+        }
       }
 
       var qtDiv = cardEl.querySelector(".qt-image-dynamic");
@@ -1621,9 +1644,12 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
         }
         var p = slotEl.querySelector("p.headline.v5o6q");
         if (p) {
+          var isLive = isActiveLiveBlog(st);
           var tmpl = st["story-template"] || "";
           p.innerHTML = "";
-          if (tmpl === "photo") {
+          if (isLive) {
+            p.insertAdjacentHTML("beforeend", LIVE_BADGE_HTML + '<span class="dot _9KGAg">•</span>');
+          } else if (tmpl === "photo") {
             p.insertAdjacentHTML("beforeend", HEADER_PHOTO_SVG);
           } else if (tmpl === "video") {
             p.insertAdjacentHTML("beforeend", HEADER_VIDEO_SVG);
