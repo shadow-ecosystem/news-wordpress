@@ -1627,7 +1627,7 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
     }
 
     function hydrateHeaderPromos(promos) {
-      var list = Array.isArray(promos) ? promos : (promos && Array.isArray(promos.data) ? promos.data : []);
+      var list = extractPromoArray(promos) || [];
       if (!list.length) return false;
       var slots = Array.from(document.querySelectorAll("#header .EL6od"));
       slots.forEach(function (slotEl, i) {
@@ -2123,8 +2123,18 @@ C9.583,18.083,11,18.667,12.667,18.667z"></path></svg><span class="OAIj1">খু�
     function extractPromoArray(res) {
       if (!res) return null;
       var raw = res.promos !== undefined ? res.promos : res;
-      var arr = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.data) ? raw.data : null);
-      return (arr && arr.length && (arr[0].headline || arr[0].slug)) ? arr : null;
+      var rawList = Array.isArray(raw)
+        ? raw
+        : (raw && Array.isArray(raw.items)
+            ? raw.items
+            : (raw && Array.isArray(raw.data)
+                ? raw.data
+                : (raw && raw.data && Array.isArray(raw.data.items) ? raw.data.items : null)));
+      if (!rawList || !rawList.length) return null;
+      var unwrapped = rawList
+        .map(function (it) { return it && it.story ? it.story : it; })
+        .filter(function (st) { return !!(st && (st.headline || st.slug)); });
+      return unwrapped.length ? unwrapped : null;
     }
 
     function sync(options) {

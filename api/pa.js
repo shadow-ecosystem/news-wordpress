@@ -230,13 +230,24 @@ module.exports = async (req, res) => {
         "https://services.prothomalo.com/qt-api/fetch-data/header-collection/headline,slug,url,hero-image-s3-key,alternative,story-template,metadata/3/bn",
         { Origin: "https://www.prothomalo.com", Referer: "https://www.prothomalo.com/" }
       );
+      const rawItems = Array.isArray(json)
+        ? json
+        : json && Array.isArray(json.items)
+        ? json.items
+        : json && Array.isArray(json.data)
+        ? json.data
+        : [];
+      const promos = rawItems
+        .map((it) => compactStory(it && it.story ? it.story : it))
+        .filter(Boolean)
+        .slice(0, 3);
       sendJson(
         res,
         200,
         {
           ok: true,
           fetchedAt: new Date().toISOString(),
-          promos: json,
+          promos,
         },
         "public, s-maxage=15, stale-while-revalidate=30"
       );
